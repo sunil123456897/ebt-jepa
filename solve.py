@@ -1,7 +1,8 @@
 """
 Standalone CLI for `ebt_jepa` (`solve.py`):
-  Runs Continuous Hopfield-IRED Horn-DAG + Episodic Cleanup + Bochner/FHRR reasoning
-  with automatic unknown proof-depth selection `S*` and honest `Unknown` (`UNPROVABLE`) refusal.
+  Runs Soft VSA / Bochner-FHRR + Episodic Cleanup Horn-DAG reasoning (default `cosine_fc`
+  backend, `<2 ms/task`, full DAG proof trace; optional `hopfield_gd` ablation backend)
+  with honest `Unknown` (`UNPROVABLE`) refusal and implicative `P => Q` query support.
 
 Examples:
   # Instant zero-weight demo (3 real cases: True, False, Unknown — runs in ~1s on CPU/GPU!)
@@ -62,20 +63,21 @@ DEMO_CASES = [
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="EBT-JEPA Continuous Hopfield-IRED + FHRR/Cleanup Reasoner CLI")
+    ap = argparse.ArgumentParser(description="EBT-JEPA Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoner CLI")
     ap.add_argument("--demo", action="store_true", help="Run 3 built-in zero-weight demo cases (True, False, Unknown)")
     ap.add_argument("--theory", type=str, default="", help="Theory text (canonical FACT/RULE lines, or free English with --use-qwen)")
-    ap.add_argument("--question", type=str, default="", help="Query text (canonical QUERY line, or free English with --use-qwen)")
+    ap.add_argument("--question", type=str, default="", help="Query text (canonical QUERY/RULE line, or free English with --use-qwen)")
     ap.add_argument("--forbidden", type=str, default="", help="Optional canonical FACT lines marking forbidden intermediate states")
+    ap.add_argument("--backend", type=str, choices=("cosine_fc", "hopfield_gd"), default="cosine_fc", help="System-2 backend ('cosine_fc' default <2ms, or 'hopfield_gd' legacy GD)")
     ap.add_argument("--use-qwen", action="store_true", help="Use Qwen2.5-1.5B-Instruct local parser + Qwen3-Embedding-0.6B")
     ap.add_argument("--parser-model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct", help="HF causal LM for --use-qwen System-1 parsing")
-    ap.add_argument("--tau", type=float, default=-9.70, help="Energy/step provability threshold (calibrated on ProofWriter val)")
+    ap.add_argument("--tau", type=float, default=-9.55, help="Energy/score provability threshold (calibrated on ProofWriter val)")
     ap.add_argument("--device", type=str, default=None, help="Device override ('cuda' or 'cpu')")
     ap.add_argument("--json", action="store_true", help="Print machine-readable JSON output")
     args = ap.parse_args()
 
     embedder = "qwen3" if args.use_qwen else "byte_jl"
-    reasoner = EBTJEPAReasoner(embedder=embedder, tau=args.tau, device=args.device)
+    reasoner = EBTJEPAReasoner(embedder=embedder, backend=args.backend, tau=args.tau, device=args.device)
 
     if args.demo or (not args.theory and not args.question):
         outs = []

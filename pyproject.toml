@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ebt-jepa"
-version = "0.7.0"
-description = "Continuous Hopfield-IRED Horn-DAG Reasoning with Bochner/FHRR Phase-Binding and Episodic Hopfield Cleanup"
+version = "0.8.0"
+description = "Soft VSA / Bochner-FHRR Neuro-Symbolic Horn-DAG Reasoning with Episodic Hopfield Cleanup and Cosine Forward-Chaining"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

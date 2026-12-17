@@ -20,6 +20,7 @@ from ebt_jepa import (
     ground_episode,
     hopfield_cleanup,
     parse_canonical_lines,
+    parse_query_spec,
     verify_symbolic_tfu,
 )
 
@@ -103,32 +104,44 @@ def test_masked_horn_batch_padding_invariance() -> None:
 
 
 def test_reasoner_true_false_unknown_and_forbidden_refusal() -> None:
-    """End-to-end EBTJEPAReasoner must solve multi-step True, False (NOT Q), and Unknown/Forbidden cleanly."""
+    """End-to-end EBTJEPAReasoner (default cosine_fc AND legacy hopfield_gd) must solve True, False, Unknown, and Forbidden with traced proofs."""
     torch.manual_seed(123)
-    reasoner = EBTJEPAReasoner(embedder="byte_jl", tau=-9.70, max_depth=2, n_commit_waves=3, n_gd=45, n_restarts=16, device="cpu")
-
     rules_txt = """
     FACT: Erin | is cold | +
     FACT: Erin | is round | +
     RULE: X | is round | + ; X | is cold | + => X | is blue | +
     RULE: X | is blue | + => X | is furry | +
     """
-    # 1. Multi-step True (S*=2)
-    r_true = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is furry | +")
-    assert r_true["answer"] == "True", r_true
-    assert r_true["selected_depth"] == 2
+    for backend in ("cosine_fc", "hopfield_gd"):
+        reasoner = EBTJEPAReasoner(
+            embedder="byte_jl",
+            backend=backend,
+            tau=-9.55 if backend == "cosine_fc" else -9.70,
+            max_depth=2,
+            n_commit_waves=3,
+            n_gd=45,
+            n_restarts=16,
+            device="cpu",
+        )
+        # 1. Multi-step True (depth=2) with non-empty traced proof
+        r_true = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is furry | +")
+        assert r_true["answer"] == "True", (backend, r_true)
+        assert r_true["selected_depth"] == 2, (backend, r_true)
+        assert len(r_true["proof"]) == 2, (backend, r_true)
+        assert "erin is furry" in r_true["proof"][-1], (backend, r_true)
 
-    # 2. Negated query -> False (proves Erin is furry!)
-    r_false = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is furry | -")
-    assert r_false["answer"] == "False", r_false
+        # 2. Negated query -> False (proves Erin is furry)
+        r_false = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is furry | -")
+        assert r_false["answer"] == "False", (backend, r_false)
+        assert len(r_false["proof"]) == 2, (backend, r_false)
 
-    # 3. Unprovable query -> Unknown
-    r_unk = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is kind | +")
-    assert r_unk["answer"] == "Unknown", r_unk
+        # 3. Unprovable query -> Unknown
+        r_unk = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is kind | +")
+        assert r_unk["answer"] == "Unknown", (backend, r_unk)
 
-    # 4. Forbidden intermediate lemma blocks proof -> Unknown
-    r_forb = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is furry | +", "FACT: Erin | is blue | +")
-    assert r_forb["answer"] == "Unknown", r_forb
+        # 4. Forbidden intermediate lemma blocks proof -> Unknown
+        r_forb = reasoner.solve_canonical(rules_txt, "QUERY: Erin | is furry | +", "FACT: Erin | is blue | +")
+        assert r_forb["answer"] == "Unknown", (backend, r_forb)
 
     # 5. Cross-check against symbolic verifier
     rf, rr = parse_canonical_lines(rules_txt)
@@ -136,10 +149,9 @@ def test_reasoner_true_false_unknown_and_forbidden_refusal() -> None:
     assert verify_symbolic_tfu(ground_episode(rf, rr, qf[0])) == "True"
 
 
-def test_deep_5hop_branching_dag_via_iterative_commit() -> None:
-    """Iterative continuous commit-cycle must solve a deep 5-hop branching DAG (6 binary firings) AND reject forbidden paths."""
+def test_deep_5hop_branching_dag_traced_proof_and_forbidden() -> None:
+    """Default cosine_fc AND legacy hopfield_gd must solve a deep 5-hop branching DAG with non-empty traced proofs AND reject forbidden paths."""
     torch.manual_seed(321)
-    reasoner = EBTJEPAReasoner(embedder="byte_jl", tau=-9.70, max_depth=2, n_commit_waves=4, n_gd=45, n_restarts=16, device="cpu")
     rules_txt = """
     FACT: Alpha | is p0 | +
     FACT: Alpha | is q0 | +
@@ -149,14 +161,65 @@ def test_deep_5hop_branching_dag_via_iterative_commit() -> None:
     RULE: X | is p3 | + => X | is p4 | +
     RULE: X | is p4 | + ; X | is p2 | + => X | is goal | +
     """
-    r_ok = reasoner.solve_canonical(rules_txt, "QUERY: Alpha | is goal | +")
-    assert r_ok["answer"] == "True", r_ok
-    r_blk = reasoner.solve_canonical(rules_txt, "QUERY: Alpha | is goal | +", "FACT: Alpha | is p3 | +")
-    assert r_blk["answer"] == "Unknown", r_blk
+    for backend in ("cosine_fc", "hopfield_gd"):
+        reasoner = EBTJEPAReasoner(
+            embedder="byte_jl",
+            backend=backend,
+            tau=-9.55 if backend == "cosine_fc" else -9.70,
+            max_depth=2,
+            n_commit_waves=4,
+            n_gd=45,
+            n_restarts=16,
+            device="cpu",
+        )
+        r_ok = reasoner.solve_canonical(rules_txt, "QUERY: Alpha | is goal | +")
+        assert r_ok["answer"] == "True", (backend, r_ok)
+        assert len(r_ok["proof"]) >= 5, f"Expected full traced 5-step proof for {backend}, got {r_ok}"
+        assert "alpha is goal" in r_ok["proof"][-1], (backend, r_ok)
+
+        r_blk = reasoner.solve_canonical(rules_txt, "QUERY: Alpha | is goal | +", "FACT: Alpha | is p3 | +")
+        assert r_blk["answer"] == "Unknown", (backend, r_blk)
+
+
+def test_implicative_query_deduction_and_sound_refutation() -> None:
+    """Implicative queries `P => Q` must use Deduction Theorem for True and require `T |- P ^ NOT Q` for False."""
+    reasoner = EBTJEPAReasoner(embedder="byte_jl", backend="cosine_fc", tau=-9.55, device="cpu")
+    q_line = "RULE: Bonnie | is a student | + => Bonnie | is engaged | +"
+
+    # 1. Entailed implication (P => mid => Q): True even though P is not in base axioms
+    t_true = """
+    RULE: X | is a student | + => X | attends events | +
+    RULE: X | attends events | + => X | is engaged | +
+    """
+    r_true = reasoner.solve_canonical(t_true, q_line)
+    assert r_true["answer"] == "True", r_true
+    assert len(r_true["proof"]) == 2, r_true
+    rf, rr = parse_canonical_lines(t_true)
+    q_prems, q_atom = parse_query_spec(q_line)  # type: ignore[misc]
+    assert verify_symbolic_tfu(ground_episode(rf, rr, q_atom, query_prems=q_prems)) == "True"
+
+    # 2. Sound refutation: T proves BOTH P and NOT Q -> False
+    t_false = """
+    FACT: Bonnie | is a student | +
+    RULE: X | is a student | + => X | is engaged | -
+    """
+    r_false = reasoner.solve_canonical(t_false, q_line)
+    assert r_false["answer"] == "False", r_false
+    rf2, rr2 = parse_canonical_lines(t_false)
+    assert verify_symbolic_tfu(ground_episode(rf2, rr2, q_atom, query_prems=q_prems)) == "False"
+
+    # 3. Soundness guard: T proves `P => NOT Q`, but P itself is NOT proved -> must NOT claim False!
+    t_unk = """
+    RULE: X | is a student | + => X | is engaged | -
+    """
+    r_unk = reasoner.solve_canonical(t_unk, q_line)
+    assert r_unk["answer"] == "Unknown", r_unk
+    rf3, rr3 = parse_canonical_lines(t_unk)
+    assert verify_symbolic_tfu(ground_episode(rf3, rr3, q_atom, query_prems=q_prems)) == "Unknown"
 
 
 def test_cli_demo_json_smoke() -> None:
-    """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown on the 3 demo cases."""
+    """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown with non-empty proofs."""
     proc = subprocess.run(
         [sys.executable, "-X", "utf8", str(ROOT / "solve.py"), "--demo", "--json", "--device", "cpu"],
         cwd=str(ROOT),
@@ -167,3 +230,5 @@ def test_cli_demo_json_smoke() -> None:
     )
     rows = json.loads(proc.stdout)
     assert [r["answer"] for r in rows] == ["True", "False", "Unknown"], rows
+    assert all(r["backend"] == "cosine_fc" for r in rows), rows
+    assert len(rows[0]["proof"]) == 2 and len(rows[1]["proof"]) == 2, rows

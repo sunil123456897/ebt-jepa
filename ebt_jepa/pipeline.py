@@ -1,9 +1,10 @@
 """
-End-to-End Dual-System Reasoner (`ebt_jepa/pipeline.py`):
-  `System-1 (Canonical Rules OR Pretrained Qwen2.5-1.5B Local Parser)`
+End-to-End Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoner (`ebt_jepa/pipeline.py`):
+  `System-1 (Canonical Rules OR Pretrained Qwen2.5 Local Parser)`
     -> `Slot Encoder (Zero-Weight ByteJL OR Pretrained Qwen3-Embedding-0.6B)`
     -> `1-Step Episodic Hopfield Cleanup + Bochner/FHRR Phase-Binding`
-    -> `Continuous Hopfield-IRED Horn-DAG System-2 (Auto-Depth S* + Honest UNPROVABLE Refusal)`
+    -> `Soft VSA Cosine Forward-Chaining System-2 (default, <2 ms/task, full DAG proof trace)`
+       or optional `Hopfield-IRED GD` backend (`backend="hopfield_gd"` for ablations).
 """
 
 from __future__ import annotations
@@ -18,12 +19,14 @@ from .grounding import (
     format_atom,
     ground_episode,
     parse_canonical_lines,
+    parse_query_spec,
     split_sentences,
 )
 from .hopfield_dag import (
     HopfieldHornDAGPlanner,
     HornProblem,
     solve_single_goal_auto_depth,
+    solve_single_goal_cosine_fc,
 )
 
 
@@ -58,27 +61,36 @@ RULE: X | is quiet | + => X | is kind | +"""
 
 class EBTJEPAReasoner:
     """
-    Unified Continuous Energy-Based Reasoner (`True / False / Unknown`).
+    Unified Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoner (`True / False / Unknown`).
 
-    Default (`embedder="byte_jl"`) runs with ZERO external weights in <1s on CPU or CUDA.
-    Pass `embedder="qwen3"` (and optionally `use_qwen_parser=True`) for full pretrained
-    natural-language ProofWriter solving!
+    Default (`embedder="byte_jl"`, `backend="cosine_fc"`) runs with ZERO external weights
+    in <0.2s on CPU or CUDA with full traced Horn-DAG proofs.
+    Pass `embedder="qwen3"` (and `solve_natural_language(...)`) for pretrained natural-language
+    solving, or `backend="hopfield_gd"` for the legacy continuous Riemannian GD ablation.
     """
 
     def __init__(
         self,
         *,
         embedder: str = "byte_jl",   # "byte_jl" or "qwen3"
-        tau: float = -9.70,
+        backend: str = "cosine_fc",  # "cosine_fc" (default, <2ms) or "hopfield_gd" (legacy)
+        tau: float = -9.55,
+        cos_threshold: float = 0.88,
+        max_waves: int = 8,
         max_depth: int = 2,
         n_commit_waves: int = 4,
         n_gd: int = 55,
         n_restarts: int = 24,
         device: str | None = None,
     ):
+        if backend not in ("cosine_fc", "hopfield_gd"):
+            raise ValueError(f"Unknown backend={backend!r}; expected 'cosine_fc' or 'hopfield_gd'")
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.embedder_kind = embedder
+        self.backend = backend
         self.tau = float(tau)
+        self.cos_threshold = float(cos_threshold)
+        self.max_waves = int(max_waves)
         self.max_depth = int(max_depth)
         self.n_commit_waves = int(n_commit_waves)
         self.n_gd = int(n_gd)
@@ -119,9 +131,41 @@ class EBTJEPAReasoner:
             vecs = torch.nn.functional.normalize(h[:, -1, :].float(), dim=-1)
         return {s: vecs[i] for i, s in enumerate(uniq)}
 
+    def _solve_goal(
+        self,
+        ax_ids: list[int],
+        r_ids: list[tuple[int, int, int]],
+        goal_id: int,
+        f_ids: list[int],
+        Z: torch.Tensor,
+    ) -> dict[str, Any]:
+        prob = HornProblem(axioms=ax_ids, rules=r_ids, goal=goal_id, forbidden=f_ids)
+        if self.backend == "cosine_fc":
+            return solve_single_goal_cosine_fc(
+                prob,
+                Z,
+                max_waves=self.max_waves,
+                cos_threshold=self.cos_threshold,
+            )
+        return solve_single_goal_auto_depth(
+            self.planner,
+            prob,
+            Z,
+            max_depth=self.max_depth,
+            n_commit_waves=self.n_commit_waves,
+            n_gd=self.n_gd,
+            n_restarts=self.n_restarts,
+        )
+
     def solve_episode(self, episode: dict[str, Any]) -> dict[str, Any]:
-        """Solves a grounded episode via Cleanup + FHRR + Continuous Hopfield-IRED System-2."""
-        all_atoms: list[Atom] = list(episode["axioms"]) + [episode["q_atom"], episode["neg_q_atom"]] + list(episode.get("forbidden", []))
+        """Solves a grounded episode (atomic or implicative `P => Q`) via Cleanup + FHRR + System-2."""
+        q_prems: list[Atom] = list(episode.get("query_prems") or [])
+        all_atoms: list[Atom] = (
+            list(episode["axioms"])
+            + q_prems
+            + [episode["q_atom"], episode["neg_q_atom"]]
+            + list(episode.get("forbidden", []))
+        )
         for p, q, c in episode["rules"]:
             all_atoms.extend([p, q, c])
         uniq_atoms = list(dict.fromkeys(all_atoms))
@@ -139,25 +183,33 @@ class EBTJEPAReasoner:
         ax_ids = [a2i[a] for a in episode["axioms"]]
         r_ids = [(a2i[p], a2i[q], a2i[c]) for p, q, c in episode["rules"]]
         f_ids = [a2i[f] for f in episode.get("forbidden", [])]
+        q_prem_ids = [a2i[p] for p in q_prems]
 
-        res_q = solve_single_goal_auto_depth(
-            self.planner,
-            HornProblem(axioms=ax_ids, rules=r_ids, goal=a2i[episode["q_atom"]], forbidden=f_ids),
-            Z,
-            max_depth=self.max_depth,
-            n_commit_waves=self.n_commit_waves,
-            n_gd=self.n_gd,
-            n_restarts=self.n_restarts,
-        )
-        res_nq = solve_single_goal_auto_depth(
-            self.planner,
-            HornProblem(axioms=ax_ids, rules=r_ids, goal=a2i[episode["neg_q_atom"]], forbidden=f_ids),
-            Z,
-            max_depth=self.max_depth,
-            n_commit_waves=self.n_commit_waves,
-            n_gd=self.n_gd,
-            n_restarts=self.n_restarts,
-        )
+        if not q_prem_ids:
+            res_q = self._solve_goal(ax_ids, r_ids, a2i[episode["q_atom"]], f_ids, Z)
+            res_nq = self._solve_goal(ax_ids, r_ids, a2i[episode["neg_q_atom"]], f_ids, Z)
+        else:
+            # Deduction Theorem: T |- (P1 ^ ... ^ Pk => Q)  iff  T U {P1..Pk} |- Q
+            ax_plus = list(dict.fromkeys(ax_ids + q_prem_ids))
+            res_q = self._solve_goal(ax_plus, r_ids, a2i[episode["q_atom"]], f_ids, Z)
+            # Sound refutation: T |- NOT(P => Q)  iff  T |- P1, ..., T |- Pk AND T |- NOT Q
+            ref_parts = [self._solve_goal(ax_ids, r_ids, a2i[episode["neg_q_atom"]], f_ids, Z)]
+            for pid in q_prem_ids:
+                ref_parts.append(self._solve_goal(ax_ids, r_ids, pid, f_ids, Z))
+            worst_e = max(r["energy_per_step"] for r in ref_parts)
+            merged_steps: list[tuple[int, int, int]] = []
+            seen_s: set[tuple[int, int, int]] = set()
+            for r in ref_parts:
+                for st in r["steps"]:
+                    if st not in seen_s:
+                        seen_s.add(st)
+                        merged_steps.append(st)
+            res_nq = {
+                "energy_per_step": worst_e,
+                "depth": max(r["depth"] for r in ref_parts),
+                "commit_waves": max(r["commit_waves"] for r in ref_parts),
+                "steps": merged_steps,
+            }
 
         eq, enq = res_q["energy_per_step"], res_nq["energy_per_step"]
         if eq <= self.tau and eq <= enq:
@@ -167,12 +219,17 @@ class EBTJEPAReasoner:
         else:
             verdict, win = "Unknown", (res_q if eq <= enq else res_nq)
 
-        proof_lines = [
-            f"[{format_atom(uniq_atoms[x])}] ^ [{format_atom(uniq_atoms[y])}] -> [{format_atom(uniq_atoms[w])}]"
-            for x, y, w in win["steps"]
-        ]
+        proof_lines = (
+            []
+            if verdict == "Unknown"
+            else [
+                f"[{format_atom(uniq_atoms[x])}] ^ [{format_atom(uniq_atoms[y])}] -> [{format_atom(uniq_atoms[w])}]"
+                for x, y, w in win["steps"]
+            ]
+        )
         return {
             "answer": verdict,
+            "backend": self.backend,
             "energy_q": round(eq, 3),
             "energy_not_q": round(enq, 3),
             "tau": self.tau,
@@ -182,15 +239,16 @@ class EBTJEPAReasoner:
 
     def solve_canonical(self, rules_and_facts: str, query_line: str, forbidden_lines: str = "") -> dict[str, Any]:
         raw_f, raw_r = parse_canonical_lines(rules_and_facts)
-        q_f, _ = parse_canonical_lines(query_line)
+        q_spec = parse_query_spec(query_line)
         forb_f, _ = parse_canonical_lines(forbidden_lines) if forbidden_lines.strip() else ([], [])
-        if not q_f:
+        if q_spec is None:
             raise ValueError(f"Could not parse query line: {query_line!r}")
-        ep = ground_episode(raw_f, raw_r, q_f[0], forbidden=forb_f)
+        q_prems, q_atom = q_spec
+        ep = ground_episode(raw_f, raw_r, q_atom, query_prems=q_prems, forbidden=forb_f)
         return self.solve_episode(ep)
 
     def solve_natural_language(self, theory: str, question: str, *, parser_model: str = "Qwen/Qwen2.5-1.5B-Instruct") -> dict[str, Any]:
-        """Parses free-form English with a local pretrained System-1 LLM, then solves via Hopfield System-2."""
+        """Parses free-form English with a local pretrained System-1 LLM, then solves via Soft VSA System-2."""
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         tok = AutoTokenizer.from_pretrained(parser_model, padding_side="left")
@@ -226,10 +284,11 @@ class EBTJEPAReasoner:
             fl, rl = parse_canonical_lines(p_txt)
             raw_f.extend(fl)
             raw_r.extend(rl)
-        q_f, _ = parse_canonical_lines(parsed[-1])
-        if not q_f:
-            raise ValueError(f"System-1 parser could not extract query atom from: {parsed[-1]!r}")
-        ep = ground_episode(raw_f, raw_r, q_f[0])
+        q_spec = parse_query_spec(parsed[-1])
+        if q_spec is None:
+            raise ValueError(f"System-1 parser could not extract query atom/rule from: {parsed[-1]!r}")
+        q_prems, q_atom = q_spec
+        ep = ground_episode(raw_f, raw_r, q_atom, query_prems=q_prems)
         out = self.solve_episode(ep)
         out["parsed_lines"] = parsed
         return out

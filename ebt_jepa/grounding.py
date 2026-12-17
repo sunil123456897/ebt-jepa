@@ -67,6 +67,21 @@ def parse_canonical_lines(raw: str) -> tuple[list[Atom], list[tuple[list[Atom], 
     return facts, rules
 
 
+def parse_query_spec(raw: str) -> tuple[list[Atom], Atom] | None:
+    """
+    Parses a canonical query line into `(query_premises, goal_atom)`.
+      - Atomic query (`QUERY: A | p | +` or `FACT: A | p | +`) -> `([], goal_atom)`
+      - Implicative query (`RULE: P1 ; P2 => Q`) -> `([P1, P2], Q)` via the Deduction Theorem.
+    """
+    facts, rules = parse_canonical_lines(raw)
+    if facts:
+        return [], facts[0]
+    if rules:
+        prems, concl = rules[0]
+        return list(prems), concl
+    return None
+
+
 def format_atom(a: Atom) -> str:
     if a == TRUE_ATOM:
         return "TRUE"
@@ -78,14 +93,16 @@ def ground_episode(
     raw_rules: list[tuple[list[Atom], Atom]],
     q_atom: Atom,
     *,
+    query_prems: list[Atom] | None = None,
     forbidden: list[Atom] | None = None,
 ) -> dict[str, Any]:
     """Instantiates `X`-rules over episode entities and binarizes >=3-premise rules into Horn triples."""
     neg_q_atom: Atom = (q_atom[0], q_atom[1], 1 - q_atom[2])
+    q_prems = list(dict.fromkeys(query_prems or []))
     var_tokens = {"x", "someone", "something", "it", "they"}
 
     entities: set[str] = set()
-    for a in raw_facts + [q_atom] + list(forbidden or []):
+    for a in raw_facts + q_prems + [q_atom] + list(forbidden or []):
         if a[0] not in var_tokens:
             entities.add(a[0])
     for prems, concl in raw_rules:
@@ -136,15 +153,18 @@ def ground_episode(
         "rules": grounded_rules,
         "q_atom": q_atom,
         "neg_q_atom": neg_q_atom,
+        "query_prems": q_prems,
         "forbidden": list(forbidden or []),
     }
 
 
-def verify_symbolic_tfu(episode: dict[str, Any], max_depth: int = 8) -> str:
-    """Independent forward-chaining symbolic verifier for tests and upper-bound diagnostics."""
-    forb = set(episode.get("forbidden", []))
-    known = set(episode["axioms"]) - forb
-    rules = episode["rules"]
+def _forward_chain_closure(
+    axioms: list[Atom],
+    rules: list[tuple[Atom, Atom, Atom]],
+    forb: set[Atom],
+    max_depth: int,
+) -> set[Atom]:
+    known = set(axioms) - forb
     for _ in range(max_depth):
         added = False
         for p, q, c in rules:
@@ -153,12 +173,34 @@ def verify_symbolic_tfu(episode: dict[str, Any], max_depth: int = 8) -> str:
                 added = True
         if not added:
             break
-    has_q = episode["q_atom"] in known
-    has_nq = episode["neg_q_atom"] in known
-    if has_q and not has_nq:
+    return known
+
+
+def verify_symbolic_tfu(episode: dict[str, Any], max_depth: int = 8) -> str:
+    """Independent forward-chaining symbolic verifier for tests and upper-bound diagnostics."""
+    forb = set(episode.get("forbidden", []))
+    rules = episode["rules"]
+    q_prems: list[Atom] = list(episode.get("query_prems") or [])
+
+    if not q_prems:
+        known = _forward_chain_closure(episode["axioms"], rules, forb, max_depth)
+        has_q = episode["q_atom"] in known
+        has_nq = episode["neg_q_atom"] in known
+        if has_q and not has_nq:
+            return "True"
+        if has_nq and not has_q:
+            return "False"
+        if has_q and has_nq:
+            return "True"
+        return "Unknown"
+
+    # Implicative query `P1 ^ ... ^ Pk => Q`:
+    #   True  iff T U {P1..Pk} |- Q (Deduction Theorem)
+    #   False iff T |- P1, ..., T |- Pk AND T |- NOT Q  (sound refutation: T |- P ^ NOT Q)
+    known_plus = _forward_chain_closure(list(episode["axioms"]) + q_prems, rules, forb, max_depth)
+    if episode["q_atom"] in known_plus:
         return "True"
-    if has_nq and not has_q:
+    known_base = _forward_chain_closure(episode["axioms"], rules, forb, max_depth)
+    if all(p in known_base for p in q_prems) and episode["neg_q_atom"] in known_base:
         return "False"
-    if has_q and has_nq:
-        return "True"
     return "Unknown"
