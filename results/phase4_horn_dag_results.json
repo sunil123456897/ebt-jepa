@@ -1,0 +1,336 @@
+{
+  "encoder": {
+    "n_params": 401344,
+    "heldout_en_r1_pct": 36.1,
+    "heldout_ru_r1_pct": 97.2,
+    "erank": 24.75,
+    "max_offdiag_cos": 0.198
+  },
+  "oracle_upper_bound": {
+    "H1_Horn_2Step": 100.0,
+    "H2_Horn_3Step_DAG": 100.0,
+    "H3_Horn_Contradiction": 100.0,
+    "H4_Horn_4Step_MultiForb": 100.0,
+    "H5_Horn_CrossLingual_RU": 100.0
+  },
+  "splits": {
+    "H1_Horn_2Step": [
+      {
+        "model": "IRED-Horn (K=50, M=1)",
+        "n_tasks": 128,
+        "exact_valid_pct": 51.6,
+        "rule_acc_pct": 95.3,
+        "ground_acc_pct": 61.7,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 8.07
+      },
+      {
+        "model": "IRED-Horn (K=50, M=4)",
+        "n_tasks": 128,
+        "exact_valid_pct": 94.5,
+        "rule_acc_pct": 99.6,
+        "ground_acc_pct": 96.9,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 7.63
+      },
+      {
+        "model": "IRED-Horn (K=50, M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 99.2,
+        "rule_acc_pct": 99.6,
+        "ground_acc_pct": 99.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 7.59
+      },
+      {
+        "model": "Fixed High beta=26 (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 100.0,
+        "rule_acc_pct": 100.0,
+        "ground_acc_pct": 100.0,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 7.71
+      },
+      {
+        "model": "Fixed Low  beta=4  (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 100.0,
+        "rule_acc_pct": 100.0,
+        "ground_acc_pct": 100.0,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 7.58
+      },
+      {
+        "model": "No PairBridge (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 100.0,
+        "rule_acc_pct": 100.0,
+        "ground_acc_pct": 100.0,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 7.27
+      }
+    ],
+    "H2_Horn_3Step_DAG": [
+      {
+        "model": "IRED-Horn (K=50, M=1)",
+        "n_tasks": 128,
+        "exact_valid_pct": 10.9,
+        "rule_acc_pct": 91.1,
+        "ground_acc_pct": 57.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 9.78
+      },
+      {
+        "model": "IRED-Horn (K=50, M=4)",
+        "n_tasks": 128,
+        "exact_valid_pct": 39.8,
+        "rule_acc_pct": 97.1,
+        "ground_acc_pct": 74.0,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 9.87
+      },
+      {
+        "model": "IRED-Horn (K=50, M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 93.8,
+        "rule_acc_pct": 100.0,
+        "ground_acc_pct": 97.4,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 9.84
+      },
+      {
+        "model": "Fixed High beta=26 (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 82.8,
+        "rule_acc_pct": 100.0,
+        "ground_acc_pct": 93.8,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 9.84
+      },
+      {
+        "model": "Fixed Low  beta=4  (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 96.9,
+        "rule_acc_pct": 100.0,
+        "ground_acc_pct": 98.4,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 9.89
+      },
+      {
+        "model": "No PairBridge (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 94.5,
+        "rule_acc_pct": 99.7,
+        "ground_acc_pct": 98.2,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 9.72
+      }
+    ],
+    "H3_Horn_Contradiction": [
+      {
+        "model": "IRED-Horn (K=50, M=1)",
+        "n_tasks": 128,
+        "exact_valid_pct": 12.5,
+        "rule_acc_pct": 76.3,
+        "ground_acc_pct": 73.7,
+        "forb_avoid_pct": 95.3,
+        "ms_per_proof": 11.17
+      },
+      {
+        "model": "IRED-Horn (K=50, M=4)",
+        "n_tasks": 128,
+        "exact_valid_pct": 37.5,
+        "rule_acc_pct": 93.8,
+        "ground_acc_pct": 76.0,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 10.99
+      },
+      {
+        "model": "IRED-Horn (K=50, M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 92.2,
+        "rule_acc_pct": 99.7,
+        "ground_acc_pct": 97.4,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 10.5
+      },
+      {
+        "model": "Fixed High beta=26 (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 92.2,
+        "rule_acc_pct": 99.7,
+        "ground_acc_pct": 96.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 10.37
+      },
+      {
+        "model": "Fixed Low  beta=4  (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 90.6,
+        "rule_acc_pct": 99.5,
+        "ground_acc_pct": 96.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 10.38
+      },
+      {
+        "model": "No PairBridge (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 74.2,
+        "rule_acc_pct": 96.6,
+        "ground_acc_pct": 91.4,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 10.1
+      }
+    ],
+    "H4_Horn_4Step_MultiForb": [
+      {
+        "model": "IRED-Horn (K=50, M=1)",
+        "n_tasks": 128,
+        "exact_valid_pct": 4.7,
+        "rule_acc_pct": 82.0,
+        "ground_acc_pct": 67.0,
+        "forb_avoid_pct": 93.0,
+        "ms_per_proof": 11.96
+      },
+      {
+        "model": "IRED-Horn (K=50, M=4)",
+        "n_tasks": 128,
+        "exact_valid_pct": 10.2,
+        "rule_acc_pct": 91.6,
+        "ground_acc_pct": 70.5,
+        "forb_avoid_pct": 99.2,
+        "ms_per_proof": 11.93
+      },
+      {
+        "model": "IRED-Horn (K=50, M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 36.7,
+        "rule_acc_pct": 98.0,
+        "ground_acc_pct": 78.5,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 12.23
+      },
+      {
+        "model": "Fixed High beta=26 (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 35.2,
+        "rule_acc_pct": 98.4,
+        "ground_acc_pct": 75.8,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 12.12
+      },
+      {
+        "model": "Fixed Low  beta=4  (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 57.0,
+        "rule_acc_pct": 97.7,
+        "ground_acc_pct": 86.1,
+        "forb_avoid_pct": 100.0,
+        "ms_per_proof": 11.96
+      },
+      {
+        "model": "No PairBridge (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 31.2,
+        "rule_acc_pct": 95.7,
+        "ground_acc_pct": 79.5,
+        "forb_avoid_pct": 99.2,
+        "ms_per_proof": 11.62
+      }
+    ],
+    "H5_Horn_CrossLingual_RU": [
+      {
+        "model": "IRED-Horn (K=50, M=1)",
+        "n_tasks": 128,
+        "exact_valid_pct": 6.2,
+        "rule_acc_pct": 83.3,
+        "ground_acc_pct": 66.9,
+        "forb_avoid_pct": 75.0,
+        "ms_per_proof": 10.33
+      },
+      {
+        "model": "IRED-Horn (K=50, M=4)",
+        "n_tasks": 128,
+        "exact_valid_pct": 21.9,
+        "rule_acc_pct": 93.0,
+        "ground_acc_pct": 70.3,
+        "forb_avoid_pct": 85.2,
+        "ms_per_proof": 10.37
+      },
+      {
+        "model": "IRED-Horn (K=50, M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 74.2,
+        "rule_acc_pct": 98.4,
+        "ground_acc_pct": 91.4,
+        "forb_avoid_pct": 95.3,
+        "ms_per_proof": 10.34
+      },
+      {
+        "model": "Fixed High beta=26 (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 71.1,
+        "rule_acc_pct": 98.7,
+        "ground_acc_pct": 89.1,
+        "forb_avoid_pct": 94.5,
+        "ms_per_proof": 10.46
+      },
+      {
+        "model": "Fixed Low  beta=4  (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 70.3,
+        "rule_acc_pct": 98.2,
+        "ground_acc_pct": 90.4,
+        "forb_avoid_pct": 93.0,
+        "ms_per_proof": 10.35
+      },
+      {
+        "model": "No PairBridge (M=32)",
+        "n_tasks": 128,
+        "exact_valid_pct": 54.7,
+        "rule_acc_pct": 95.1,
+        "ground_acc_pct": 87.0,
+        "forb_avoid_pct": 93.8,
+        "ms_per_proof": 10.12
+      }
+    ]
+  },
+  "k_scaling": [
+    {
+      "K": 1,
+      "H2_3Step_DAG": 0.0,
+      "H3_Contradiction": 0.0,
+      "H5_RU2EN": 0.0,
+      "ms_per_proof": 0.59
+    },
+    {
+      "K": 5,
+      "H2_3Step_DAG": 6.2,
+      "H3_Contradiction": 7.8,
+      "H5_RU2EN": 3.1,
+      "ms_per_proof": 1.37
+    },
+    {
+      "K": 15,
+      "H2_3Step_DAG": 92.2,
+      "H3_Contradiction": 86.7,
+      "H5_RU2EN": 67.2,
+      "ms_per_proof": 3.4
+    },
+    {
+      "K": 40,
+      "H2_3Step_DAG": 96.9,
+      "H3_Contradiction": 91.4,
+      "H5_RU2EN": 68.8,
+      "ms_per_proof": 8.34
+    },
+    {
+      "K": 80,
+      "H2_3Step_DAG": 96.1,
+      "H3_Contradiction": 90.6,
+      "H5_RU2EN": 70.3,
+      "ms_per_proof": 17.1
+    }
+  ],
+  "elapsed_s": 59.9
+}

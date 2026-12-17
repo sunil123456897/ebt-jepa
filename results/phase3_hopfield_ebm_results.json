@@ -1,0 +1,352 @@
+{
+  "encoder": {
+    "n_params": 401344,
+    "heldout_en_r1_pct": 33.3,
+    "heldout_ru_r1_pct": 94.4,
+    "erank": 24.95,
+    "max_offdiag_cos": 0.207
+  },
+  "train_meta": {
+    "IC_AR": {
+      "n_params": 1535232,
+      "train_s": 37.19,
+      "last_loss": 1.5604
+    },
+    "IC_BiJEPA": {
+      "n_params": 1535040,
+      "train_s": 35.79,
+      "last_loss": 1.4717
+    }
+  },
+  "splits": {
+    "U1_UnseenGraph_ID": [
+      {
+        "model": "IC_AR (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 17.6,
+        "forb_avoid_pct": 87.5,
+        "ms_per_plan": 0.42
+      },
+      {
+        "model": "IC_AR BoN-32 + Forb",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 16.5,
+        "forb_avoid_pct": 89.4,
+        "ms_per_plan": 4.6
+      },
+      {
+        "model": "IC_BiJEPA (1-step)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.6,
+        "exact_simple_pct": 0.6,
+        "edge_acc_pct": 13.0,
+        "forb_avoid_pct": 98.1,
+        "ms_per_plan": 0.21
+      },
+      {
+        "model": "Hopfield 1-Hop (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 96.2,
+        "exact_simple_pct": 96.2,
+        "edge_acc_pct": 99.2,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 4.16
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 49.4,
+        "exact_simple_pct": 49.4,
+        "edge_acc_pct": 86.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 7.38
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 85.6,
+        "exact_simple_pct": 85.6,
+        "edge_acc_pct": 96.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 7.0
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 96.9,
+        "exact_simple_pct": 96.9,
+        "edge_acc_pct": 99.3,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 7.12
+      },
+      {
+        "model": "Bi+Hopfield (K=24,M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 75.6,
+        "exact_simple_pct": 75.6,
+        "edge_acc_pct": 94.1,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 4.61
+      }
+    ],
+    "U2_UnseenGraph_OOD_Long": [
+      {
+        "model": "IC_AR (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 11.0,
+        "forb_avoid_pct": 87.5,
+        "ms_per_plan": 0.54
+      },
+      {
+        "model": "IC_AR BoN-32 + Forb",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 12.8,
+        "forb_avoid_pct": 85.6,
+        "ms_per_plan": 7.92
+      },
+      {
+        "model": "IC_BiJEPA (1-step)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 8.3,
+        "forb_avoid_pct": 91.9,
+        "ms_per_plan": 0.19
+      },
+      {
+        "model": "Hopfield 1-Hop (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 67.5,
+        "exact_simple_pct": 67.5,
+        "edge_acc_pct": 94.8,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 3.16
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 10.6,
+        "exact_simple_pct": 10.6,
+        "edge_acc_pct": 82.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 5.8
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 29.4,
+        "exact_simple_pct": 29.4,
+        "edge_acc_pct": 87.8,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 5.66
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 68.8,
+        "exact_simple_pct": 68.8,
+        "edge_acc_pct": 94.9,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 5.72
+      },
+      {
+        "model": "Bi+Hopfield (K=24,M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 28.7,
+        "exact_simple_pct": 28.7,
+        "edge_acc_pct": 87.5,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 3.74
+      }
+    ],
+    "U3_UnseenGraph_MultiForb": [
+      {
+        "model": "IC_AR (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 10.8,
+        "forb_avoid_pct": 61.9,
+        "ms_per_plan": 0.53
+      },
+      {
+        "model": "IC_AR BoN-32 + Forb",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 12.1,
+        "forb_avoid_pct": 63.7,
+        "ms_per_plan": 7.14
+      },
+      {
+        "model": "IC_BiJEPA (1-step)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 9.5,
+        "forb_avoid_pct": 75.0,
+        "ms_per_plan": 0.2
+      },
+      {
+        "model": "Hopfield 1-Hop (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 78.8,
+        "exact_simple_pct": 78.8,
+        "edge_acc_pct": 96.6,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 3.68
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 20.6,
+        "exact_simple_pct": 20.6,
+        "edge_acc_pct": 83.5,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 6.5
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 40.0,
+        "exact_simple_pct": 40.0,
+        "edge_acc_pct": 89.0,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 6.56
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 75.6,
+        "exact_simple_pct": 75.6,
+        "edge_acc_pct": 95.9,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 6.61
+      },
+      {
+        "model": "Bi+Hopfield (K=24,M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 31.9,
+        "exact_simple_pct": 31.9,
+        "edge_acc_pct": 87.4,
+        "forb_avoid_pct": 100.0,
+        "ms_per_plan": 4.35
+      }
+    ],
+    "U4_CrossLingual_RU_Query": [
+      {
+        "model": "IC_AR (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 14.2,
+        "forb_avoid_pct": 72.5,
+        "ms_per_plan": 0.55
+      },
+      {
+        "model": "IC_AR BoN-32 + Forb",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 13.7,
+        "forb_avoid_pct": 76.2,
+        "ms_per_plan": 6.05
+      },
+      {
+        "model": "IC_BiJEPA (1-step)",
+        "n_tasks": 160,
+        "exact_valid_pct": 0.0,
+        "exact_simple_pct": 0.0,
+        "edge_acc_pct": 10.3,
+        "forb_avoid_pct": 82.5,
+        "ms_per_plan": 0.22
+      },
+      {
+        "model": "Hopfield 1-Hop (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 73.8,
+        "exact_simple_pct": 73.8,
+        "edge_acc_pct": 96.3,
+        "forb_avoid_pct": 97.5,
+        "ms_per_plan": 4.23
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=1)",
+        "n_tasks": 160,
+        "exact_valid_pct": 20.0,
+        "exact_simple_pct": 20.0,
+        "edge_acc_pct": 81.3,
+        "forb_avoid_pct": 94.4,
+        "ms_per_plan": 7.3
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 44.4,
+        "exact_simple_pct": 44.4,
+        "edge_acc_pct": 89.0,
+        "forb_avoid_pct": 96.9,
+        "ms_per_plan": 7.35
+      },
+      {
+        "model": "Hopfield 1+2+3 (M=32)",
+        "n_tasks": 160,
+        "exact_valid_pct": 71.2,
+        "exact_simple_pct": 71.2,
+        "edge_acc_pct": 96.1,
+        "forb_avoid_pct": 95.0,
+        "ms_per_plan": 7.39
+      },
+      {
+        "model": "Bi+Hopfield (K=24,M=4)",
+        "n_tasks": 160,
+        "exact_valid_pct": 39.4,
+        "exact_simple_pct": 39.4,
+        "edge_acc_pct": 87.8,
+        "forb_avoid_pct": 94.4,
+        "ms_per_plan": 4.78
+      }
+    ]
+  },
+  "k_scaling_u4": [
+    {
+      "K": 1,
+      "U4_RU2EN_Exact": 1.2,
+      "EdgeAcc": 48.0,
+      "ms": 0.91
+    },
+    {
+      "K": 5,
+      "U4_RU2EN_Exact": 28.1,
+      "EdgeAcc": 83.9,
+      "ms": 1.55
+    },
+    {
+      "K": 15,
+      "U4_RU2EN_Exact": 66.2,
+      "EdgeAcc": 94.6,
+      "ms": 3.27
+    },
+    {
+      "K": 40,
+      "U4_RU2EN_Exact": 71.9,
+      "EdgeAcc": 96.3,
+      "ms": 7.43
+    },
+    {
+      "K": 60,
+      "U4_RU2EN_Exact": 75.6,
+      "EdgeAcc": 96.4,
+      "ms": 10.86
+    }
+  ],
+  "elapsed_s": 113.8
+}

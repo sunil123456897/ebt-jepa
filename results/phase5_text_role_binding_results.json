@@ -1,0 +1,111 @@
+{
+  "encoder": {
+    "n_params": 485511,
+    "train_s": 34.12
+  },
+  "ood_diagnostics": {
+    "role_tagger_active_pct": 100.0,
+    "role_tagger_passive_pct": 100.0,
+    "rel_head_active_pct": 100.0,
+    "rel_head_passive_pct": 100.0,
+    "agent_span_cos_act_pas": 1.0
+  },
+  "role_swap_benchmark": {
+    "ID_Active_vs_Passive_RU": {
+      "BoW_ByteJL": [
+        18.0,
+        0.829,
+        0.829
+      ],
+      "z_sem_only": [
+        100.0,
+        0.997,
+        0.213
+      ],
+      "z_sym_only": [
+        100.0,
+        1.0,
+        0.128
+      ],
+      "Dual_sem_sym": [
+        100.0,
+        0.999,
+        0.145
+      ]
+    },
+    "ID_CrossLingual_EN_RU": {
+      "BoW_ByteJL": [
+        37.0,
+        0.093,
+        0.093
+      ],
+      "z_sem_only": [
+        100.0,
+        0.997,
+        0.215
+      ],
+      "z_sym_only": [
+        55.5,
+        0.059,
+        0.053
+      ],
+      "Dual_sem_sym": [
+        100.0,
+        0.246,
+        0.086
+      ]
+    },
+    "OOD_UnseenNamesCodes_Voice": {
+      "BoW_ByteJL": [
+        17.5,
+        0.834,
+        0.834
+      ],
+      "z_sem_only": [
+        93.5,
+        0.886,
+        0.587
+      ],
+      "z_sym_only": [
+        100.0,
+        1.0,
+        0.103
+      ],
+      "Dual_sem_sym": [
+        100.0,
+        0.977,
+        0.2
+      ]
+    }
+  },
+  "ood_alignment": {
+    "z_sem_r1": 91.7,
+    "z_sym_r1": 100.0,
+    "dual_r1": 100.0,
+    "decoder_exact_pct": 100.0
+  },
+  "e2e_ood_horn_dag": {
+    "z_sem_only (no z_sym)": {
+      "tau": -8.901,
+      "auroc": 0.6813,
+      "prov_valid_pct": 44.2,
+      "unprov_refuse_pct": 50.0,
+      "overall_exact_pct": 47.1
+    },
+    "z_sym_only (4-slot HRR)": {
+      "tau": -9.857,
+      "auroc": 0.8924,
+      "prov_valid_pct": 70.8,
+      "unprov_refuse_pct": 100.0,
+      "overall_exact_pct": 85.4
+    },
+    "Dual (z_sem + z_sym)": {
+      "tau": -9.655,
+      "auroc": 0.8934,
+      "prov_valid_pct": 67.5,
+      "unprov_refuse_pct": 100.0,
+      "overall_exact_pct": 83.8
+    }
+  },
+  "elapsed_s": 64.7
+}

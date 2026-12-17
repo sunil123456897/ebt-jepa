@@ -1,0 +1,214 @@
+{
+  "encoder": {
+    "n_params": 755590,
+    "train_s": 195.95
+  },
+  "stress_suite": {
+    "1_OOD_SynVoice_vs_RoleSwap": {
+      "BoW": [
+        42.0,
+        0.765,
+        0.761
+      ],
+      "z_sem": [
+        48.0,
+        0.977,
+        0.975
+      ],
+      "z_sym_byte": [
+        100.0,
+        0.419,
+        0.052
+      ],
+      "Dual_OpenFHRR": [
+        100.0,
+        0.906,
+        0.219
+      ]
+    },
+    "2_OOD_CompNeg_vs_PolFlip": {
+      "BoW": [
+        70.0,
+        0.764,
+        0.731
+      ],
+      "z_sem": [
+        64.5,
+        0.543,
+        0.266
+      ],
+      "z_sym_byte": [
+        76.0,
+        0.312,
+        0.133
+      ],
+      "Dual_OpenFHRR": [
+        71.5,
+        0.45,
+        0.203
+      ]
+    },
+    "2b_OOV_LexicalNeg_Probe": {
+      "BoW": [
+        65.0,
+        0.767,
+        0.748
+      ],
+      "z_sem": [
+        64.0,
+        0.327,
+        0.289
+      ],
+      "z_sym_byte": [
+        60.5,
+        0.163,
+        0.152
+      ],
+      "Dual_OpenFHRR": [
+        35.0,
+        0.258,
+        0.278
+      ]
+    },
+    "3_OOD_DoubleNeg_vs_Negated": {
+      "BoW": [
+        39.0,
+        0.706,
+        0.723
+      ],
+      "z_sem": [
+        83.0,
+        0.699,
+        0.236
+      ],
+      "z_sym_byte": [
+        75.5,
+        0.281,
+        0.133
+      ],
+      "Dual_OpenFHRR": [
+        78.0,
+        0.578,
+        0.23
+      ]
+    },
+    "4_OOD_CorefPronoun_vs_RoleSwap": {
+      "BoW": [
+        52.5,
+        0.702,
+        0.695
+      ],
+      "z_sem": [
+        50.0,
+        0.575,
+        0.588
+      ],
+      "z_sym_byte": [
+        86.5,
+        0.27,
+        0.068
+      ],
+      "Dual_OpenFHRR": [
+        78.5,
+        0.416,
+        0.167
+      ]
+    },
+    "5_CrossLingual_EN_RU_RoleSwap": {
+      "BoW": [
+        49.0,
+        -0.006,
+        -0.008
+      ],
+      "z_sem": [
+        51.0,
+        0.93,
+        0.927
+      ],
+      "z_sym_byte": [
+        56.0,
+        0.049,
+        0.034
+      ],
+      "Dual_OpenFHRR": [
+        45.0,
+        0.206,
+        0.208
+      ]
+    },
+    "6_OOD_Synonym_vs_DiffPred": {
+      "BoW": [
+        56.5,
+        0.726,
+        0.713
+      ],
+      "z_sem": [
+        91.0,
+        0.742,
+        0.058
+      ],
+      "z_sym_byte": [
+        46.5,
+        0.316,
+        0.32
+      ],
+      "Dual_OpenFHRR": [
+        90.0,
+        0.568,
+        0.145
+      ]
+    }
+  },
+  "messy_ood_diagnostics": {
+    "role_tagger_pct": 96.62,
+    "polarity_pct": 86.1,
+    "coref_cos_arg1": 0.8723,
+    "coref_cos_arg2": 0.9126,
+    "open_z_pred_cos": 0.7507
+  },
+  "messy_ood_alignment": {
+    "z_sem_r1": 38.9,
+    "z_sym_byte_r1": 80.6,
+    "dual_open_fhrr_r1": 75.0,
+    "decoder_exact_pct": 63.9
+  },
+  "e2e_messy_horn_dag": {
+    "z_sem_only (no FHRR)": {
+      "tau": -9.266,
+      "auroc": 0.5363,
+      "prov_valid_pct": 7.5,
+      "unprov_refuse_pct": 74.2,
+      "overall_exact_pct": 40.8,
+      "by_depth": {
+        "S1": 20.0,
+        "S2": 2.5,
+        "S3": 0.0
+      }
+    },
+    "z_sym_byte (no z_pred)": {
+      "tau": -6.318,
+      "auroc": 0.6058,
+      "prov_valid_pct": 12.5,
+      "unprov_refuse_pct": 30.0,
+      "overall_exact_pct": 21.2,
+      "by_depth": {
+        "S1": 10.0,
+        "S2": 20.0,
+        "S3": 7.5
+      }
+    },
+    "Dual_OpenFHRR (Full)": {
+      "tau": -8.313,
+      "auroc": 0.5579,
+      "prov_valid_pct": 25.0,
+      "unprov_refuse_pct": 68.3,
+      "overall_exact_pct": 46.7,
+      "by_depth": {
+        "S1": 37.5,
+        "S2": 22.5,
+        "S3": 15.0
+      }
+    }
+  },
+  "elapsed_s": 241.1
+}

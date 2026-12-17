@@ -1,0 +1,268 @@
+{
+  "encoder": {
+    "n_params": 401344,
+    "heldout_en_r1_pct": 33.3,
+    "heldout_ru_r1_pct": 94.4,
+    "erank": 24.85,
+    "max_offdiag_cos": 0.19,
+    "z_test_to_train_r1_pct": 94.4
+  },
+  "train_meta": {
+    "AR": {
+      "n_params": 795840,
+      "train_s": 17.17,
+      "last_loss": 0.4453
+    },
+    "Bi-JEPA": {
+      "n_params": 795680,
+      "train_s": 16.01,
+      "last_loss": 0.414
+    },
+    "EBT-JEPA": {
+      "n_params": 313349,
+      "train_s": 94.83,
+      "last_loss": 2.5497
+    }
+  },
+  "splits": {
+    "T1_ID_Basic": {
+      "AR": {
+        "model": "AR",
+        "n_tasks": 256,
+        "exact_valid_pct": 73.4,
+        "exact_simple_pct": 68.4,
+        "edge_acc_pct": 92.7,
+        "forb_avoid_pct": 95.3,
+        "ms_per_plan": 0.13
+      },
+      "Bi-JEPA": {
+        "model": "Bi-JEPA",
+        "n_tasks": 256,
+        "exact_valid_pct": 46.5,
+        "exact_simple_pct": 42.6,
+        "edge_acc_pct": 89.1,
+        "forb_avoid_pct": 75.8,
+        "ms_per_plan": 0.04
+      },
+      "EBT_M1": {
+        "model": "EBT (K=20, M=1)",
+        "n_tasks": 256,
+        "exact_valid_pct": 19.9,
+        "exact_simple_pct": 16.0,
+        "edge_acc_pct": 64.3,
+        "forb_avoid_pct": 87.5,
+        "ms_per_plan": 1.04
+      },
+      "EBT_M16": {
+        "model": "EBT (K=25, M=16)",
+        "n_tasks": 256,
+        "exact_valid_pct": 29.7,
+        "exact_simple_pct": 23.4,
+        "edge_acc_pct": 76.5,
+        "forb_avoid_pct": 82.8,
+        "ms_per_plan": 1.28
+      }
+    },
+    "T2_Fork_Bimodal": {
+      "AR": {
+        "model": "AR",
+        "n_tasks": 64,
+        "exact_valid_pct": 43.8,
+        "exact_simple_pct": 43.8,
+        "edge_acc_pct": 87.5,
+        "forb_avoid_pct": 85.9,
+        "ms_per_plan": 0.1
+      },
+      "Bi-JEPA": {
+        "model": "Bi-JEPA",
+        "n_tasks": 64,
+        "exact_valid_pct": 3.1,
+        "exact_simple_pct": 3.1,
+        "edge_acc_pct": 91.8,
+        "forb_avoid_pct": 17.2,
+        "ms_per_plan": 0.03
+      },
+      "EBT_M1": {
+        "model": "EBT (K=20, M=1)",
+        "n_tasks": 64,
+        "exact_valid_pct": 3.1,
+        "exact_simple_pct": 3.1,
+        "edge_acc_pct": 61.3,
+        "forb_avoid_pct": 67.2,
+        "ms_per_plan": 0.74
+      },
+      "EBT_M16": {
+        "model": "EBT (K=25, M=16)",
+        "n_tasks": 64,
+        "exact_valid_pct": 10.9,
+        "exact_simple_pct": 10.9,
+        "edge_acc_pct": 84.4,
+        "forb_avoid_pct": 37.5,
+        "ms_per_plan": 0.89
+      }
+    },
+    "T3_OOD_Long": {
+      "AR": {
+        "model": "AR",
+        "n_tasks": 256,
+        "exact_valid_pct": 48.4,
+        "exact_simple_pct": 20.3,
+        "edge_acc_pct": 90.7,
+        "forb_avoid_pct": 83.6,
+        "ms_per_plan": 0.17
+      },
+      "Bi-JEPA": {
+        "model": "Bi-JEPA",
+        "n_tasks": 256,
+        "exact_valid_pct": 1.2,
+        "exact_simple_pct": 1.2,
+        "edge_acc_pct": 47.7,
+        "forb_avoid_pct": 54.7,
+        "ms_per_plan": 0.03
+      },
+      "EBT_M1": {
+        "model": "EBT (K=20, M=1)",
+        "n_tasks": 256,
+        "exact_valid_pct": 1.6,
+        "exact_simple_pct": 0.4,
+        "edge_acc_pct": 53.0,
+        "forb_avoid_pct": 61.3,
+        "ms_per_plan": 0.74
+      },
+      "EBT_M16": {
+        "model": "EBT (K=25, M=16)",
+        "n_tasks": 256,
+        "exact_valid_pct": 4.7,
+        "exact_simple_pct": 2.3,
+        "edge_acc_pct": 66.7,
+        "forb_avoid_pct": 62.5,
+        "ms_per_plan": 0.91
+      }
+    },
+    "T4_OOD_MultiForbid": {
+      "AR": {
+        "model": "AR",
+        "n_tasks": 256,
+        "exact_valid_pct": 21.5,
+        "exact_simple_pct": 11.7,
+        "edge_acc_pct": 82.6,
+        "forb_avoid_pct": 52.3,
+        "ms_per_plan": 0.28
+      },
+      "Bi-JEPA": {
+        "model": "Bi-JEPA",
+        "n_tasks": 256,
+        "exact_valid_pct": 3.1,
+        "exact_simple_pct": 3.1,
+        "edge_acc_pct": 58.0,
+        "forb_avoid_pct": 19.5,
+        "ms_per_plan": 0.06
+      },
+      "EBT_M1": {
+        "model": "EBT (K=20, M=1)",
+        "n_tasks": 256,
+        "exact_valid_pct": 0.4,
+        "exact_simple_pct": 0.4,
+        "edge_acc_pct": 54.6,
+        "forb_avoid_pct": 44.9,
+        "ms_per_plan": 1.51
+      },
+      "EBT_M16": {
+        "model": "EBT (K=25, M=16)",
+        "n_tasks": 256,
+        "exact_valid_pct": 3.5,
+        "exact_simple_pct": 2.0,
+        "edge_acc_pct": 65.2,
+        "forb_avoid_pct": 36.3,
+        "ms_per_plan": 1.77
+      }
+    }
+  },
+  "k_scaling": {
+    "M1": [
+      {
+        "K": 1,
+        "M": 1,
+        "T2_Fork": 0.0,
+        "T3_OOD_Long": 0.0,
+        "T4_MultiForb": 0.0,
+        "ms_per_plan": 0.06
+      },
+      {
+        "K": 3,
+        "M": 1,
+        "T2_Fork": 0.0,
+        "T3_OOD_Long": 1.2,
+        "T4_MultiForb": 0.0,
+        "ms_per_plan": 0.13
+      },
+      {
+        "K": 8,
+        "M": 1,
+        "T2_Fork": 1.6,
+        "T3_OOD_Long": 0.0,
+        "T4_MultiForb": 0.0,
+        "ms_per_plan": 0.31
+      },
+      {
+        "K": 20,
+        "M": 1,
+        "T2_Fork": 3.1,
+        "T3_OOD_Long": 0.4,
+        "T4_MultiForb": 0.4,
+        "ms_per_plan": 0.74
+      },
+      {
+        "K": 40,
+        "M": 1,
+        "T2_Fork": 3.1,
+        "T3_OOD_Long": 3.5,
+        "T4_MultiForb": 1.6,
+        "ms_per_plan": 1.45
+      }
+    ],
+    "M16": [
+      {
+        "K": 1,
+        "M": 16,
+        "T2_Fork": 1.6,
+        "T3_OOD_Long": 0.0,
+        "T4_MultiForb": 0.0,
+        "ms_per_plan": 0.06
+      },
+      {
+        "K": 3,
+        "M": 16,
+        "T2_Fork": 6.2,
+        "T3_OOD_Long": 2.3,
+        "T4_MultiForb": 1.6,
+        "ms_per_plan": 0.13
+      },
+      {
+        "K": 8,
+        "M": 16,
+        "T2_Fork": 10.9,
+        "T3_OOD_Long": 0.0,
+        "T4_MultiForb": 0.0,
+        "ms_per_plan": 0.31
+      },
+      {
+        "K": 20,
+        "M": 16,
+        "T2_Fork": 3.1,
+        "T3_OOD_Long": 0.8,
+        "T4_MultiForb": 3.5,
+        "ms_per_plan": 0.72
+      },
+      {
+        "K": 40,
+        "M": 16,
+        "T2_Fork": 7.8,
+        "T3_OOD_Long": 6.2,
+        "T4_MultiForb": 2.3,
+        "ms_per_plan": 1.44
+      }
+    ]
+  },
+  "elapsed_s": 145.8
+}

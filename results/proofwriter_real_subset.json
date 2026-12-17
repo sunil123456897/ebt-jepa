@@ -1,0 +1,1616 @@
+{
+  "val": [
+    {
+      "id": "AttNoneg-OWA-D0-4746",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 2,
+      "theory": "Charlie is blue. Charlie is cold. Dave is quiet. If someone is big and quiet then they are round. Big, rough people are round.",
+      "question": "Charlie is not cold."
+    },
+    {
+      "id": "AttNeg-OWA-D0-1259",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 7,
+      "NRule": 1,
+      "theory": "Gary is blue. Gary is cold. Gary is furry. Gary is not green. Gary is nice. Gary is not quiet. Gary is smart. All nice, quiet people are not furry.",
+      "question": "Gary is not smart."
+    },
+    {
+      "id": "AttNeg-OWA-D0-3953",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 10,
+      "NRule": 8,
+      "theory": "Bob is green. Bob is not rough. Erin is big. Erin is round. Erin is young. Gary is not big. Gary is blue. Gary is green. Gary is rough. Gary is round. If Bob is young and Bob is big then Bob is rough. If Bob is young and Bob is blue then Bob is not rough. If Erin is kind then Erin is green. If something is big and young then it is kind. If Gary is not round and Gary is not green then Gary is blue. Young, green things are blue. All big, blue things are rough. If Gary is blue and Gary is green then Gary is young.",
+      "question": "Gary is big."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-4746",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 2,
+      "theory": "Charlie is blue. Charlie is cold. Dave is quiet. If someone is big and quiet then they are round. Big, rough people are round.",
+      "question": "Charlie is cold."
+    },
+    {
+      "id": "AttNeg-OWA-D0-1259",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 7,
+      "NRule": 1,
+      "theory": "Gary is blue. Gary is cold. Gary is furry. Gary is not green. Gary is nice. Gary is not quiet. Gary is smart. All nice, quiet people are not furry.",
+      "question": "Gary is not green."
+    },
+    {
+      "id": "AttNeg-OWA-D0-3953",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 10,
+      "NRule": 8,
+      "theory": "Bob is green. Bob is not rough. Erin is big. Erin is round. Erin is young. Gary is not big. Gary is blue. Gary is green. Gary is rough. Gary is round. If Bob is young and Bob is big then Bob is rough. If Bob is young and Bob is blue then Bob is not rough. If Erin is kind then Erin is green. If something is big and young then it is kind. If Gary is not round and Gary is not green then Gary is blue. Young, green things are blue. All big, blue things are rough. If Gary is blue and Gary is green then Gary is young.",
+      "question": "Gary is not big."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-4746",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 2,
+      "theory": "Charlie is blue. Charlie is cold. Dave is quiet. If someone is big and quiet then they are round. Big, rough people are round.",
+      "question": "Dave is cold."
+    },
+    {
+      "id": "AttNeg-OWA-D0-3953",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 10,
+      "NRule": 8,
+      "theory": "Bob is green. Bob is not rough. Erin is big. Erin is round. Erin is young. Gary is not big. Gary is blue. Gary is green. Gary is rough. Gary is round. If Bob is young and Bob is big then Bob is rough. If Bob is young and Bob is blue then Bob is not rough. If Erin is kind then Erin is green. If something is big and young then it is kind. If Gary is not round and Gary is not green then Gary is blue. Young, green things are blue. All big, blue things are rough. If Gary is blue and Gary is green then Gary is young.",
+      "question": "Bob is round."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-3386",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "Bob is big. Bob is cold. Bob is kind. If Bob is round then Bob is cold. Round, kind things are red. All round, cold things are furry. All big, smart things are red. All smart, kind things are furry. Big things are cold.",
+      "question": "Bob is smart."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-146",
+      "config": "NatLang",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 9,
+      "NRule": 6,
+      "theory": "Bob has been blue because he's green with envy. The round, rough, and green one was labeled Eric after all. Gary is feeling blue because he thinks he has been too nice to people which makes him red in anger and causes him to act in a rough manner. People who are round and red are young. If someone is green faced and has cold skin and a red body then you'll often find that their sentiment is blue. Nice blue people are usually round in shape. Anyone known to be red, young and blue will also be found to be cold. Big and round young people are often nice. Green, red and blue people tend to be big.",
+      "question": "Gary is not round."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-122",
+      "config": "NatLang",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Alan is young in age, round in form, wears blue and is rough. If you meet Charlie, you will know that he is young, red and kind. Eric is a young fellow who is a bit rough around the edges, who tends to treat people nice while being both green and blue. People who are young and a bit round in shape are green and inexperienced in life. When a man or woman is kind, that man or woman is red as well. Remember that anyone with round shapes and rough edges is nice. Just as you might expect, blue and red people are always big. Someone nice is kind. Nice green people who are cold are often a but rough. When you put together rough, red and big in the same person, they come out nice.",
+      "question": "Eric is not kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-11",
+      "config": "NatLang",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob is not only red but green and blue as well. Charlie is very big for being so young. If you meet Fred, you will know that he is young, red and kind. Rough is one way to describe Harry.  He's also round and tends to be blue and red. Someone who is green and cold is, at the same time, blue in every case. Blue people who are also green with envy are rough. Don't worry about asking a person who has skin that is green and red for a favor because they are nice. All persons who are big are also kind. Red people,though round,are quite big. Nice blue people are usually round in shape. A person that is nice and big is always round.",
+      "question": "Bob is not nice."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-146",
+      "config": "NatLang",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 9,
+      "NRule": 6,
+      "theory": "Bob has been blue because he's green with envy. The round, rough, and green one was labeled Eric after all. Gary is feeling blue because he thinks he has been too nice to people which makes him red in anger and causes him to act in a rough manner. People who are round and red are young. If someone is green faced and has cold skin and a red body then you'll often find that their sentiment is blue. Nice blue people are usually round in shape. Anyone known to be red, young and blue will also be found to be cold. Big and round young people are often nice. Green, red and blue people tend to be big.",
+      "question": "Gary is round."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-122",
+      "config": "NatLang",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Alan is young in age, round in form, wears blue and is rough. If you meet Charlie, you will know that he is young, red and kind. Eric is a young fellow who is a bit rough around the edges, who tends to treat people nice while being both green and blue. People who are young and a bit round in shape are green and inexperienced in life. When a man or woman is kind, that man or woman is red as well. Remember that anyone with round shapes and rough edges is nice. Just as you might expect, blue and red people are always big. Someone nice is kind. Nice green people who are cold are often a but rough. When you put together rough, red and big in the same person, they come out nice.",
+      "question": "Eric is kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-11",
+      "config": "NatLang",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob is not only red but green and blue as well. Charlie is very big for being so young. If you meet Fred, you will know that he is young, red and kind. Rough is one way to describe Harry.  He's also round and tends to be blue and red. Someone who is green and cold is, at the same time, blue in every case. Blue people who are also green with envy are rough. Don't worry about asking a person who has skin that is green and red for a favor because they are nice. All persons who are big are also kind. Red people,though round,are quite big. Nice blue people are usually round in shape. A person that is nice and big is always round.",
+      "question": "Charlie is kind."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-4746",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 2,
+      "theory": "Charlie is blue. Charlie is cold. Dave is quiet. If someone is big and quiet then they are round. Big, rough people are round.",
+      "question": "Charlie is not round."
+    },
+    {
+      "id": "AttNeg-OWA-D0-3953",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 10,
+      "NRule": 8,
+      "theory": "Bob is green. Bob is not rough. Erin is big. Erin is round. Erin is young. Gary is not big. Gary is blue. Gary is green. Gary is rough. Gary is round. If Bob is young and Bob is big then Bob is rough. If Bob is young and Bob is blue then Bob is not rough. If Erin is kind then Erin is green. If something is big and young then it is kind. If Gary is not round and Gary is not green then Gary is blue. Young, green things are blue. All big, blue things are rough. If Gary is blue and Gary is green then Gary is young.",
+      "question": "Bob is not blue."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-3386",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "Bob is big. Bob is cold. Bob is kind. If Bob is round then Bob is cold. Round, kind things are red. All round, cold things are furry. All big, smart things are red. All smart, kind things are furry. Big things are cold.",
+      "question": "Bob is not red."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-146",
+      "config": "NatLang",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 9,
+      "NRule": 6,
+      "theory": "Bob has been blue because he's green with envy. The round, rough, and green one was labeled Eric after all. Gary is feeling blue because he thinks he has been too nice to people which makes him red in anger and causes him to act in a rough manner. People who are round and red are young. If someone is green faced and has cold skin and a red body then you'll often find that their sentiment is blue. Nice blue people are usually round in shape. Anyone known to be red, young and blue will also be found to be cold. Big and round young people are often nice. Green, red and blue people tend to be big.",
+      "question": "Gary is not young."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-122",
+      "config": "NatLang",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Alan is young in age, round in form, wears blue and is rough. If you meet Charlie, you will know that he is young, red and kind. Eric is a young fellow who is a bit rough around the edges, who tends to treat people nice while being both green and blue. People who are young and a bit round in shape are green and inexperienced in life. When a man or woman is kind, that man or woman is red as well. Remember that anyone with round shapes and rough edges is nice. Just as you might expect, blue and red people are always big. Someone nice is kind. Nice green people who are cold are often a but rough. When you put together rough, red and big in the same person, they come out nice.",
+      "question": "Eric is not red."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-11",
+      "config": "NatLang",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob is not only red but green and blue as well. Charlie is very big for being so young. If you meet Fred, you will know that he is young, red and kind. Rough is one way to describe Harry.  He's also round and tends to be blue and red. Someone who is green and cold is, at the same time, blue in every case. Blue people who are also green with envy are rough. Don't worry about asking a person who has skin that is green and red for a favor because they are nice. All persons who are big are also kind. Red people,though round,are quite big. Nice blue people are usually round in shape. A person that is nice and big is always round.",
+      "question": "Harry is not kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-146",
+      "config": "NatLang",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 9,
+      "NRule": 6,
+      "theory": "Bob has been blue because he's green with envy. The round, rough, and green one was labeled Eric after all. Gary is feeling blue because he thinks he has been too nice to people which makes him red in anger and causes him to act in a rough manner. People who are round and red are young. If someone is green faced and has cold skin and a red body then you'll often find that their sentiment is blue. Nice blue people are usually round in shape. Anyone known to be red, young and blue will also be found to be cold. Big and round young people are often nice. Green, red and blue people tend to be big.",
+      "question": "Gary is young."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-122",
+      "config": "NatLang",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Alan is young in age, round in form, wears blue and is rough. If you meet Charlie, you will know that he is young, red and kind. Eric is a young fellow who is a bit rough around the edges, who tends to treat people nice while being both green and blue. People who are young and a bit round in shape are green and inexperienced in life. When a man or woman is kind, that man or woman is red as well. Remember that anyone with round shapes and rough edges is nice. Just as you might expect, blue and red people are always big. Someone nice is kind. Nice green people who are cold are often a but rough. When you put together rough, red and big in the same person, they come out nice.",
+      "question": "Alan is kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-11",
+      "config": "NatLang",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob is not only red but green and blue as well. Charlie is very big for being so young. If you meet Fred, you will know that he is young, red and kind. Rough is one way to describe Harry.  He's also round and tends to be blue and red. Someone who is green and cold is, at the same time, blue in every case. Blue people who are also green with envy are rough. Don't worry about asking a person who has skin that is green and red for a favor because they are nice. All persons who are big are also kind. Red people,though round,are quite big. Nice blue people are usually round in shape. A person that is nice and big is always round.",
+      "question": "Harry is kind."
+    },
+    {
+      "id": "RelNeg-OWA-D0-1476",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 7,
+      "NRule": 6,
+      "theory": "The cat eats the dog. The cat is not blue. The cat likes the dog. The cat visits the dog. The dog does not eat the cat. The dog is round. The dog does not like the cat. If something is green and it does not like the dog then the dog eats the cat. If something likes the cat then it is not green. If something is rough and it likes the dog then it visits the dog. If something visits the dog and the dog is round then it is big. If the cat does not visit the dog then the dog visits the cat. If something eats the dog and it does not eat the cat then it is round.",
+      "question": "The dog is not big."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-5038",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 10,
+      "NRule": 2,
+      "theory": "Bob is kind. Bob is white. Charlie is kind. Charlie is nice. Charlie is quiet. Gary is nice. Gary is quiet. Gary is smart. Gary is white. Harry is nice. All nice people are quiet. If someone is kind and blue then they are nice.",
+      "question": "Bob is not quiet."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-1711",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 6,
+      "theory": "The bear eats the dog. The cow is nice. The dog eats the cow. The tiger sees the cow. If the cow needs the dog and the dog eats the cow then the dog is blue. If something is nice and it needs the cow then the cow eats the bear. If something eats the bear then it is blue. If something needs the dog and it needs the tiger then it needs the cow. If something eats the bear then it is cold. If something is rough then it sees the dog.",
+      "question": "The cow does not eat the bear."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-146",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 9,
+      "NRule": 6,
+      "theory": "Bob has been blue because he's green with envy. The round, rough, and green one was labeled Eric after all. Gary is feeling blue because he thinks he has been too nice to people which makes him red in anger and causes him to act in a rough manner. People who are round and red are young. If someone is green faced and has cold skin and a red body then you'll often find that their sentiment is blue. Nice blue people are usually round in shape. Anyone known to be red, young and blue will also be found to be cold. Big and round young people are often nice. Green, red and blue people tend to be big.",
+      "question": "Gary is not cold."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-122",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Alan is young in age, round in form, wears blue and is rough. If you meet Charlie, you will know that he is young, red and kind. Eric is a young fellow who is a bit rough around the edges, who tends to treat people nice while being both green and blue. People who are young and a bit round in shape are green and inexperienced in life. When a man or woman is kind, that man or woman is red as well. Remember that anyone with round shapes and rough edges is nice. Just as you might expect, blue and red people are always big. Someone nice is kind. Nice green people who are cold are often a but rough. When you put together rough, red and big in the same person, they come out nice.",
+      "question": "Alan is not red."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-11",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob is not only red but green and blue as well. Charlie is very big for being so young. If you meet Fred, you will know that he is young, red and kind. Rough is one way to describe Harry.  He's also round and tends to be blue and red. Someone who is green and cold is, at the same time, blue in every case. Blue people who are also green with envy are rough. Don't worry about asking a person who has skin that is green and red for a favor because they are nice. All persons who are big are also kind. Red people,though round,are quite big. Nice blue people are usually round in shape. A person that is nice and big is always round.",
+      "question": "Bob is not big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-146",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 9,
+      "NRule": 6,
+      "theory": "Bob has been blue because he's green with envy. The round, rough, and green one was labeled Eric after all. Gary is feeling blue because he thinks he has been too nice to people which makes him red in anger and causes him to act in a rough manner. People who are round and red are young. If someone is green faced and has cold skin and a red body then you'll often find that their sentiment is blue. Nice blue people are usually round in shape. Anyone known to be red, young and blue will also be found to be cold. Big and round young people are often nice. Green, red and blue people tend to be big.",
+      "question": "Gary is cold."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-122",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Alan is young in age, round in form, wears blue and is rough. If you meet Charlie, you will know that he is young, red and kind. Eric is a young fellow who is a bit rough around the edges, who tends to treat people nice while being both green and blue. People who are young and a bit round in shape are green and inexperienced in life. When a man or woman is kind, that man or woman is red as well. Remember that anyone with round shapes and rough edges is nice. Just as you might expect, blue and red people are always big. Someone nice is kind. Nice green people who are cold are often a but rough. When you put together rough, red and big in the same person, they come out nice.",
+      "question": "Alan is red."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-11",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob is not only red but green and blue as well. Charlie is very big for being so young. If you meet Fred, you will know that he is young, red and kind. Rough is one way to describe Harry.  He's also round and tends to be blue and red. Someone who is green and cold is, at the same time, blue in every case. Blue people who are also green with envy are rough. Don't worry about asking a person who has skin that is green and red for a favor because they are nice. All persons who are big are also kind. Red people,though round,are quite big. Nice blue people are usually round in shape. A person that is nice and big is always round.",
+      "question": "Bob is big."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-523",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "Bob is blue. Bob is cold. Bob is red. If Bob is cold then Bob is blue. If Bob is rough and Bob is blue then Bob is quiet. All rough things are quiet. All blue, quiet things are nice. Nice things are quiet. If Bob is quiet then Bob is cold.",
+      "question": "Bob is not quiet."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-809",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "The bear likes the cow. The cat eats the cow. The cow likes the cat. The squirrel eats the cat. If something visits the cat and the cat is red then it likes the cat. If something eats the cow and it visits the cow then the cow eats the cat. If the cat is red then the cat is young. If something is young and it eats the cat then the cat is rough. If something is young then it likes the squirrel. If something eats the squirrel then it likes the squirrel. If something visits the bear then it eats the squirrel. If the cat visits the squirrel and the squirrel is green then the cat is red.",
+      "question": "The cat does not like the squirrel."
+    },
+    {
+      "id": "AttNeg-OWA-D0-3743",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 2,
+      "NRule": 6,
+      "theory": "Bob is cold. Erin is not big. If someone is cold and green then they are furry. If Erin is big then Erin is cold. If Bob is cold then Bob is not big. Cold people are not young. If someone is furry then they are young. All big, young people are green.",
+      "question": "Erin is not young."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-164",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 6,
+      "theory": "Bob is very big for being so young. Charlie is embarrassed he is so round at such a young age. The anguish has turned him red and he feels blue. Dave tends to be blue because he is big and this makes him a little rough around the edges. If you meet Gary, you will know that he is young, red and kind. You'll find that a green, round person tends to be rough with other people. When someone is big and red, they are also green. Just as you might expect, blue and red people are always big. Someone who's big, especially nice, and also cold at the same time can only be young. Absolutely, you can be sure that anyone with the combined features of being rough, red, and round, will always be kind. If a kind person is red and green then they are often nice.",
+      "question": "Charlie is not nice."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-209",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Dave has a big round face with rosy red cheeks which makes him look really young. Eric has been blue because he's green with envy. Fred wears a green and red coat, but is always cold. Gary wears a green and red coat, but is always cold. Kind and round people are often cold to people. When someone is big and red, they are also green. It's truly amazing that blue, kind, round people are always so nice. A guy or girl that's round, kind and young is going to be a big girl or guy, too. It is a universal truth that whoever is young and round and big must also be kind. A person that has cold, big, nice qualities will also possess a rough quality. A human that is cold and also green is also going to be blue.",
+      "question": "Dave is not rough."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-152",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 11,
+      "NRule": 7,
+      "theory": "Bob feels blue because the other kids made fun of his round shape. Charlie is a young person who often feels blue and cold. Big Eric is a young, round man. The round, rough, and green one was labeled Gary after all. People who are round and red are young. A young person that is rough and kind if often assumed to be nice. Nice people who are big and round will have red faces too. Anyone who is cold and wears green to keep warm is surely kind as well. It is a universal truth that whoever is young and round and big must also be kind. People who are big, green, and rough are bound to be red. All rough people are big in some way.",
+      "question": "Gary is not nice."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-164",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 6,
+      "theory": "Bob is very big for being so young. Charlie is embarrassed he is so round at such a young age. The anguish has turned him red and he feels blue. Dave tends to be blue because he is big and this makes him a little rough around the edges. If you meet Gary, you will know that he is young, red and kind. You'll find that a green, round person tends to be rough with other people. When someone is big and red, they are also green. Just as you might expect, blue and red people are always big. Someone who's big, especially nice, and also cold at the same time can only be young. Absolutely, you can be sure that anyone with the combined features of being rough, red, and round, will always be kind. If a kind person is red and green then they are often nice.",
+      "question": "Charlie is nice."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-209",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Dave has a big round face with rosy red cheeks which makes him look really young. Eric has been blue because he's green with envy. Fred wears a green and red coat, but is always cold. Gary wears a green and red coat, but is always cold. Kind and round people are often cold to people. When someone is big and red, they are also green. It's truly amazing that blue, kind, round people are always so nice. A guy or girl that's round, kind and young is going to be a big girl or guy, too. It is a universal truth that whoever is young and round and big must also be kind. A person that has cold, big, nice qualities will also possess a rough quality. A human that is cold and also green is also going to be blue.",
+      "question": "Dave is rough."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-152",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 11,
+      "NRule": 7,
+      "theory": "Bob feels blue because the other kids made fun of his round shape. Charlie is a young person who often feels blue and cold. Big Eric is a young, round man. The round, rough, and green one was labeled Gary after all. People who are round and red are young. A young person that is rough and kind if often assumed to be nice. Nice people who are big and round will have red faces too. Anyone who is cold and wears green to keep warm is surely kind as well. It is a universal truth that whoever is young and round and big must also be kind. People who are big, green, and rough are bound to be red. All rough people are big in some way.",
+      "question": "Gary is nice."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-577",
+      "config": "depth-0",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "The cow sees the lion. The lion visits the rabbit. The rabbit is blue. The tiger chases the lion. If something sees the cow then it is young. If the cow is big and the cow visits the rabbit then the rabbit sees the cow. Young things are round. If something is young then it visits the cow. If something visits the rabbit and it sees the cow then the rabbit sees the cow. If something is round then it sees the cow. All blue things are big. If something visits the lion then it is blue.",
+      "question": "The rabbit does not visit the cow."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-2529",
+      "config": "depth-0",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 2,
+      "NRule": 8,
+      "theory": "The cat likes the cow. The cow is big. If someone sees the cow then they need the cow. If the cat likes the cow and the cat is cold then the cow needs the cat. If someone sees the cow and they see the cat then they like the cat. If the cat needs the cow and the cow is big then the cow needs the cat. If someone needs the cat then they are cold. If someone is cold and they like the cow then they are big. If someone needs the cat then the cat sees the cow. If someone needs the cow and the cow likes the cat then the cat needs the cow.",
+      "question": "The cow does not need the cat."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-199",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 12,
+      "NRule": 7,
+      "theory": "Bob wears a green and red coat, but is always cold. Charlie is so cold, he's turned blue, which isn't unusual with those rough, round kids. Fred is not only red but green and blue as well. Gary has been blue because he's green with envy. A kind person, blue with cold, is certainly very young and has forgotten their coat. A cold, green person who is kind will tend to be blue. Big round people are usually blue. When people are still young, the blue and round ones will also be a bit red. Just as you might expect, blue and red people are always big. If someone is round they could be red or blue, or green. Anyone who is cold and wears green to keep warm is surely kind as well.",
+      "question": "Charlie is big."
+    }
+  ],
+  "test": [
+    {
+      "id": "RelNeg-OWA-D0-4449",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "The bald eagle is not rough. The bear does not need the bald eagle. The dog needs the bear. If someone is rough then they chase the bald eagle. If someone needs the bear then they are not blue. If the bear is nice then the bear chases the bald eagle. If someone eats the bald eagle then they are rough. If someone is cold and they chase the bear then the bear is rough. If someone eats the bear and they need the bear then the bear does not eat the bald eagle. If the dog is cold and the dog is nice then the dog eats the bald eagle. If someone needs the bear then they eat the bald eagle.",
+      "question": "The bear needs the bald eagle."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-747",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Charlie is kind. Charlie is nice. Charlie is quiet. Charlie is red. Charlie is round. Charlie is smart. Gary is cold. Gary is nice. Gary is quiet. Harry is cold. Harry is nice. Harry is quiet. Harry is red. Harry is round. Harry is smart. If Harry is nice then Harry is cold. All smart, cold things are kind. If something is kind and round then it is red. If something is nice then it is smart. All round things are cold. Cold, red things are smart. If something is round and red then it is nice. If something is round then it is cold.",
+      "question": "Charlie is not quiet."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-2148",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 1,
+      "NRule": 6,
+      "theory": "The bear is cold. If the bear is young and the bear is blue then the bear is kind. If someone is kind then they are cold. All blue, young people are cold. All cold people are blue. Young people are green. Green people are young.",
+      "question": "The bear is not cold."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-5619",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 5,
+      "NRule": 8,
+      "theory": "The bear is blue. The bear is cold. The bear is green. The bear is kind. The bear is nice. If someone is green and nice then they are kind. If the bear is kind and the bear is blue then the bear is nice. Cold people are nice. All cold, kind people are green. If someone is kind then they are nice. If the bear is blue and the bear is kind then the bear is cold. If someone is kind and cold then they are blue. If the bear is green then the bear is kind.",
+      "question": "The bear is not nice."
+    },
+    {
+      "id": "RelNeg-OWA-D0-764",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 3,
+      "theory": "The tiger is not big. The tiger is kind. The tiger is round. If something is cold and not round then it is not rough. Big, round things are rough. If something is round then it is cold.",
+      "question": "The tiger is big."
+    },
+    {
+      "id": "AttNeg-OWA-D0-1414",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 7,
+      "NRule": 2,
+      "theory": "Gary is blue. Gary is furry. Gary is not quiet. Gary is rough. Gary is round. Gary is smart. Gary is white. If someone is quiet and not furry then they are white. If someone is white then they are smart.",
+      "question": "Gary is not smart."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-401",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 5,
+      "NRule": 3,
+      "theory": "The dog is big. The dog is green. The dog is red. The dog is rough. The dog is young. If the dog is rough and the dog is red then the dog is green. If someone is rough and red then they are young. Green people are rough.",
+      "question": "The dog is not big."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-3996",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "False",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "Bob is rough. Charlie is smart. Dave is green. Fiona is furry. All white, green things are big. All white things are cold. Cold, white things are furry. If Dave is smart and Dave is rough then Dave is big. If something is furry and rough then it is white. If something is white then it is smart. If Charlie is rough then Charlie is big. If something is smart then it is green.",
+      "question": "Dave is not green."
+    },
+    {
+      "id": "RelNeg-OWA-D0-4449",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "The bald eagle is not rough. The bear does not need the bald eagle. The dog needs the bear. If someone is rough then they chase the bald eagle. If someone needs the bear then they are not blue. If the bear is nice then the bear chases the bald eagle. If someone eats the bald eagle then they are rough. If someone is cold and they chase the bear then the bear is rough. If someone eats the bear and they need the bear then the bear does not eat the bald eagle. If the dog is cold and the dog is nice then the dog eats the bald eagle. If someone needs the bear then they eat the bald eagle.",
+      "question": "The dog needs the bear."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-747",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Charlie is kind. Charlie is nice. Charlie is quiet. Charlie is red. Charlie is round. Charlie is smart. Gary is cold. Gary is nice. Gary is quiet. Harry is cold. Harry is nice. Harry is quiet. Harry is red. Harry is round. Harry is smart. If Harry is nice then Harry is cold. All smart, cold things are kind. If something is kind and round then it is red. If something is nice then it is smart. All round things are cold. Cold, red things are smart. If something is round and red then it is nice. If something is round then it is cold.",
+      "question": "Gary is quiet."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-2148",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 1,
+      "NRule": 6,
+      "theory": "The bear is cold. If the bear is young and the bear is blue then the bear is kind. If someone is kind then they are cold. All blue, young people are cold. All cold people are blue. Young people are green. Green people are young.",
+      "question": "The bear is cold."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-5619",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 5,
+      "NRule": 8,
+      "theory": "The bear is blue. The bear is cold. The bear is green. The bear is kind. The bear is nice. If someone is green and nice then they are kind. If the bear is kind and the bear is blue then the bear is nice. Cold people are nice. All cold, kind people are green. If someone is kind then they are nice. If the bear is blue and the bear is kind then the bear is cold. If someone is kind and cold then they are blue. If the bear is green then the bear is kind.",
+      "question": "The bear is blue."
+    },
+    {
+      "id": "RelNeg-OWA-D0-764",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 3,
+      "theory": "The tiger is not big. The tiger is kind. The tiger is round. If something is cold and not round then it is not rough. Big, round things are rough. If something is round then it is cold.",
+      "question": "The tiger is round."
+    },
+    {
+      "id": "AttNeg-OWA-D0-1414",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 7,
+      "NRule": 2,
+      "theory": "Gary is blue. Gary is furry. Gary is not quiet. Gary is rough. Gary is round. Gary is smart. Gary is white. If someone is quiet and not furry then they are white. If someone is white then they are smart.",
+      "question": "Gary is white."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-401",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 5,
+      "NRule": 3,
+      "theory": "The dog is big. The dog is green. The dog is red. The dog is rough. The dog is young. If the dog is rough and the dog is red then the dog is green. If someone is rough and red then they are young. Green people are rough.",
+      "question": "The dog is young."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-3996",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "True",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "Bob is rough. Charlie is smart. Dave is green. Fiona is furry. All white, green things are big. All white things are cold. Cold, white things are furry. If Dave is smart and Dave is rough then Dave is big. If something is furry and rough then it is white. If something is white then it is smart. If Charlie is rough then Charlie is big. If something is smart then it is green.",
+      "question": "Dave is green."
+    },
+    {
+      "id": "RelNeg-OWA-D0-4449",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "The bald eagle is not rough. The bear does not need the bald eagle. The dog needs the bear. If someone is rough then they chase the bald eagle. If someone needs the bear then they are not blue. If the bear is nice then the bear chases the bald eagle. If someone eats the bald eagle then they are rough. If someone is cold and they chase the bear then the bear is rough. If someone eats the bear and they need the bear then the bear does not eat the bald eagle. If the dog is cold and the dog is nice then the dog eats the bald eagle. If someone needs the bear then they eat the bald eagle.",
+      "question": "The bald eagle is cold."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-747",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Charlie is kind. Charlie is nice. Charlie is quiet. Charlie is red. Charlie is round. Charlie is smart. Gary is cold. Gary is nice. Gary is quiet. Harry is cold. Harry is nice. Harry is quiet. Harry is red. Harry is round. Harry is smart. If Harry is nice then Harry is cold. All smart, cold things are kind. If something is kind and round then it is red. If something is nice then it is smart. All round things are cold. Cold, red things are smart. If something is round and red then it is nice. If something is round then it is cold.",
+      "question": "Gary is round."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-2148",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 1,
+      "NRule": 6,
+      "theory": "The bear is cold. If the bear is young and the bear is blue then the bear is kind. If someone is kind then they are cold. All blue, young people are cold. All cold people are blue. Young people are green. Green people are young.",
+      "question": "The bear sees the bear."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-5619",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 5,
+      "NRule": 8,
+      "theory": "The bear is blue. The bear is cold. The bear is green. The bear is kind. The bear is nice. If someone is green and nice then they are kind. If the bear is kind and the bear is blue then the bear is nice. Cold people are nice. All cold, kind people are green. If someone is kind then they are nice. If the bear is blue and the bear is kind then the bear is cold. If someone is kind and cold then they are blue. If the bear is green then the bear is kind.",
+      "question": "The bear does not eat the bear."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-5619",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 5,
+      "NRule": 8,
+      "theory": "The bear is blue. The bear is cold. The bear is green. The bear is kind. The bear is nice. If someone is green and nice then they are kind. If the bear is kind and the bear is blue then the bear is nice. Cold people are nice. All cold, kind people are green. If someone is kind then they are nice. If the bear is blue and the bear is kind then the bear is cold. If someone is kind and cold then they are blue. If the bear is green then the bear is kind.",
+      "question": "The bear chases the bear."
+    },
+    {
+      "id": "RelNeg-OWA-D0-764",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 3,
+      "theory": "The tiger is not big. The tiger is kind. The tiger is round. If something is cold and not round then it is not rough. Big, round things are rough. If something is round then it is cold.",
+      "question": "The tiger sees the tiger."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-401",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 5,
+      "NRule": 3,
+      "theory": "The dog is big. The dog is green. The dog is red. The dog is rough. The dog is young. If the dog is rough and the dog is red then the dog is green. If someone is rough and red then they are young. Green people are rough.",
+      "question": "The dog does not like the dog."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-401",
+      "config": "depth-0",
+      "QDep": 0,
+      "answer": "Unknown",
+      "NFact": 5,
+      "NRule": 3,
+      "theory": "The dog is big. The dog is green. The dog is red. The dog is rough. The dog is young. If the dog is rough and the dog is red then the dog is green. If someone is rough and red then they are young. Green people are rough.",
+      "question": "The dog eats the dog."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-1",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-2",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-8",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-2",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-3",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-5",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-1",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The circuit has the bell. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not powered."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-10",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "False",
+      "NFact": 2,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the bell. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is not powered."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-1",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-2",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-8",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-2",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-3",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-5",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is complete."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-1",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The circuit has the bell. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is powered."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-10",
+      "config": "birds-electricity",
+      "QDep": 1,
+      "answer": "True",
+      "NFact": 2,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the bell. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The circuit is powered."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-747",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Charlie is kind. Charlie is nice. Charlie is quiet. Charlie is red. Charlie is round. Charlie is smart. Gary is cold. Gary is nice. Gary is quiet. Harry is cold. Harry is nice. Harry is quiet. Harry is red. Harry is round. Harry is smart. If Harry is nice then Harry is cold. All smart, cold things are kind. If something is kind and round then it is red. If something is nice then it is smart. All round things are cold. Cold, red things are smart. If something is round and red then it is nice. If something is round then it is cold.",
+      "question": "Gary is not red."
+    },
+    {
+      "id": "RelNeg-OWA-D0-764",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 3,
+      "theory": "The tiger is not big. The tiger is kind. The tiger is round. If something is cold and not round then it is not rough. Big, round things are rough. If something is round then it is cold.",
+      "question": "The tiger is not rough."
+    },
+    {
+      "id": "RelNeg-OWA-D0-1298",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The bald eagle chases the mouse. The bear is rough. The mouse visits the bear. Red things are not rough. Rough, red things are not blue. If something chases the mouse then the mouse chases the bear. If something chases the mouse and the mouse is big then it visits the bear. If the bear likes the mouse and the bear is not red then the mouse chases the bald eagle. If something chases the bear then it is kind.",
+      "question": "The bald eagle is not kind."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-623",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 12,
+      "NRule": 8,
+      "theory": "The dog eats the rabbit. The dog is big. The dog is kind. The dog is nice. The dog is red. The dog is young. The dog likes the rabbit. The dog needs the rabbit. The rabbit eats the dog. The rabbit is red. The rabbit likes the dog. The rabbit needs the dog. If the dog is young and the dog eats the rabbit then the rabbit needs the dog. If someone eats the rabbit then they like the rabbit. If someone is nice and they like the dog then the dog likes the rabbit. If the dog needs the rabbit and the dog likes the rabbit then the rabbit is nice. If the rabbit needs the dog then the rabbit eats the dog. If someone likes the dog then the dog likes the rabbit. If the dog eats the rabbit and the dog is big then the dog likes the rabbit. If someone eats the dog and the dog needs the rabbit then the rabbit needs the dog.",
+      "question": "The rabbit does not like the rabbit."
+    },
+    {
+      "id": "AttNeg-OWA-D0-193",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 1,
+      "theory": "Bob is big. Dave is white. Erin is quiet. Harry is not nice. If Bob is quiet then Bob is nice.",
+      "question": "Bob is not nice."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-5522",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 2,
+      "theory": "Bob is blue. Charlie is red. Dave is nice. If Dave is kind then Dave is nice. If Dave is round and Dave is nice then Dave is red.",
+      "question": "Dave is not red."
+    },
+    {
+      "id": "AttNeg-OWA-D0-6606",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "Anne is not white. Erin is not kind. Fiona is not red. Harry is red. Kind things are not nice. All kind, young things are not nice. All white, quiet things are kind. If something is young then it is big. If something is kind then it is not big. If something is quiet then it is red. If something is big and not young then it is not red. If Fiona is kind then Fiona is white.",
+      "question": "Harry is not kind."
+    },
+    {
+      "id": "AttNeg-OWA-D0-6602",
+      "config": "depth-0",
+      "QDep": 1,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 3,
+      "theory": "Dave is blue. Dave is furry. Dave is kind. Dave is red. Dave is rough. Dave is round. Dave is smart. Erin is blue. Erin is red. Erin is smart. Gary is not red. Gary is round. Gary is smart. Harry is furry. Harry is rough. If Harry is furry then Harry is kind. All kind people are furry. Rough people are red.",
+      "question": "Gary is not furry."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-1",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The light bulb is not glowing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-2",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The radio is not playing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-8",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The bell is not ringing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-2",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current does not run through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-3",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current does not run through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-5",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current does not run through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-2",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current does not run through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-3",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "False",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current does not run through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-1",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The light bulb is glowing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-2",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The radio is playing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB1-8",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 5,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete and the circuit has the light bulb then the light bulb is glowing. If the circuit is complete and the circuit has the bell then the bell is ringing. If the circuit is complete and the circuit has the radio then the radio is playing.",
+      "question": "The bell is ringing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-2",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current runs through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-3",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current runs through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-5",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current runs through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-2",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current runs through the circuit."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-3",
+      "config": "birds-electricity",
+      "QDep": 2,
+      "answer": "True",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The current runs through the circuit."
+    },
+    {
+      "id": "RelNeg-OWA-D0-4449",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "The bald eagle is not rough. The bear does not need the bald eagle. The dog needs the bear. If someone is rough then they chase the bald eagle. If someone needs the bear then they are not blue. If the bear is nice then the bear chases the bald eagle. If someone eats the bald eagle then they are rough. If someone is cold and they chase the bear then the bear is rough. If someone eats the bear and they need the bear then the bear does not eat the bald eagle. If the dog is cold and the dog is nice then the dog eats the bald eagle. If someone needs the bear then they eat the bald eagle.",
+      "question": "The bear is not rough."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-2148",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 1,
+      "NRule": 6,
+      "theory": "The bear is cold. If the bear is young and the bear is blue then the bear is kind. If someone is kind then they are cold. All blue, young people are cold. All cold people are blue. Young people are green. Green people are young.",
+      "question": "The bear is not green."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-2649",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "Anne is young. Charlie is rough. Dave is smart. Gary is smart. If someone is white and rough then they are round. If Charlie is round and Charlie is smart then Charlie is young. If someone is young and rough then they are round. All rough people are smart. All rough, quiet people are white. If someone is smart then they are rough. If someone is quiet and smart then they are green. All quiet, rough people are smart.",
+      "question": "Anne is not rough."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-545",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 1,
+      "NRule": 6,
+      "theory": "The squirrel is blue. If someone is blue and kind then they are green. If someone is cold then they are kind. If someone is kind and blue then they are round. If someone is green then they are blue. If someone is blue and round then they are green. If the squirrel is kind then the squirrel is cold.",
+      "question": "The squirrel is not kind."
+    },
+    {
+      "id": "AttNeg-OWA-D0-5527",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 3,
+      "theory": "Fiona is nice. Harry is not kind. Harry is not red. If Fiona is smart then Fiona is round. Round things are blue. If Fiona is round and Fiona is blue then Fiona is nice.",
+      "question": "Fiona is not blue."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-2374",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 2,
+      "theory": "Anne is nice. Dave is furry. Erin is round. Fiona is furry. If someone is smart then they are white. Kind, big people are smart.",
+      "question": "Anne is not white."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-2741",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "Fiona is green. Fiona is nice. Fiona is young. White things are young. If something is young and green then it is white. If Fiona is blue and Fiona is smart then Fiona is young. If something is smart and blue then it is round. If something is green and nice then it is white. If Fiona is green then Fiona is nice. Green, blue things are round. If Fiona is round then Fiona is blue.",
+      "question": "Fiona is not blue."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-2113",
+      "config": "depth-0",
+      "QDep": 2,
+      "answer": "Unknown",
+      "NFact": 16,
+      "NRule": 6,
+      "theory": "The bald eagle is young. The bald eagle likes the bear. The bald eagle sees the tiger. The bald eagle visits the bear. The bald eagle visits the dog. The bear is nice. The dog is kind. The dog is young. The dog likes the bald eagle. The dog likes the bear. The dog sees the bear. The dog sees the tiger. The tiger is big. The tiger is blue. The tiger is kind. The tiger likes the dog. If the tiger is young then the tiger visits the bear. If someone sees the dog and they see the tiger then they are young. If someone likes the tiger then the tiger is big. If someone likes the dog then the dog visits the bear. If the dog visits the bear then the dog is nice. If someone visits the tiger and they are young then the tiger is blue.",
+      "question": "The tiger does not visit the bear."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-2",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The radio is not playing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-3",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The bell is not ringing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-5",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The light bulb is not glowing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-2",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The light bulb is not glowing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-3",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The radio is not playing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-4",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The bell is not ringing."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-291",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 9,
+      "NRule": 7,
+      "theory": "Charlie is green, but often kind, even when he is blue and cold. Fred rather resembles the rainbow, as he is green, red and blue. Fred is also said to be very kind. Harry seems to be round. Young people who are nice and look round are also going to be green. A kind person who is down in the dumps and blue tends to have a rough side. If a kind person is green and a bit blue then they are also nice. When someone is kind yet can be cold and blue, they will also be very big. Someone with rough and green feet is invariably kind. Kind people that are round are on the big side. When a person is blue, rough and kind then it means they also are cold.",
+      "question": "Fred is not big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-85",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "False",
+      "NFact": 10,
+      "NRule": 7,
+      "theory": "Charlie is feeling cold -- he is also feeling quite rough, red, nice and round. Fred seems to be round. A bit overweight, Gary is big and round. He's a nice guy who is often cold. Folks who are rough and tumble yet gentle and kind are blue. A rather big person is a red person. A kind person will certainly be rough as well. Anyone having rough, cold and green qualities will also have a big quality. People who are young and blue are also red. People who are said to be big and nice are round. Cold and red people are always kind to others.",
+      "question": "Gary is not rough."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-2",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The radio is playing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-3",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The bell is ringing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB2-5",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 3,
+      "NRule": 6,
+      "theory": "The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The light bulb is glowing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-2",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the light bulb. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The light bulb is glowing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-3",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the radio. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The radio is playing."
+    },
+    {
+      "id": "AttPos-OWA-ElectricityRB3-4",
+      "config": "birds-electricity",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 4,
+      "NRule": 11,
+      "theory": "The circuit has the battery. The circuit has the switch. The switch is on. The circuit has the bell. If the circuit has the battery then the circuit is powered. If the circuit does not have the battery then the circuit is dead. If the circuit is dead then the bell is not ringing. If the circuit is dead then the radio is not playing. If the circuit is dead then the light bulb is not glowing. If the circuit has the switch and the switch is on then the circuit is complete. If the circuit does not have the switch then the circuit is complete. If the circuit is powered and the circuit is complete then the current runs through the circuit. If the current runs through the circuit and the circuit has the light bulb then the light bulb is glowing. If the current runs through the circuit and the circuit has the bell then the bell is ringing. If the current runs through the circuit and the circuit has the radio then the radio is playing.",
+      "question": "The bell is ringing."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-291",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 9,
+      "NRule": 7,
+      "theory": "Charlie is green, but often kind, even when he is blue and cold. Fred rather resembles the rainbow, as he is green, red and blue. Fred is also said to be very kind. Harry seems to be round. Young people who are nice and look round are also going to be green. A kind person who is down in the dumps and blue tends to have a rough side. If a kind person is green and a bit blue then they are also nice. When someone is kind yet can be cold and blue, they will also be very big. Someone with rough and green feet is invariably kind. Kind people that are round are on the big side. When a person is blue, rough and kind then it means they also are cold.",
+      "question": "Fred is big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-85",
+      "config": "NatLang",
+      "QDep": 3,
+      "answer": "True",
+      "NFact": 10,
+      "NRule": 7,
+      "theory": "Charlie is feeling cold -- he is also feeling quite rough, red, nice and round. Fred seems to be round. A bit overweight, Gary is big and round. He's a nice guy who is often cold. Folks who are rough and tumble yet gentle and kind are blue. A rather big person is a red person. A kind person will certainly be rough as well. Anyone having rough, cold and green qualities will also have a big quality. People who are young and blue are also red. People who are said to be big and nice are round. Cold and red people are always kind to others.",
+      "question": "Gary is rough."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-3996",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "Bob is rough. Charlie is smart. Dave is green. Fiona is furry. All white, green things are big. All white things are cold. Cold, white things are furry. If Dave is smart and Dave is rough then Dave is big. If something is furry and rough then it is white. If something is white then it is smart. If Charlie is rough then Charlie is big. If something is smart then it is green.",
+      "question": "Bob is not cold."
+    },
+    {
+      "id": "AttNeg-OWA-D0-289",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 4,
+      "NRule": 8,
+      "theory": "Bob is not rough. Erin is rough. Gary is smart. Harry is green. If Erin is white then Erin is not kind. Rough, white people are young. Rough, green people are young. All kind people are red. All young, white people are red. If someone is young then they are red. All young people are green. If someone is red then they are white.",
+      "question": "Bob is not white."
+    },
+    {
+      "id": "AttNoneg-OWA-D0-6138",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 1,
+      "NRule": 8,
+      "theory": "Anne is young. All white, round things are kind. If Anne is quiet and Anne is round then Anne is smart. If Anne is kind and Anne is white then Anne is young. Round, kind things are nice. All round things are kind. Young things are smart. All smart, kind things are round. White things are round.",
+      "question": "Anne is not kind."
+    },
+    {
+      "id": "AttNeg-OWA-D0-1265",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 16,
+      "NRule": 8,
+      "theory": "Charlie is big. Charlie is blue. Charlie is cold. Charlie is green. Charlie is nice. Charlie is young. Erin is not blue. Erin is cold. Erin is not green. Erin is nice. Erin is round. Erin is young. Gary is blue. Gary is not cold. Gary is nice. Gary is young. If Gary is round then Gary is not nice. If someone is round then they are big. Nice, green people are big. If someone is nice and not young then they are cold. If someone is nice and not green then they are round. All big people are round. Green, nice people are blue. If someone is nice and not young then they are blue.",
+      "question": "Gary is not round."
+    },
+    {
+      "id": "AttNeg-OWA-D0-4190",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 16,
+      "NRule": 8,
+      "theory": "Anne is blue. Anne is green. Anne is nice. Anne is red. Anne is round. Anne is not smart. Anne is white. Erin is blue. Erin is green. Erin is nice. Erin is red. Erin is round. Erin is white. Gary is round. Gary is smart. Harry is nice. If someone is nice and red then they are round. If someone is nice and red then they are round. If someone is white then they are round. All smart people are round. White, red people are not smart. All round people are white. If someone is white then they are blue. If Harry is not white then Harry is not green.",
+      "question": "Harry is not round."
+    },
+    {
+      "id": "AttNeg-OWA-D0-1389",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 12,
+      "NRule": 8,
+      "theory": "Anne is green. Dave is not big. Dave is cold. Fiona is furry. Fiona is red. Fiona is rough. Fiona is not round. Harry is cold. Harry is furry. Harry is not green. Harry is red. Harry is rough. All furry people are rough. If Harry is round and Harry is big then Harry is red. Round people are furry. If Dave is not rough then Dave is red. All green, rough people are red. If someone is furry and not rough then they are red. If someone is round then they are not cold. If someone is round and not red then they are not cold.",
+      "question": "Anne is not red."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-680",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "The cat chases the cow. The cat is kind. The cat is nice. The cat is red. The cat likes the rabbit. The cow is red. The cow is rough. The cow likes the dog. The cow needs the dog. The cow needs the rabbit. The dog chases the rabbit. The dog is red. The dog needs the cat. The rabbit chases the cow. The rabbit needs the cat. If the dog is nice then the dog needs the cow. If someone needs the cat then the cat likes the cow. If someone is rough then they like the cat. If someone chases the rabbit then the rabbit is red. If someone likes the cat and they chase the rabbit then they are nice. If someone is blue then they chase the cow. If someone likes the rabbit and they chase the cow then the cow likes the cat. If someone is blue and they chase the cat then they need the cat.",
+      "question": "The dog does not need the cow."
+    },
+    {
+      "id": "AttNeg-OWA-D0-6467",
+      "config": "depth-0",
+      "QDep": 3,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "Dave is blue. Gary is furry. Harry is cold. If someone is white and furry then they are not big. If someone is white then they are not big. Blue people are kind. If Harry is white and Harry is nice then Harry is not cold. All furry, kind people are nice. White, big people are not cold. All blue, kind people are not cold. If Gary is nice and Gary is furry then Gary is kind.",
+      "question": "Gary is not kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-217",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 9,
+      "NRule": 7,
+      "theory": "Charlie may be round, but he is also kind. A bit overweight, Dave is big and round. He's a nice guy who is often cold. For being so cold, it's good Gary can remain nice. That guy Harry sure is nice. A person who is kind, cold, and rough is big. A rather big person is a red person. Rough, cold people are blue. Count on anyone you meet who is big, round, and red also being kind. Young people who feel cold and are still kind usually look rough. I bet anyone who is round and kind is also pretty young. A person who inherits genes that make them big and green will also express a blue color.",
+      "question": "Dave is not blue."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-172",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 8,
+      "NRule": 7,
+      "theory": "Alan is kind and nice and looks green. That guy Gary sure is nice. Young Harry here is always rough but nice and yes he is big. When someone is kind yet can be cold and blue, they will also be very big. A nice young person who is big can be considered round. A red, nice person will definitely be a blue person. It's pretty typical of red, rough, and cold people to be round. Young people are nice and cold are kind to people regardless. Someone who is a young age and looks like they are round are also red. Any person who can be red and blue at the same time is cold.",
+      "question": "Harry is not kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-333",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 11,
+      "NRule": 7,
+      "theory": "That guy Bob sure is nice. Dave is known for being big and rough, but few know he is also always red with cold. Rough and cold that is what they say about Blue Gary. Harry is somehow red and kind and also green. Kind people that are red and round are usually big. Not a single young person is not also kind. Nice people who are blue and round at the same time are always young. Big people with red hair are cold because they cannot find coats that fit. Most young kind people tend to be red too. If someone is cold and blue, you will find that they are also quite young. Young and red people look round.",
+      "question": "Gary is not big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-256",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 8,
+      "NRule": 6,
+      "theory": "Alan who frequently wears red clothes always feels very cold because of his young age on the team and his rough skin. For being so cold, it's good Fred can remain nice. Gary seems to be round. Harry seems to be round. When a person is nice and round and cold, they look blue. Anyone feeling cold is bound to act nice. If someone is green and naive they may also have red, rough skin. It is a safe guess then that they are also round. Kind people with rough skin are usually red because it's wind burn. Nice people with red and rough skin are green with envy. A person who is cold and red and blue is big.",
+      "question": "Alan is not big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-149",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 11,
+      "NRule": 7,
+      "theory": "For being so cold, it's good Alan can remain nice. For being so cold, it's good Dave can remain nice. Eric is young and green. Even though he is round he is cold outside. Gary is a big fellow, often blue and sad, but he is nice. Not a single young person is not also kind. Young and rough people will most certainly be red. All young and kind people that feel blue are described as red. A nice but rough person will also be green and cold. A kind person will certainly be rough as well. People that are rough and red in the face, are usually big in size. A person who inherits genes that make them big and green will also express a blue color.",
+      "question": "Eric is not blue."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-175",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "False",
+      "NFact": 9,
+      "NRule": 7,
+      "theory": "Alan is rather round shaped nice fellow who is feeling blue and looking green today. Charlie seems to be round. Eric seems to be round. No one knows Harry like me and he is a kind guy, very round in the belly and green as grass. Round people who feel blue and are green in color are often young in age. Every time you meet someone kind and nice, they'll be green, too. Young people who are cold and blue are actually kind. Rough people who are kind and green with envy are red with their toughened skin. When green, young and round fits a person, you'll see that rough will also fit. Anyone rough in texture and young in age is a cold person. Most young kind people tend to be red too.",
+      "question": "Alan is not red."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-217",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 9,
+      "NRule": 7,
+      "theory": "Charlie may be round, but he is also kind. A bit overweight, Dave is big and round. He's a nice guy who is often cold. For being so cold, it's good Gary can remain nice. That guy Harry sure is nice. A person who is kind, cold, and rough is big. A rather big person is a red person. Rough, cold people are blue. Count on anyone you meet who is big, round, and red also being kind. Young people who feel cold and are still kind usually look rough. I bet anyone who is round and kind is also pretty young. A person who inherits genes that make them big and green will also express a blue color.",
+      "question": "Dave is blue."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-172",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 8,
+      "NRule": 7,
+      "theory": "Alan is kind and nice and looks green. That guy Gary sure is nice. Young Harry here is always rough but nice and yes he is big. When someone is kind yet can be cold and blue, they will also be very big. A nice young person who is big can be considered round. A red, nice person will definitely be a blue person. It's pretty typical of red, rough, and cold people to be round. Young people are nice and cold are kind to people regardless. Someone who is a young age and looks like they are round are also red. Any person who can be red and blue at the same time is cold.",
+      "question": "Harry is kind."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-333",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 11,
+      "NRule": 7,
+      "theory": "That guy Bob sure is nice. Dave is known for being big and rough, but few know he is also always red with cold. Rough and cold that is what they say about Blue Gary. Harry is somehow red and kind and also green. Kind people that are red and round are usually big. Not a single young person is not also kind. Nice people who are blue and round at the same time are always young. Big people with red hair are cold because they cannot find coats that fit. Most young kind people tend to be red too. If someone is cold and blue, you will find that they are also quite young. Young and red people look round.",
+      "question": "Gary is big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-256",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 8,
+      "NRule": 6,
+      "theory": "Alan who frequently wears red clothes always feels very cold because of his young age on the team and his rough skin. For being so cold, it's good Fred can remain nice. Gary seems to be round. Harry seems to be round. When a person is nice and round and cold, they look blue. Anyone feeling cold is bound to act nice. If someone is green and naive they may also have red, rough skin. It is a safe guess then that they are also round. Kind people with rough skin are usually red because it's wind burn. Nice people with red and rough skin are green with envy. A person who is cold and red and blue is big.",
+      "question": "Alan is big."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-149",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 11,
+      "NRule": 7,
+      "theory": "For being so cold, it's good Alan can remain nice. For being so cold, it's good Dave can remain nice. Eric is young and green. Even though he is round he is cold outside. Gary is a big fellow, often blue and sad, but he is nice. Not a single young person is not also kind. Young and rough people will most certainly be red. All young and kind people that feel blue are described as red. A nice but rough person will also be green and cold. A kind person will certainly be rough as well. People that are rough and red in the face, are usually big in size. A person who inherits genes that make them big and green will also express a blue color.",
+      "question": "Eric is blue."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-175",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "True",
+      "NFact": 9,
+      "NRule": 7,
+      "theory": "Alan is rather round shaped nice fellow who is feeling blue and looking green today. Charlie seems to be round. Eric seems to be round. No one knows Harry like me and he is a kind guy, very round in the belly and green as grass. Round people who feel blue and are green in color are often young in age. Every time you meet someone kind and nice, they'll be green, too. Young people who are cold and blue are actually kind. Rough people who are kind and green with envy are red with their toughened skin. When green, young and round fits a person, you'll see that rough will also fit. Anyone rough in texture and young in age is a cold person. Most young kind people tend to be red too.",
+      "question": "Alan is red."
+    },
+    {
+      "id": "RelNoneg-OWA-D0-4382",
+      "config": "depth-0",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 1,
+      "NRule": 8,
+      "theory": "The dog is young. All red things are blue. If something is red and blue then it is young. Kind things are rough. Red, blue things are kind. Rough, young things are red. All kind things are blue. If something is kind then it is rough. All blue, rough things are red.",
+      "question": "The dog is not red."
+    },
+    {
+      "id": "AttNonegNatLang-OWA-133",
+      "config": "NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 7,
+      "NRule": 7,
+      "theory": "Bob is cold to his ex-wife. She knows he is round and red. He is kind to everyone else. That guy Dave sure is nice. For being so cold, it's good Eric can remain nice. If you're truly nice, cold, and blue, you're kind, too. Every time you meet someone kind and nice, they'll be green, too. Anybody young person covered in blue and green will be kind. Rough, cold people are blue. Most big and cold people are also rough. Kind people that are round are on the big side. Someone who has a round shape with a nice personality with big size are always kind.",
+      "question": "Eric is not green."
+    },
+    {
+      "id": "AttNoneg-OWA-D3-565",
+      "config": "depth-3ext-NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 7,
+      "NRule": 6,
+      "theory": "Anne is quiet. Bob is blue. Bob is nice. Bob is smart. Bob is young. Gary is rough. Harry is smart. All nice people are smart. All smart, rough people are quiet. All blue, rough people are green. All young people are green. If someone is smart and quiet then they are young. Green people are rough.",
+      "question": "Harry is not green."
+    },
+    {
+      "id": "AttNeg-OWA-D3-716",
+      "config": "depth-3ext-NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 3,
+      "NRule": 8,
+      "theory": "Charlie is blue. Erin is smart. Gary is cold. If someone is rough then they are smart. If someone is rough and furry then they are smart. All cold people are red. If Erin is rough then Erin is smart. All red, kind people are not furry. Red people are rough. Smart people are cold. If Erin is red and Erin is furry then Erin is rough.",
+      "question": "Charlie is smart."
+    },
+    {
+      "id": "AttNoneg-OWA-D3-1895",
+      "config": "depth-3ext-NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 2,
+      "NRule": 8,
+      "theory": "Erin is cold. Fiona is smart. If something is cold then it is rough. All rough things are red. Red things are kind. All cold things are blue. If Fiona is cold then Fiona is big. All rough, blue things are red. If something is blue and smart then it is red. Kind things are blue.",
+      "question": "Fiona is not red."
+    },
+    {
+      "id": "AttNoneg-OWA-D3-1682",
+      "config": "depth-3ext-NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Anne is blue. Anne is furry. Anne is kind. Anne is quiet. Anne is rough. Anne is round. Anne is young. Erin is blue. Erin is quiet. Fiona is kind. Fiona is rough. Fiona is round. Fiona is young. Harry is blue. Harry is round. If someone is rough and furry then they are kind. Furry people are rough. All quiet people are kind. If someone is kind and rough then they are round. If Harry is blue then Harry is young. If someone is quiet then they are furry. All rough people are quiet. All kind people are quiet.",
+      "question": "Harry is quiet."
+    },
+    {
+      "id": "AttNoneg-OWA-D3-1682",
+      "config": "depth-3ext-NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Anne is blue. Anne is furry. Anne is kind. Anne is quiet. Anne is rough. Anne is round. Anne is young. Erin is blue. Erin is quiet. Fiona is kind. Fiona is rough. Fiona is round. Fiona is young. Harry is blue. Harry is round. If someone is rough and furry then they are kind. Furry people are rough. All quiet people are kind. If someone is kind and rough then they are round. If Harry is blue then Harry is young. If someone is quiet then they are furry. All rough people are quiet. All kind people are quiet.",
+      "question": "Harry is not rough."
+    },
+    {
+      "id": "AttNoneg-OWA-D3-1682",
+      "config": "depth-3ext-NatLang",
+      "QDep": 5,
+      "answer": "Unknown",
+      "NFact": 15,
+      "NRule": 8,
+      "theory": "Anne is blue. Anne is furry. Anne is kind. Anne is quiet. Anne is rough. Anne is round. Anne is young. Erin is blue. Erin is quiet. Fiona is kind. Fiona is rough. Fiona is round. Fiona is young. Harry is blue. Harry is round. If someone is rough and furry then they are kind. Furry people are rough. All quiet people are kind. If someone is kind and rough then they are round. If Harry is blue then Harry is young. If someone is quiet then they are furry. All rough people are quiet. All kind people are quiet.",
+      "question": "Harry is furry."
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "dataset": "tasksource/proofwriter (real OWA subset: val=45, test=116)",
+  "negation_geometry": {
+    "raw_qwen3_cos_q_notq": 0.8608,
+    "cleanup_fhrr_cos_q_notq": -0.0404
+  },
+  "sys2_meta": {
+    "Sys1 + Raw Qwen3-Emb -> Hopfield Sys2": {
+      "tau": -9.301,
+      "val_acc_pct": 48.9,
+      "elapsed_s": 39.7
+    },
+    "Sys1 + Cleanup + FHRR -> Hopfield Sys2": {
+      "tau": -9.362,
+      "val_acc_pct": 51.1,
+      "elapsed_s": 34.2
+    }
+  },
+  "sys2_vs_symbolic_agreement_pct": 89.7,
+  "results": {
+    "1_Qwen2.5-1.5B_Direct": {
+      "overall_pct": 61.2,
+      "by_answer": {
+        "True": 84.2,
+        "False": 100.0,
+        "Unknown": 2.5
+      },
+      "by_depth": {
+        "D0": 62.5,
+        "D1": 66.7,
+        "D2": 66.7,
+        "D3": 66.7,
+        "D5": 40.0
+      },
+      "by_domain": {
+        "Standard": 30.6,
+        "BirdsElec_OOD": 100.0,
+        "NatLang_Prose": 52.2
+      }
+    },
+    "2_Qwen2.5-1.5B_CoT": {
+      "overall_pct": 50.9,
+      "by_answer": {
+        "True": 55.3,
+        "False": 5.3,
+        "Unknown": 90.0
+      },
+      "by_depth": {
+        "D0": 45.8,
+        "D1": 58.3,
+        "D2": 45.8,
+        "D3": 45.8,
+        "D5": 60.0
+      },
+      "by_domain": {
+        "Standard": 67.3,
+        "BirdsElec_OOD": 31.8,
+        "NatLang_Prose": 52.2
+      }
+    },
+    "3_Sys1_RawQwen3_Hopfield": {
+      "overall_pct": 48.3,
+      "by_answer": {
+        "True": 26.3,
+        "False": 26.3,
+        "Unknown": 90.0
+      },
+      "by_depth": {
+        "D0": 100.0,
+        "D1": 45.8,
+        "D2": 25.0,
+        "D3": 29.2,
+        "D5": 40.0
+      },
+      "by_domain": {
+        "Standard": 91.8,
+        "BirdsElec_OOD": 9.1,
+        "NatLang_Prose": 30.4
+      }
+    },
+    "4_Sys1_CleanupFHRR_Hopfield": {
+      "overall_pct": 77.6,
+      "by_answer": {
+        "True": 71.1,
+        "False": 78.9,
+        "Unknown": 82.5
+      },
+      "by_depth": {
+        "D0": 100.0,
+        "D1": 100.0,
+        "D2": 79.2,
+        "D3": 75.0,
+        "D5": 25.0
+      },
+      "by_domain": {
+        "Standard": 89.8,
+        "BirdsElec_OOD": 93.2,
+        "NatLang_Prose": 21.7
+      }
+    },
+    "5_Oracle_SameParse_Symbolic": {
+      "overall_pct": 79.3,
+      "by_answer": {
+        "True": 71.1,
+        "False": 65.8,
+        "Unknown": 100.0
+      },
+      "by_depth": {
+        "D0": 100.0,
+        "D1": 100.0,
+        "D2": 75.0,
+        "D3": 75.0,
+        "D5": 40.0
+      },
+      "by_domain": {
+        "Standard": 100.0,
+        "BirdsElec_OOD": 81.8,
+        "NatLang_Prose": 30.4
+      }
+    }
+  },
+  "elapsed_s": 83.2
+}

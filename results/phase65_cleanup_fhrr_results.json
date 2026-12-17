@@ -1,0 +1,81 @@
+{
+  "encoder": {
+    "n_params": 755590,
+    "train_s": 198.2
+  },
+  "ablation": {
+    "0_Raw_Dual (no cleanup)": {
+      "coref_cos_a1": 0.9328,
+      "z_pred_cos": 0.9987,
+      "fhrr_diag_cos": 0.7384,
+      "fhrr_max_offdiag_cos": 0.3908,
+      "align_r1_pct": 91.7,
+      "decoder_exact_pct": 13.9,
+      "tau": -8.728,
+      "auroc": 0.7091,
+      "prov_valid_pct": 41.7,
+      "unprov_refuse_pct": 80.8,
+      "overall_exact_pct": 61.3,
+      "by_depth": {
+        "S1": 57.5,
+        "S2": 40.0,
+        "S3": 27.5
+      }
+    },
+    "1_Cleanup_ArgsPol_Only (no z_pred)": {
+      "coref_cos_a1": 0.9999,
+      "z_pred_cos": 0.9987,
+      "fhrr_diag_cos": 0.8998,
+      "fhrr_max_offdiag_cos": 0.416,
+      "align_r1_pct": 91.7,
+      "decoder_exact_pct": 13.9,
+      "tau": -9.33,
+      "auroc": 0.8151,
+      "prov_valid_pct": 55.0,
+      "unprov_refuse_pct": 95.0,
+      "overall_exact_pct": 75.0,
+      "by_depth": {
+        "S1": 72.5,
+        "S2": 60.0,
+        "S3": 32.5
+      }
+    },
+    "2_Cleanup_Full4Slot -> Dual": {
+      "coref_cos_a1": 0.9999,
+      "z_pred_cos": 1.0,
+      "fhrr_diag_cos": 0.9013,
+      "fhrr_max_offdiag_cos": 0.4163,
+      "align_r1_pct": 91.7,
+      "decoder_exact_pct": 5.6,
+      "tau": -9.33,
+      "auroc": 0.8153,
+      "prov_valid_pct": 54.2,
+      "unprov_refuse_pct": 95.0,
+      "overall_exact_pct": 74.6,
+      "by_depth": {
+        "S1": 72.5,
+        "S2": 60.0,
+        "S3": 30.0
+      }
+    },
+    "3_Cleanup_Full4Slot -> z_sym_open": {
+      "coref_cos_a1": 0.9999,
+      "z_pred_cos": 1.0,
+      "fhrr_diag_cos": 0.9322,
+      "fhrr_max_offdiag_cos": 0.388,
+      "align_r1_pct": 88.9,
+      "decoder_exact_pct": 5.6,
+      "tau": -9.46,
+      "auroc": 0.8185,
+      "prov_valid_pct": 51.7,
+      "unprov_refuse_pct": 96.7,
+      "overall_exact_pct": 74.2,
+      "by_depth": {
+        "S1": 70.0,
+        "S2": 55.0,
+        "S3": 30.0
+      }
+    }
+  },
+  "elapsed_s": 244.5
+}
