@@ -40,6 +40,7 @@ from ebt_jepa import (
     Atom,
     FHRRAtomProjector,
     HopfieldHornDAGPlanner,
+    expand_continuous_lemmas,
     ground_episode,
     parse_canonical_lines,
     verify_symbolic_tfu,
@@ -339,11 +340,17 @@ def score_episodes_batched_hopfield(
     proj: FHRRAtomProjector,
     part_vecs: dict[str, torch.Tensor],
     *,
-    max_depth: int = 5,
+    max_depth: int = 3,
+    n_commit_waves: int = 3,
     n_gd: int = 50,
     n_restarts: int = 24,
     batch_size: int = 32,
 ) -> tuple[list[tuple[float, float, int, int]], float]:
+    """
+    GPU-batched Iterative Hopfield-IRED Commit-Cycle (`max_depth=3` per wave, up to
+    `n_commit_waves` continuous lemma-commit waves -> handles 6-12+ step branching `D5` DAGs
+    with ZERO extra LLM tokens and ZERO symbolic string matching!).
+    """
     dev = next(proj.buffers()).device
     torch.cuda.synchronize()
     t0 = time.perf_counter()
@@ -369,60 +376,80 @@ def score_episodes_batched_hopfield(
             "nq": a2i[ep["neg_q_atom"]],
         })
 
-    best_e = np.zeros((n_ep, 2), dtype=np.float64)
-    best_obj = np.zeros((n_ep, 2), dtype=np.float64)
+    best_e = np.full((n_ep, 2), 0.0, dtype=np.float64)
+    best_obj = np.full((n_ep, 2), 1e9, dtype=np.float64)
     best_s = np.zeros((n_ep, 2), dtype=np.int64)
-    need_search: list[tuple[int, int]] = []
 
-    for i, ed in enumerate(ep_data):
-        Z = ed["Z"]
-        z_ax = Z[ed["ax"]]
-        for slot, gid in enumerate((ed["q"], ed["nq"])):
-            mc = float((Z[gid : gid + 1] @ z_ax.T).max().item())
-            e0 = -9.95 * mc
-            best_e[i, slot] = e0
-            best_obj[i, slot] = e0
-            best_s[i, slot] = 0
-            if mc < 0.96 and len(ed["rules"]) > 0:
-                need_search.append((i, slot))
+    for wave in range(int(n_commit_waves) + 1):
+        need_search: list[tuple[int, int]] = []
+        for i, ed in enumerate(ep_data):
+            Z = ed["Z"]
+            z_ax = Z[ed["ax"]]
+            for slot, gid in enumerate((ed["q"], ed["nq"])):
+                if best_e[i, slot] <= -9.65:
+                    continue
+                mc = float((Z[gid : gid + 1] @ z_ax.T).max().item())
+                e0 = -9.95 * mc
+                obj0 = e0 + 0.03 * float(wave)
+                if obj0 < best_obj[i, slot]:
+                    best_obj[i, slot] = obj0
+                    best_e[i, slot] = e0
+                    best_s[i, slot] = wave
+                if mc < 0.96 and len(ed["rules"]) > 0 and best_e[i, slot] > -9.65:
+                    need_search.append((i, slot))
 
-    for S in range(1, max_depth + 1):
-        active = [(i, slot) for (i, slot) in need_search if best_e[i, slot] > -9.65]
-        if not active:
-            break
-        for st in range(0, len(active), batch_size):
-            chunk = active[st : st + batch_size]
-            B = len(chunk)
-            D = ep_data[chunk[0][0]]["Z"].size(1)
-            max_a = max(len(ep_data[i]["ax"]) for i, _ in chunk)
-            max_r = max(len(ep_data[i]["rules"]) for i, _ in chunk)
-            A = torch.zeros((B, max_a, D), device=dev)
-            P = torch.zeros((B, 2 * max_r, D), device=dev)
-            Q = torch.zeros((B, 2 * max_r, D), device=dev)
-            C = torch.zeros((B, 2 * max_r, D), device=dev)
-            zg = torch.zeros((B, D), device=dev)
-            for bi, (i, slot) in enumerate(chunk):
-                ed = ep_data[i]
-                Z = ed["Z"]
-                A[bi, : len(ed["ax"])] = Z[ed["ax"]]
-                rp = torch.tensor([r[0] for r in ed["rules"]], device=dev, dtype=torch.long)
-                rq = torch.tensor([r[1] for r in ed["rules"]], device=dev, dtype=torch.long)
-                rc = torch.tensor([r[2] for r in ed["rules"]], device=dev, dtype=torch.long)
-                nr = len(ed["rules"])
-                P[bi, : 2 * nr] = torch.cat([Z[rp], Z[rq]], dim=0)
-                Q[bi, : 2 * nr] = torch.cat([Z[rq], Z[rp]], dim=0)
-                C[bi, : 2 * nr] = torch.cat([Z[rc], Z[rc]], dim=0)
-                zg[bi] = Z[ed["q"] if slot == 0 else ed["nq"]]
-            X, Y, W = planner.plan(A, P, Q, C, zg, None, n_steps_proof=S, n_gd=n_gd, n_restarts=n_restarts)
-            with torch.no_grad():
-                e_tot = planner.total_energy(X, Y, W, A, P, Q, C, None, beta=28.0).cpu().numpy()
-            for bi, (i, slot) in enumerate(chunk):
-                e_step = float(e_tot[bi]) / float(S)
-                obj = e_step + 0.03 * float(S)
-                if obj < best_obj[i, slot]:
-                    best_obj[i, slot] = obj
-                    best_e[i, slot] = e_step
-                    best_s[i, slot] = S
+        # Run Continuous Hopfield-IRED for S = 1 .. max_depth on remaining unsolved queries
+        for S in range(1, int(max_depth) + 1):
+            active = [(i, slot) for (i, slot) in need_search if best_e[i, slot] > -9.65]
+            if not active:
+                break
+            for st in range(0, len(active), batch_size):
+                chunk = active[st : st + batch_size]
+                B = len(chunk)
+                D = ep_data[chunk[0][0]]["Z"].size(1)
+                max_a = max(len(ep_data[i]["ax"]) for i, _ in chunk)
+                max_r = max(len(ep_data[i]["rules"]) for i, _ in chunk)
+                A = torch.zeros((B, max_a, D), device=dev)
+                P = torch.zeros((B, 2 * max_r, D), device=dev)
+                Q = torch.zeros((B, 2 * max_r, D), device=dev)
+                C = torch.zeros((B, 2 * max_r, D), device=dev)
+                zg = torch.zeros((B, D), device=dev)
+                for bi, (i, slot) in enumerate(chunk):
+                    ed = ep_data[i]
+                    Z = ed["Z"]
+                    A[bi, : len(ed["ax"])] = Z[ed["ax"]]
+                    rp = torch.tensor([r[0] for r in ed["rules"]], device=dev, dtype=torch.long)
+                    rq = torch.tensor([r[1] for r in ed["rules"]], device=dev, dtype=torch.long)
+                    rc = torch.tensor([r[2] for r in ed["rules"]], device=dev, dtype=torch.long)
+                    nr = len(ed["rules"])
+                    P[bi, : 2 * nr] = torch.cat([Z[rp], Z[rq]], dim=0)
+                    Q[bi, : 2 * nr] = torch.cat([Z[rq], Z[rp]], dim=0)
+                    C[bi, : 2 * nr] = torch.cat([Z[rc], Z[rc]], dim=0)
+                    zg[bi] = Z[ed["q"] if slot == 0 else ed["nq"]]
+                X, Y, W = planner.plan(A, P, Q, C, zg, None, n_steps_proof=S, n_gd=n_gd, n_restarts=n_restarts)
+                with torch.no_grad():
+                    e_tot = planner.total_energy(X, Y, W, A, P, Q, C, None, beta=28.0).cpu().numpy()
+                for bi, (i, slot) in enumerate(chunk):
+                    e_step = float(e_tot[bi]) / float(S)
+                    eff_d = wave + S
+                    obj = e_step + 0.03 * float(eff_d)
+                    if obj < best_obj[i, slot]:
+                        best_obj[i, slot] = obj
+                        best_e[i, slot] = e_step
+                        best_s[i, slot] = eff_d
+
+        # Commit confident continuous depth-1 lemmas into Axioms for episodes still unsolved!
+        if wave < int(n_commit_waves):
+            any_grew = False
+            for i, ed in enumerate(ep_data):
+                if best_e[i, 0] <= -9.65 or best_e[i, 1] <= -9.65:
+                    continue
+                nxt_ax = expand_continuous_lemmas(ed["Z"], ed["ax"], ed["rules"], [])
+                if len(nxt_ax) > len(ed["ax"]):
+                    ed["ax"] = nxt_ax
+                    any_grew = True
+            if not any_grew:
+                break
 
     torch.cuda.synchronize()
     return [(float(best_e[i, 0]), float(best_e[i, 1]), int(best_s[i, 0]), int(best_s[i, 1])) for i in range(n_ep)], time.perf_counter() - t0
@@ -515,11 +542,11 @@ def main() -> None:
         ("1p5b", "Qwen2.5-1.5B", c15, v15, t15),
         ("3b", "Qwen2.5-3B", c30, v30, t30),
     ):
-        val_raw, _ = score_episodes_batched_hopfield(v_ep, pl, proj, part_vecs, max_depth=5, n_gd=50, n_restarts=24, batch_size=32)
+        val_raw, _ = score_episodes_batched_hopfield(v_ep, pl, proj, part_vecs, max_depth=2, n_commit_waves=4, n_gd=50, n_restarts=24, batch_size=32)
         val_sc = [(eq, enq, ep["answer"]) for (eq, enq, _, _), ep in zip(val_raw, v_ep)]
         tau = calibrate_tfu_tau(val_sc, min_unk_recall=0.90)
 
-        tst_raw, s_sys2 = score_episodes_batched_hopfield(t_ep, pl, proj, part_vecs, max_depth=5, n_gd=50, n_restarts=24, batch_size=32)
+        tst_raw, s_sys2 = score_episodes_batched_hopfield(t_ep, pl, proj, part_vecs, max_depth=2, n_commit_waves=4, n_gd=50, n_restarts=24, batch_size=32)
         sys2_preds = [decide_tfu(eq, enq, tau) for eq, enq, _, _ in tst_raw]
         ora_preds = [verify_symbolic_tfu(ep, max_depth=6) for ep in t_ep]
         sys2_ms = (s_sys2 * 1000.0) / len(test_items)

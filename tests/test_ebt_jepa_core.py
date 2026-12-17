@@ -105,7 +105,7 @@ def test_masked_horn_batch_padding_invariance() -> None:
 def test_reasoner_true_false_unknown_and_forbidden_refusal() -> None:
     """End-to-end EBTJEPAReasoner must solve multi-step True, False (NOT Q), and Unknown/Forbidden cleanly."""
     torch.manual_seed(123)
-    reasoner = EBTJEPAReasoner(embedder="byte_jl", tau=-9.36, max_depth=3, n_gd=45, n_restarts=16, device="cpu")
+    reasoner = EBTJEPAReasoner(embedder="byte_jl", tau=-9.70, max_depth=2, n_commit_waves=3, n_gd=45, n_restarts=16, device="cpu")
 
     rules_txt = """
     FACT: Erin | is cold | +
@@ -134,6 +134,25 @@ def test_reasoner_true_false_unknown_and_forbidden_refusal() -> None:
     rf, rr = parse_canonical_lines(rules_txt)
     qf, _ = parse_canonical_lines("QUERY: Erin | is furry | +")
     assert verify_symbolic_tfu(ground_episode(rf, rr, qf[0])) == "True"
+
+
+def test_deep_5hop_branching_dag_via_iterative_commit() -> None:
+    """Iterative continuous commit-cycle must solve a deep 5-hop branching DAG (6 binary firings) AND reject forbidden paths."""
+    torch.manual_seed(321)
+    reasoner = EBTJEPAReasoner(embedder="byte_jl", tau=-9.70, max_depth=2, n_commit_waves=4, n_gd=45, n_restarts=16, device="cpu")
+    rules_txt = """
+    FACT: Alpha | is p0 | +
+    FACT: Alpha | is q0 | +
+    RULE: X | is p0 | + ; X | is q0 | + => X | is p1 | +
+    RULE: X | is p1 | + => X | is p2 | +
+    RULE: X | is p2 | + ; X | is p0 | + => X | is p3 | +
+    RULE: X | is p3 | + => X | is p4 | +
+    RULE: X | is p4 | + ; X | is p2 | + => X | is goal | +
+    """
+    r_ok = reasoner.solve_canonical(rules_txt, "QUERY: Alpha | is goal | +")
+    assert r_ok["answer"] == "True", r_ok
+    r_blk = reasoner.solve_canonical(rules_txt, "QUERY: Alpha | is goal | +", "FACT: Alpha | is p3 | +")
+    assert r_blk["answer"] == "Unknown", r_blk
 
 
 def test_cli_demo_json_smoke() -> None:

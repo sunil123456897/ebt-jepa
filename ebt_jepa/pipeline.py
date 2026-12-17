@@ -69,8 +69,9 @@ class EBTJEPAReasoner:
         self,
         *,
         embedder: str = "byte_jl",   # "byte_jl" or "qwen3"
-        tau: float = -9.36,
-        max_depth: int = 5,
+        tau: float = -9.70,
+        max_depth: int = 2,
+        n_commit_waves: int = 4,
         n_gd: int = 55,
         n_restarts: int = 24,
         device: str | None = None,
@@ -79,6 +80,7 @@ class EBTJEPAReasoner:
         self.embedder_kind = embedder
         self.tau = float(tau)
         self.max_depth = int(max_depth)
+        self.n_commit_waves = int(n_commit_waves)
         self.n_gd = int(n_gd)
         self.n_restarts = int(n_restarts)
         self.planner = HopfieldHornDAGPlanner(beta_start=4.0, beta_end=4.0, use_pairwise_bridge=True)
@@ -143,6 +145,7 @@ class EBTJEPAReasoner:
             HornProblem(axioms=ax_ids, rules=r_ids, goal=a2i[episode["q_atom"]], forbidden=f_ids),
             Z,
             max_depth=self.max_depth,
+            n_commit_waves=self.n_commit_waves,
             n_gd=self.n_gd,
             n_restarts=self.n_restarts,
         )
@@ -151,6 +154,7 @@ class EBTJEPAReasoner:
             HornProblem(axioms=ax_ids, rules=r_ids, goal=a2i[episode["neg_q_atom"]], forbidden=f_ids),
             Z,
             max_depth=self.max_depth,
+            n_commit_waves=self.n_commit_waves,
             n_gd=self.n_gd,
             n_restarts=self.n_restarts,
         )

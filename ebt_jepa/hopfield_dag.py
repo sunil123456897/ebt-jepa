@@ -105,9 +105,8 @@ class HopfieldHornDAGPlanner:
             sim_y = torch.matmul(Y[:, s : s + 1, :], K_avail.transpose(1, 2)).squeeze(1)
             gx = (0.5 * sim_x + 0.5 * F.relu(sim_x).pow(2)).masked_fill(~k_valid, -1e4)
             gy = (0.5 * sim_y + 0.5 * F.relu(sim_y).pow(2)).masked_fill(~k_valid, -1e4)
-            k_bias = torch.log(k_valid.float().sum(dim=-1).clamp_min(1.0)) / float(beta)
-            ex = -(torch.logsumexp(float(beta) * gx, dim=-1) / float(beta)) + k_bias
-            ey = -(torch.logsumexp(float(beta) * gy, dim=-1) / float(beta)) + k_bias
+            ex = -(torch.logsumexp(float(beta) * gx, dim=-1) / float(beta))
+            ey = -(torch.logsumexp(float(beta) * gy, dim=-1) / float(beta))
             e_tot = e_tot + ex + ey
         return e_tot
 
@@ -270,44 +269,115 @@ def collate_horn_problems(
     return A, P, Q, C, zg, zf
 
 
+@torch.no_grad()
+def expand_continuous_lemmas(
+    Z: torch.Tensor,
+    ax_ids: list[int],
+    rules: list[tuple[int, int, int]],
+    forb_ids: list[int],
+    *,
+    cos_threshold: float = 0.88,
+    novel_threshold: float = 0.94,
+    forb_threshold: float = 0.22,
+) -> list[int]:
+    """
+    One continuous Hopfield lemma-commit wave (100% vector cosine on `S^{D-1}`, 0 symbolic
+    string matching!): commits conclusions `C_r` whose continuous premises `(P_r, Q_r)` both
+    sit inside the proved axiom attractor (`max_a cos >= cos_threshold`), are novel, and
+    respect the forbidden barrier.
+    """
+    if not rules or not ax_ids:
+        return list(ax_ids)
+    dev = Z.device
+    z_ax = Z[ax_ids]
+    rp = torch.tensor([r[0] for r in rules], device=dev, dtype=torch.long)
+    rq = torch.tensor([r[1] for r in rules], device=dev, dtype=torch.long)
+    rc = torch.tensor([r[2] for r in rules], device=dev, dtype=torch.long)
+
+    sim_p = torch.matmul(Z[rp], z_ax.T).max(dim=-1).values
+    sim_q = torch.matmul(Z[rq], z_ax.T).max(dim=-1).values
+    sim_c = torch.matmul(Z[rc], z_ax.T).max(dim=-1).values
+    ok = (sim_p >= float(cos_threshold)) & (sim_q >= float(cos_threshold)) & (sim_c < float(novel_threshold))
+
+    if forb_ids:
+        z_f = Z[forb_ids]
+        forb_hit = torch.matmul(Z[rc], z_f.T).max(dim=-1).values >= float(forb_threshold)
+        ok = ok & (~forb_hit)
+
+    new_ids = list(ax_ids)
+    seen = set(ax_ids)
+    for idx in torch.nonzero(ok, as_tuple=False).flatten().tolist():
+        c_id = int(rules[idx][2])
+        if c_id not in seen:
+            seen.add(c_id)
+            new_ids.append(c_id)
+    return new_ids
+
+
 def solve_single_goal_auto_depth(
     planner: HopfieldHornDAGPlanner,
     problem: HornProblem,
     Z: torch.Tensor,
     *,
-    max_depth: int = 5,
+    max_depth: int = 3,
+    n_commit_waves: int = 2,
     lam_depth: float = 0.03,
     n_gd: int = 55,
     n_restarts: int = 24,
 ) -> dict[str, Any]:
     """
-    Solves a single goal over unknown proof depths `S in {0, 1, ..., max_depth}` and returns
-    minimum per-step energy, selected depth `S*`, and decoded step indices.
+    Iterative Hopfield-IRED Commit-Cycle solver:
+      - Wave 0 runs continuous Hopfield-IRED over `S in {0, 1, ..., max_depth}` (default `max_depth=3`).
+      - If not yet proved (`energy > -9.65`), commits confident continuous depth-1 lemmas into
+        `Axioms` (`expand_continuous_lemmas`) and runs another Hopfield-IRED pass (up to
+        `n_commit_waves` waves), solving 6-10+ step branching DAGs (`D5+`) without blowing up `S`!
     """
-    z_ax = Z[problem.axioms]
-    max_cos = float((Z[problem.goal : problem.goal + 1] @ z_ax.T).max().item()) if len(problem.axioms) > 0 else 0.0
-    best_e = -9.95 * max_cos
-    best_obj = best_e
+    cur_ax = list(problem.axioms)
+    forb_list = list(problem.forbidden)
+    best_e = 0.0
+    best_obj = 1e9
     best_s = 0
+    best_wave = 0
     best_steps: list[tuple[int, int, int]] = []
 
-    if max_cos >= 0.96 or len(problem.rules) == 0:
-        return {"energy_per_step": best_e, "depth": 0, "steps": []}
-
-    A, P, Q, C, zg, zf = collate_horn_problems([problem], Z, Z)
-    for S in range(1, int(max_depth) + 1):
-        X, Y, W = planner.plan(A, P, Q, C, zg, zf, n_steps_proof=S, n_gd=n_gd, n_restarts=n_restarts)
-        with torch.no_grad():
-            e_step = float(planner.total_energy(X, Y, W, A, P, Q, C, zf, beta=28.0).item()) / float(S)
-        obj = e_step + float(lam_depth) * float(S)
-        if obj < best_obj:
-            best_obj = obj
-            best_e = e_step
-            best_s = S
-            xi = torch.argmax(torch.matmul(X[0], Z.T), dim=-1).cpu().tolist()
-            yi = torch.argmax(torch.matmul(Y[0], Z.T), dim=-1).cpu().tolist()
-            wi = torch.argmax(torch.matmul(W[0], Z.T), dim=-1).cpu().tolist()
-            best_steps = [(int(x), int(y), int(w)) for x, y, w in zip(xi, yi, wi)]
-        if e_step <= -9.65:
+    for wave in range(int(n_commit_waves) + 1):
+        z_ax = Z[cur_ax]
+        max_cos = float((Z[problem.goal : problem.goal + 1] @ z_ax.T).max().item()) if len(cur_ax) > 0 else 0.0
+        e0 = -9.95 * max_cos
+        if e0 + float(lam_depth) * float(wave) < best_obj:
+            best_obj = e0 + float(lam_depth) * float(wave)
+            best_e = e0
+            best_s = wave
+            best_wave = wave
+            best_steps = []
+        if max_cos >= 0.96 or len(problem.rules) == 0:
             break
-    return {"energy_per_step": best_e, "depth": best_s, "steps": best_steps}
+
+        wave_prob = HornProblem(axioms=cur_ax, rules=problem.rules, goal=problem.goal, forbidden=forb_list)
+        A, P, Q, C, zg, zf = collate_horn_problems([wave_prob], Z, Z)
+        for S in range(1, int(max_depth) + 1):
+            X, Y, W = planner.plan(A, P, Q, C, zg, zf, n_steps_proof=S, n_gd=n_gd, n_restarts=n_restarts)
+            with torch.no_grad():
+                e_step = float(planner.total_energy(X, Y, W, A, P, Q, C, zf, beta=28.0).item()) / float(S)
+            eff_depth = wave + S
+            obj = e_step + float(lam_depth) * float(eff_depth)
+            if obj < best_obj:
+                best_obj = obj
+                best_e = e_step
+                best_s = eff_depth
+                best_wave = wave
+                xi = torch.argmax(torch.matmul(X[0], Z.T), dim=-1).cpu().tolist()
+                yi = torch.argmax(torch.matmul(Y[0], Z.T), dim=-1).cpu().tolist()
+                wi = torch.argmax(torch.matmul(W[0], Z.T), dim=-1).cpu().tolist()
+                best_steps = [(int(x), int(y), int(w)) for x, y, w in zip(xi, yi, wi)]
+            if e_step <= -9.65:
+                break
+
+        if best_e <= -9.65 or wave == int(n_commit_waves):
+            break
+        next_ax = expand_continuous_lemmas(Z, cur_ax, problem.rules, forb_list)
+        if len(next_ax) == len(cur_ax):
+            break
+        cur_ax = next_ax
+
+    return {"energy_per_step": best_e, "depth": best_s, "commit_waves": best_wave, "steps": best_steps}

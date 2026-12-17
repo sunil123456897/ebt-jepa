@@ -69,7 +69,7 @@ def main() -> None:
     ap.add_argument("--forbidden", type=str, default="", help="Optional canonical FACT lines marking forbidden intermediate states")
     ap.add_argument("--use-qwen", action="store_true", help="Use Qwen2.5-1.5B-Instruct local parser + Qwen3-Embedding-0.6B")
     ap.add_argument("--parser-model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct", help="HF causal LM for --use-qwen System-1 parsing")
-    ap.add_argument("--tau", type=float, default=-9.36, help="Energy/step provability threshold (calibrated on ProofWriter val)")
+    ap.add_argument("--tau", type=float, default=-9.70, help="Energy/step provability threshold (calibrated on ProofWriter val)")
     ap.add_argument("--device", type=str, default=None, help="Device override ('cuda' or 'cpu')")
     ap.add_argument("--json", action="store_true", help="Print machine-readable JSON output")
     args = ap.parse_args()

@@ -47,30 +47,30 @@
       "tok_per_task": 7.6
     },
     "1p5b_ebt_jepa": {
-      "overall_pct": 56.9,
+      "overall_pct": 67.1,
       "by_answer": {
-        "True": 47.1,
-        "False": 50.0,
-        "Unknown": 73.5
+        "True": 50.0,
+        "False": 51.2,
+        "Unknown": 100.0
       },
       "by_depth": {
-        "D0": 97.1,
+        "D0": 95.1,
         "D1": 91.2,
-        "D2": 41.2,
-        "D3": 30.4,
-        "D5": 24.5
+        "D2": 50.0,
+        "D3": 43.1,
+        "D5": 55.9
       },
       "by_domain": {
-        "Standard": 67.4,
-        "BirdsElec_OOD": 88.8,
-        "NatLang_Prose": 12.5
+        "Standard": 86.2,
+        "BirdsElec_OOD": 87.8,
+        "NatLang_Prose": 13.2
       },
-      "ms_per_task": 468.3,
+      "ms_per_task": 489.5,
       "tok_per_task": 66.8,
-      "unamort_ms_per_task": 1444.8,
+      "unamort_ms_per_task": 1466.0,
       "unamort_tok_per_task": 234.3,
-      "sys2_only_ms_per_task": 96.2,
-      "tau": -9.296
+      "sys2_only_ms_per_task": 116.9,
+      "tau": -9.779
     },
     "1p5b_symbolic_ceiling": {
       "overall_pct": 66.5,
@@ -139,30 +139,30 @@
       "tok_per_task": 184.6
     },
     "3b_ebt_jepa": {
-      "overall_pct": 63.5,
+      "overall_pct": 72.5,
       "by_answer": {
-        "True": 48.8,
-        "False": 48.8,
-        "Unknown": 92.9
+        "True": 59.4,
+        "False": 60.6,
+        "Unknown": 97.6
       },
       "by_depth": {
-        "D0": 100.0,
+        "D0": 98.0,
         "D1": 100.0,
-        "D2": 48.0,
-        "D3": 37.3,
-        "D5": 32.4
+        "D2": 52.0,
+        "D3": 44.1,
+        "D5": 68.6
       },
       "by_domain": {
-        "Standard": 75.7,
-        "BirdsElec_OOD": 98.0,
-        "NatLang_Prose": 14.0
+        "Standard": 90.6,
+        "BirdsElec_OOD": 100.0,
+        "NatLang_Prose": 16.2
       },
-      "ms_per_task": 911.2,
+      "ms_per_task": 931.2,
       "tok_per_task": 68.2,
-      "unamort_ms_per_task": 3057.1,
+      "unamort_ms_per_task": 3077.1,
       "unamort_tok_per_task": 240.5,
-      "sys2_only_ms_per_task": 94.0,
-      "tau": -9.44
+      "sys2_only_ms_per_task": 113.4,
+      "tau": -9.732
     },
     "3b_symbolic_ceiling": {
       "overall_pct": 72.9,
@@ -187,5 +187,5 @@
       "tok_per_task": 68.2
     }
   },
-  "elapsed_s": 1237.2
+  "elapsed_s": 144.2
 }
