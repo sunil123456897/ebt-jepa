@@ -55,25 +55,34 @@ All numbers below come directly from [`results/phase8a_fair_audit_results.json`]
 3. **Where 1-sentence parsing breaks (`NatLang = 13.2–15.4%`):**
    - `NatLang` contains `59T / 59F / 18U` (constant `Unknown` = `13.2%`), while `3B 4-shot CoT` reaches `50.0%`. Cache inspection shows three concrete System-1 causes: cross-sentence coreference loss (`Gary ... He's a nice guy` -> `he`), polarity errors on concessive clauses (`even when he is blue and cold`), and wide lexical drift (`is feeling cold` / `looks round`) outside the `beta = 24` local cleanup radius.
 
-## Phase 8B: Human-Written `FOLIO` (`test n = 203`, Official Validation Split)
+## Phase 8B & Phase 9: Human-Written `FOLIO`, Disjunctive/Reductio VSA, and Architectural Boundaries
 
-Balanced human-authored First-Order Logic stories (`72 True / 62 False / 69 Unknown`, `val = 60` from train with `0` story overlap, unary contrapositives enabled; [`results/phase8b_folio_human_results.json`](results/phase8b_folio_human_results.json)):
+All numbers below come directly from [`results/phase8b_folio_human_results.json`](results/phase8b_folio_human_results.json) and [`results/phase9_disjunctive_boundary_results.json`](results/phase9_disjunctive_boundary_results.json) produced by [`experiments/phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py). Both `tau` and `contra_cos_threshold` are calibrated **strictly on `val`** (zero test peeking).
+
+### Phase 9A: Human-Written `FOLIO` End-to-End (`test n = 203`, `Qwen2.5-3B-Instruct` NF4)
 
 | System (`FOLIO test n = 203`) | Overall | `True / False / Unknown` | `ms/task` | `tok/task` |
 |---|---:|---|---:|---:|
-| `Qwen2.5-1.5B Direct` | 44.3% | `47.2 / 90.3 / 0.0%` | 26 | 2.0 |
-| `Qwen2.5-1.5B CoT` | 45.8% | `40.3 / 14.5 / 79.7%` | 320 | 52.8 |
-| `Qwen2.5-1.5B + EBT-JEPA (Legacy 1-sent)` | 34.0% | `2.8 / 1.6 / 95.7%` | 400 *(Sys2: 74)* | 66.8 *(152 unam.)* |
-| `Qwen2.5-1.5B [Ceiling] Symbolic` | 34.0% | `2.8 / 0.0 / 97.1%` | 320 | 66.8 |
-| **`Qwen2.5-3B Direct`** | **53.7%** | **`54.2 / 46.8 / 59.4%`** | **45** | **2.0** |
-| `Qwen2.5-3B CoT` | 49.8% | `56.9 / 22.6 / 66.7%` | 809 | 176.8 |
-| `Qwen2.5-3B + EBT-JEPA (Legacy 1-sent)` | 36.0% | `4.2 / 4.8 / 97.1%` | 922 *(Sys2: 74)* | 75.2 *(175 unam.)* |
-| `Qwen2.5-3B [Ceiling] Symbolic` | 35.5% | `2.8 / 1.6 / 100.0%` | 841 | 75.2 |
+| `Qwen2.5-3B Direct (0-shot)` | 53.7% | `54.2 / 46.8 / 59.4%` | 45.0 | 2.0 |
+| `Qwen2.5-3B CoT (0-shot)` | 49.8% | `56.9 / 22.6 / 66.7%` | 809.0 | 176.8 |
+| `Qwen2.5-3B Direct (4-shot)` | 51.7% | `61.1 / 45.2 / 47.8%` | 77.1 | 2.0 |
+| **`Qwen2.5-3B CoT (4-shot)`** | **62.1%** | **`84.7 / 72.6 / 29.0%`** | **574.1** | **59.4** |
+| `Phase 8B Legacy 1-sent (dropped 76 P=>Q)` | 36.0% | `4.2 / 4.8 / 97.1%` | 922.2 *(Sys2: 74)* | 75.2 *(175 unam.)* |
+| `Phase 9A: + P=>Q + Soft VSA (Horn only)` | 42.4% | `40.3 / 19.4 / 65.2%` | 1911.0 | 174.7 *(unam.)* |
+| `Phase 9A: + P=>Q + Soft VSA (Disj + Reductio, val contra=0.99)` | 42.4% | `40.3 / 21.0 / 63.8%` | 1912.5 | 174.7 *(unam.)* |
 
-#### Diagnosed `FOLIO` Bottlenecks (Target for Phase 9)
-1. **37.9% of queries (`77/203`, including `76` implicative `If P then Q` conclusions)** were previously dropped to `("unknown", ...)` because `build_folio_episodes` only read `FACT` lines. Implicative `P => Q` queries are now natively supported in `ebt_jepa/grounding.py` and `ebt_jepa/pipeline.py` (Deduction Theorem for `True`, sound `T |- P ^ NOT Q` check for `False`).
-2. **Isolated 1-sentence parsing** invents inconsistent free-form predicates and loses universal quantifiers (`Person_in_club` / `TeamX` instead of `X`), disconnecting `96%` of graphs even for the symbolic oracle.
-3. **Non-Horn logic:** `FOLIO` requires disjunctive (`A v B` / `XOR`) case-splitting and `reductio ad absurdum` (with `val`-calibrated contradiction thresholds).
+### Phase 9B & 9C: Separating System-1 Capacity from System-2 Geometry
+
+1. **Why End-to-End `3B-NF4` plateaus at `42.4%` on `FOLIO-203` (Structural Operator Audit):**
+   - Inspecting official `tasksource/folio` `premises-FOL` (`validation n = 203`) reveals that **`88.2%` of tasks require binary/n-ary relational predicates `P(x, y)`**, `50.2%` use existential quantifiers `∃x`, `33.5%` use `XOR (⊕)`, and `27.1%` use `OR (∨)` (only **`24/203 = 11.8%`** are purely unary!).
+   - Val-only smoke tracers also proved that `Qwen2.5-3B-NF4` cannot act as a whole-story FOL compiler: 380-token whole-story translation loops (`20–25%` on val), injecting a 10–14 predicate vocabulary causes it to copy vocabulary lines into hallucinated `FACT:` entries (`10–17%`), and even on `NatLang` literary prose it turns decorative `"because"` / `"which makes him"` clauses into `RULE:` instead of `FACT:`.
+   - Strict `val=60` calibration automatically chose **`contra_cos_threshold = 0.99`** (and disabled aggressive predicate clustering), preventing false-contradiction explosions on noisy 3B parses while lifting `True` recall `4.2% -> 40.3%` and `False` recall `4.8% -> 21.0%`.
+2. **Phase 9B — System-2 Isolation on Official `premises-FOL` (`purely unary validation slice, n = 24`, zero-weight `ByteJL + FHRR`):**
+   - `Horn-only Cosine-FC`: **`70.8%`** (`1.42 ms/task`).
+   - `Full Disjunctive Unit Propagation + Case-Splitting + Reductio`: **`75.0%`** (**`+4.2 pp`**, `Unknown = 100.0%`, `2.07 ms/task`).
+   - This cleanly separates the architectural boundary: the VSA non-Horn System-2 works accurately at `~2 ms/task`; closing `FOLIO` end-to-end requires **(a) a stronger 7B+ or LoRA-tuned System-1 parser** and **(b) 2-ary relational FHRR binding `P(x, y)`** (`theta = W_s s + W_o o + W_p p + W_pol pol`).
+3. **Phase 9C — Zero-Token Asymmetric Short-Attractor Hopfield Cleanup on `ProofWriter NatLang-136`:**
+   - Snapping verbose literary predicates (`has been blue`, `has red body`, `is known to be blue`) to their nearest compact episode anchor (`<= 2` words) in `Qwen3-Embedding-0.6B` space (strictly `val`-calibrated `snap_thr = 0.76`, `0` extra LLM tokens, `+0.2 ms/task`) lifts `NatLang-136` from **`38.2%` -> `44.1%`** (**`+5.9 pp`**, **`8` wins vs `0` losses, McNemar exact `p = 0.0078`**, keeping **`Unknown = 94.4%`** vs `27.8%` for `3B 4-shot CoT` at `50.0%`).
 
 ## Historical Research Ledger (Phases 1–7)
 
@@ -89,7 +98,8 @@ All historical experiments remain immutable in [`experiments/`](experiments/) wi
 | **6 & 6.5** | Messy text (synonyms, negation, coref) + VSA Cleanup | 1-step Episodic Hopfield Cleanup before FHRR lifted E2E `61.3% -> 75.0%` (`+13.7 pp`, `AUROC 0.709 -> 0.819`, `0` params) | [`phase65_cleanup_fhrr.py`](experiments/phase65_cleanup_fhrr.py) / [`phase65`](results/phase65_cleanup_fhrr_results.json) |
 | **7** | Real `tasksource/proofwriter` OWA pilot (`val=45, test=116`) | `Raw Qwen3-Emb cos(Q, NOT Q) = +0.861 -> Cleanup+FHRR = -0.040`; **`77.6%`** vs `1.5B Direct (61.2%)` & `CoT (50.9%)` | [`phase7_real_proofwriter.py`](experiments/phase7_real_proofwriter.py) / [`phase7`](results/phase7_real_proofwriter_results.json) |
 | **8A** | Scaled `ProofWriter-510` + Fair Audit (`1.5B` & `3B`) | Via Negativa replaced GD with `Cosine-FC`: **`3B = 73.3%`** (`+22.3 pp` vs 4-shot CoT, `3.5 ms` Sys2), **`1.5B = 67.8% > Symbolic 66.5%` (`p=0.0156`)** | [`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py) / [`phase8a_fair_audit`](results/phase8a_fair_audit_results.json) |
-| **8B** | Human-written `FOLIO` (`val=60, test=203`) | Exposed isolated 1-sentence parse & non-Horn boundary (`36.0%` vs `3B Direct 53.7%`) -> motivates Phase 9 | [`phase8b_folio_human.py`](experiments/phase8b_folio_human.py) / [`phase8b`](results/phase8b_folio_human_results.json) |
+| **8B** | Human-written `FOLIO` (`val=60, test=203`) | Exposed isolated 1-sentence parse & non-Horn boundary (`36.0%` vs `3B Direct 53.7%`) | [`phase8b_folio_human.py`](experiments/phase8b_folio_human.py) / [`phase8b`](results/phase8b_folio_human_results.json) |
+| **9** | Disjunctive/Reductio VSA + Boundary Isolation (`FOLIO` & `NatLang`) | `FOLIO` E2E `36.0% -> 42.4%` (`3B 4-shot CoT=62.1%`), **Gold-FOL unary System-2 `75.0%` (`Unknown=100%`, `2.1 ms`)**, `88.2%` FOLIO is binary `P(x,y)`; **NatLang Asym-Cleanup `38.2% -> 44.1%` (`8:0`, `p=0.0078`)** | [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py) / [`phase9`](results/phase9_disjunctive_boundary_results.json) |
 
 ## Quickstart
 
@@ -119,6 +129,6 @@ python -m pytest tests/ -v
 
 - [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py`, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py` with `P => Q` query support, `pipeline.py`).
 - [`solve.py`](solve.py): standalone CLI (`--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
-- [`tests/`](tests/): deterministic CPU `pytest` suite (`8` tests covering Byte-JL invariance, FHRR negation/role-swap orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, and CLI smoke).
-- [`experiments/`](experiments/): immutable Phase 1–8B reproduction scripts and [`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py).
+- [`tests/`](tests/): deterministic CPU `pytest` suite (`9` tests covering Byte-JL invariance, FHRR negation/role-swap orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, and CLI smoke).
+- [`experiments/`](experiments/): immutable Phase 1–9 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py)).
 - [`results/`](results/): verified JSON benchmark logs (`*.pt` checkpoints and large LLM caches are gitignored).

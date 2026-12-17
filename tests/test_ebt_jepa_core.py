@@ -20,7 +20,9 @@ from ebt_jepa import (
     ground_episode,
     hopfield_cleanup,
     parse_canonical_lines,
+    parse_canonical_logic,
     parse_query_spec,
+    solve_disjunctive_cosine_fc,
     verify_symbolic_tfu,
 )
 
@@ -216,6 +218,88 @@ def test_implicative_query_deduction_and_sound_refutation() -> None:
     assert r_unk["answer"] == "Unknown", r_unk
     rf3, rr3 = parse_canonical_lines(t_unk)
     assert verify_symbolic_tfu(ground_episode(rf3, rr3, q_atom, query_prems=q_prems)) == "Unknown"
+
+
+def test_disjunctive_case_split_reductio_and_consistency_guard() -> None:
+    """Disjunctive VSA solver must prove by case-splitting & reductio while blocking explosion on inconsistent bases."""
+    jl = IntraWordByteJL(d_out=128, seed=2026)
+    fhrr = FHRRAtomProjector(d_emb=128, d_freq=128, seed=7070)
+
+    def _run(raw_logic: str, query: str) -> dict:
+        rf, rr, rd = parse_canonical_logic(raw_logic)
+        qp, qa = parse_query_spec(query)  # type: ignore[misc]
+        ep = ground_episode(rf, rr, qa, query_prems=qp, raw_disjunctions=rd)
+        atoms = list(ep["axioms"]) + [ep["q_atom"], ep["neg_q_atom"]]
+        for p, q, c in ep["rules"]:
+            atoms.extend([p, q, c])
+        for d in ep["disjunctions"]:
+            atoms.extend(list(d))
+        # Ensure every atom has its paired negation in Z for contradiction checks
+        full_atoms = []
+        for a in atoms:
+            full_atoms.append(a)
+            full_atoms.append((a[0], a[1], 1 - a[2]))
+        uniq = list(dict.fromkeys(full_atoms))
+        a2i = {a: i for i, a in enumerate(uniq)}
+        neg_map = {a2i[a]: a2i[(a[0], a[1], 1 - a[2])] for a in uniq}
+        strs = sorted({a[0] for a in uniq} | {a[1] for a in uniq})
+        sv = dict(zip(strs, jl.encode_strings(strs, device="cpu")))
+        Z = fhrr.bind(
+            torch.stack([sv[a[0]] for a in uniq]),
+            torch.stack([sv[a[1]] for a in uniq]),
+            torch.tensor([a[2] for a in uniq], dtype=torch.long),
+        )
+        prob = HornProblem(
+            axioms=[a2i[a] for a in ep["axioms"]],
+            rules=[(a2i[p], a2i[q], a2i[c]) for p, q, c in ep["rules"]],
+            goal=a2i[ep["q_atom"]],
+        )
+        disjs = [tuple(a2i[a] for a in d) for d in ep["disjunctions"]]
+        return solve_disjunctive_cosine_fc(prob, Z, disjunctions=disjs, neg_map=neg_map, contra_cos_threshold=0.95)
+
+    # 1. Pure case-splitting: (A || B), (A => C), (B => C) |- C
+    r_split = _run(
+        """
+        DISJ: Rina | is student | + || Rina | is teacher | +
+        RULE: Rina | is student | + => Rina | has badge | +
+        RULE: Rina | is teacher | + => Rina | has badge | +
+        """,
+        "QUERY: Rina | has badge | +",
+    )
+    assert r_split["max_cos"] > 0.99 and r_split["method"] == "disj_case_split", r_split
+
+    # 2. Reductio ad absurdum: (NOT G => A), (NOT G => NOT A) |- G
+    r_red = _run(
+        """
+        RULE: Rina | is awake | - => Rina | drinks coffee | +
+        RULE: Rina | is awake | - => Rina | drinks coffee | -
+        """,
+        "QUERY: Rina | is awake | +",
+    )
+    assert r_red["max_cos"] > 0.99 and r_red["method"] == "reductio", r_red
+
+    # 3. Consistency guard: inconsistent base (A and NOT A) must NOT prove unrelated goal G!
+    r_guard = _run(
+        """
+        FACT: Rina | drinks coffee | +
+        FACT: Rina | drinks coffee | -
+        """,
+        "QUERY: Rina | lives on mars | +",
+    )
+    assert r_guard["method"] == "base_inconsistent_guard", r_guard
+    assert r_guard["max_cos"] < 0.30, r_guard
+
+    # 4. k-ary Disjunctive Unit Propagation (FOLIO-style 4-way disjunction with 3 disjuncts falsified)
+    r_up = _run(
+        """
+        DISJ: Tom | is eastern | + || Tom | is osceola | + || Tom | is goulds | + || Tom | is ocellated | +
+        FACT: Tom | is eastern | -
+        FACT: Tom | is osceola | -
+        FACT: Tom | is goulds | -
+        """,
+        "QUERY: Tom | is ocellated | +",
+    )
+    assert r_up["max_cos"] > 0.99 and r_up["method"] == "unit_propagation", r_up
 
 
 def test_cli_demo_json_smoke() -> None:

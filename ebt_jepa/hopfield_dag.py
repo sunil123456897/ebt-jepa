@@ -445,6 +445,236 @@ def solve_single_goal_cosine_fc(
     }
 
 
+@torch.no_grad()
+def _cosine_closure_ids(
+    Z: torch.Tensor,
+    init_ax: list[int],
+    rules: list[tuple[int, int, int]],
+    forb_ids: list[int],
+    *,
+    disjunctions: list[tuple[int, ...]] | None = None,
+    neg_map: dict[int, int] | None = None,
+    max_waves: int = 8,
+    cos_threshold: float = 0.88,
+    novel_threshold: float = 0.94,
+    forb_threshold: float = 0.22,
+) -> list[int]:
+    cur_ax = list(dict.fromkeys(init_ax))
+    if forb_ids and cur_ax:
+        z_f = Z[forb_ids]
+        ax_f_hit = torch.matmul(Z[cur_ax], z_f.T).max(dim=-1).values >= float(forb_threshold)
+        cur_ax = [aid for aid, hit in zip(cur_ax, ax_f_hit.cpu().tolist()) if not hit]
+    disjs = list(disjunctions or [])
+    for _ in range(int(max_waves)):
+        prev_len = len(cur_ax)
+        if rules and cur_ax:
+            cur_ax, _ = _expand_continuous_lemmas_traced(
+                Z,
+                cur_ax,
+                rules,
+                forb_ids,
+                cos_threshold=cos_threshold,
+                novel_threshold=novel_threshold,
+                forb_threshold=forb_threshold,
+            )
+        # Soft VSA Disjunctive Unit Propagation: for any k-ary disjunction (d_1 || ... || d_k),
+        # if k-1 disjuncts have their negations proved (cos >= cos_threshold), derive the remaining disjunct!
+        if disjs and neg_map and cur_ax:
+            z_ax = Z[cur_ax]
+            seen = set(cur_ax)
+            for disj in disjs:
+                if len(disj) < 2:
+                    continue
+                unfalsified: list[int] = []
+                for d_id in disj:
+                    nd = neg_map.get(d_id)
+                    if nd is None:
+                        unfalsified.append(d_id)
+                        continue
+                    sim_neg = float(torch.matmul(Z[nd : nd + 1], z_ax.T).max().item())
+                    if sim_neg < float(cos_threshold):
+                        unfalsified.append(d_id)
+                if len(unfalsified) == 1:
+                    rem = unfalsified[0]
+                    if rem not in seen:
+                        sim_rem = float(torch.matmul(Z[rem : rem + 1], z_ax.T).max().item())
+                        if sim_rem < float(novel_threshold):
+                            if not forb_ids or float(torch.matmul(Z[rem : rem + 1], Z[forb_ids].T).max().item()) < float(forb_threshold):
+                                seen.add(rem)
+                                cur_ax.append(rem)
+                                z_ax = Z[cur_ax]
+        if len(cur_ax) == prev_len:
+            break
+    return cur_ax
+
+
+@torch.no_grad()
+def _max_contradiction_cos(
+    Z: torch.Tensor,
+    proved_ids: list[int],
+    neg_map: dict[int, int],
+) -> float:
+    """
+    Returns max cosine similarity between `NOT(a)` and any proved atom `b` across `a, b in proved_ids`.
+    High score (`>= contra_cos_threshold`, calibrated strictly on val) indicates a derived contradiction.
+    """
+    if len(proved_ids) < 2:
+        return 0.0
+    neg_ids = [neg_map[aid] for aid in proved_ids if aid in neg_map]
+    if not neg_ids:
+        return 0.0
+    sims = torch.matmul(Z[neg_ids], Z[proved_ids].T)
+    return float(sims.max().item())
+
+
+@torch.no_grad()
+def solve_disjunctive_cosine_fc(
+    problem: HornProblem,
+    Z: torch.Tensor,
+    *,
+    disjunctions: list[tuple[int, ...]] | None = None,
+    neg_map: dict[int, int] | None = None,
+    max_waves: int = 8,
+    cos_threshold: float = 0.88,
+    contra_cos_threshold: float = 0.96,
+    enable_disj_split: bool = True,
+    enable_reductio: bool = True,
+    max_splits: int = 8,
+) -> dict[str, Any]:
+    """
+    Non-Horn extension of Soft VSA Cosine Forward-Chaining on `S^{D-1}`:
+      1. Runs base `solve_single_goal_cosine_fc` closure (`proved_base`).
+      2. **Consistency Guard:** checks whether `proved_base` is already contradictory
+         (`base_contra >= contra_cos_threshold`); if so, disables case-splitting and reductio
+         to prevent *ex falso quodlibet* explosions on noisy parses!
+      3. **Disjunctive Case-Splitting (`A || B`):** tests `T U {A}` and `T U {B}` (skipping
+         splits where ALL branches contradict the base); succeeds if every non-contradictory
+         branch proves the goal.
+      4. **Reductio ad Absurdum:** tests whether `T U {NOT G}` (or both branches of a disjunction
+         under `NOT G`) derives a contradiction with cosine `>= contra_cos_threshold`.
+    """
+    base_res = solve_single_goal_cosine_fc(
+        problem,
+        Z,
+        max_waves=max_waves,
+        cos_threshold=cos_threshold,
+    )
+    best_cos = float(base_res["max_cos"])
+    method = "direct_fc"
+    if best_cos >= 0.96 or not neg_map:
+        base_res["method"] = method
+        return base_res
+
+    forb_list = list(problem.forbidden)
+    disjs_all = list(disjunctions or [])
+    proved_base = _cosine_closure_ids(
+        Z,
+        list(problem.axioms),
+        problem.rules,
+        forb_list,
+        disjunctions=disjs_all,
+        neg_map=neg_map,
+        max_waves=max_waves,
+        cos_threshold=cos_threshold,
+    )
+    if proved_base:
+        up_cos = float(torch.matmul(Z[problem.goal : problem.goal + 1], Z[proved_base].T).max().item())
+        if up_cos > best_cos:
+            best_cos = up_cos
+            method = "unit_propagation"
+            if best_cos >= 0.96:
+                out = dict(base_res)
+                out["max_cos"] = best_cos
+                out["energy_per_step"] = -9.95 * best_cos
+                out["method"] = method
+                return out
+    base_contra = _max_contradiction_cos(Z, proved_base, neg_map)
+    if base_contra >= float(contra_cos_threshold):
+        # Consistency guard: do not trigger explosion when parsed premises contradict each other
+        base_res["method"] = "base_inconsistent_guard"
+        return base_res
+
+    disjs = disjs_all[: int(max_splits)]
+
+    # 3. Disjunctive case-splitting: for each `A_1 || ... || A_k`, check all branches
+    if enable_disj_split and disjs:
+        for disj in disjs:
+            if len(disj) < 2 or len(disj) > 3:
+                continue
+            branch_eff: list[float] = []
+            branch_contras: list[float] = []
+            for d_id in disj:
+                p_b = _cosine_closure_ids(
+                    Z,
+                    proved_base + [d_id],
+                    problem.rules,
+                    forb_list,
+                    disjunctions=disjs_all,
+                    neg_map=neg_map,
+                    max_waves=max_waves,
+                    cos_threshold=cos_threshold,
+                )
+                c_b = _max_contradiction_cos(Z, p_b, neg_map)
+                g_b = float(torch.matmul(Z[problem.goal : problem.goal + 1], Z[p_b].T).max().item()) if p_b else 0.0
+                branch_contras.append(c_b)
+                branch_eff.append(c_b if c_b >= float(contra_cos_threshold) else g_b)
+            # If ALL branches contradict the base, this disjunction is inconsistent with base -> skip!
+            if all(c >= float(contra_cos_threshold) for c in branch_contras):
+                continue
+            split_cos = min(branch_eff)
+            if split_cos > best_cos:
+                best_cos = split_cos
+                method = "disj_case_split"
+                if best_cos >= 0.96:
+                    break
+
+    # 4. Reductio ad Absurdum: T U {NOT G} |- CONTRADICTION
+    if enable_reductio and best_cos < 0.96 and problem.goal in neg_map:
+        neg_g = neg_map[problem.goal]
+        p_red = _cosine_closure_ids(
+            Z,
+            proved_base + [neg_g],
+            problem.rules,
+            forb_list,
+            disjunctions=disjs_all,
+            neg_map=neg_map,
+            max_waves=max_waves,
+            cos_threshold=cos_threshold,
+        )
+        c_red = _max_contradiction_cos(Z, p_red, neg_map)
+        if c_red >= float(contra_cos_threshold) and c_red > best_cos:
+            best_cos = c_red
+            method = "reductio"
+        elif enable_disj_split and disjs:
+            for disj in disjs:
+                if len(disj) < 2 or len(disj) > 3:
+                    continue
+                c_branches = []
+                for d_id in disj:
+                    p_rb = _cosine_closure_ids(
+                        Z,
+                        p_red + [d_id],
+                        problem.rules,
+                        forb_list,
+                        disjunctions=disjs_all,
+                        neg_map=neg_map,
+                        max_waves=max_waves,
+                        cos_threshold=cos_threshold,
+                    )
+                    c_branches.append(_max_contradiction_cos(Z, p_rb, neg_map))
+                c_min = min(c_branches)
+                if c_min >= float(contra_cos_threshold) and c_min > best_cos:
+                    best_cos = c_min
+                    method = "reductio_disj_split"
+                    break
+
+    out = dict(base_res)
+    out["max_cos"] = best_cos
+    out["energy_per_step"] = -9.95 * best_cos
+    out["method"] = method
+    return out
+
+
 def solve_single_goal_auto_depth(
     planner: HopfieldHornDAGPlanner,
     problem: HornProblem,

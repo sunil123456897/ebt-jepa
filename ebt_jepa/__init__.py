@@ -7,7 +7,9 @@ from .grounding import (
     format_atom,
     ground_episode,
     parse_canonical_lines,
+    parse_canonical_logic,
     parse_query_spec,
+    parse_query_spec_v2,
     verify_symbolic_tfu,
 )
 from .hopfield_dag import (
@@ -15,6 +17,7 @@ from .hopfield_dag import (
     HornProblem,
     collate_horn_problems,
     expand_continuous_lemmas,
+    solve_disjunctive_cosine_fc,
     solve_single_goal_auto_depth,
     solve_single_goal_cosine_fc,
 )
@@ -31,11 +34,14 @@ __all__ = [
     "collate_horn_problems",
     "expand_continuous_lemmas",
     "solve_single_goal_cosine_fc",
+    "solve_disjunctive_cosine_fc",
     "solve_single_goal_auto_depth",
     "format_atom",
     "ground_episode",
     "parse_canonical_lines",
+    "parse_canonical_logic",
     "parse_query_spec",
+    "parse_query_spec_v2",
     "verify_symbolic_tfu",
     "EBTJEPAReasoner",
 ]
