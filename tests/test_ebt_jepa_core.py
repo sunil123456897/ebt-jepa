@@ -11,12 +11,15 @@ import torch
 import torch.nn.functional as F
 
 from ebt_jepa import (
+    ByteSpanVSAEncoder,
     EBTJEPAReasoner,
     FHRRAtomProjector,
     HopfieldHornDAGPlanner,
     HornProblem,
     IntraWordByteJL,
+    VectorSlotAtom,
     collate_horn_problems,
+    encode_word_bytes_batch,
     ground_episode,
     hopfield_cleanup,
     parse_canonical_lines,
@@ -25,6 +28,8 @@ from ebt_jepa import (
     make_byte_jl_vec_fn,
     score_relational_fol_vsa,
     solve_disjunctive_cosine_fc,
+    solve_vector_episode_zero_llm,
+    tokenize_words,
     verify_symbolic_tfu,
 )
 
@@ -341,6 +346,50 @@ def test_relational_2ary_fhrr_roleswap_and_fol_refutation() -> None:
     # 4. Unprovable query -> Unknown
     et3, ef3, _ = score_relational_fol_vsa(prems2, "Loves(miroslav, music)", fhrr, vec_fn)
     assert et3 > -5.0 and ef3 > -5.0, f"Expected Unknown, got et={et3}, ef={ef3}"
+
+
+def test_brick1_byte_span_encoder_shapes_and_zero_llm_vector_grounding() -> None:
+    """Brick 1 ByteSpanVSAEncoder must be 10-20M non-autoregressive AND ground unseen OOD entities purely in vector space."""
+    enc = ByteSpanVSAEncoder(d_model=384, n_heads=6, n_enc_layers=6, n_dec_layers=2, d_ff=1536)
+    n_params = sum(p.numel() for p in enc.parameters())
+    assert 10_000_000 <= n_params <= 20_000_000, f"Unexpected param count: {n_params}"
+
+    sents = ["Zorv-9X is cold.", "If someone is cold and Ксенон-77 is round then they are blue."]
+    wls = [tokenize_words(s) for s in sents]
+    bids, wmask = encode_word_bytes_batch(wls, device="cpu")
+    out = enc(bids, wmask)
+    assert out["sent_rule_logits"].shape == (2,)
+    assert out["slot_active_logits"].shape == (2, 4)
+    assert out["slot_subj_mode_logits"].shape == (2, 4, 3)
+    assert out["subj_logits"].shape == (2, 4, bids.size(1))
+    assert all(torch.isfinite(v).all() for v in out.values())
+
+    # Test pure vector grounding & VSA reasoning on unseen OOD entities (Zorv-9X)
+    from ebt_jepa.slot_encoder import SUBJ_SPAN, SUBJ_VAR_X
+
+    jl = IntraWordByteJL(d_out=128, seed=2026)
+    fhrr = FHRRAtomProjector(d_emb=128, d_freq=128, seed=7070)
+    enc_s = lambda t: jl.encode_strings([t], device="cpu")[0]
+    z_ent = enc_s("zorv-9x")
+    z_zero = torch.zeros(128)
+
+    theory_slots = [
+        (False, [
+            VectorSlotAtom(SUBJ_SPAN, z_ent, enc_s("cold"), 0, "zorv-9x cold"),
+            VectorSlotAtom(SUBJ_SPAN, z_ent, enc_s("round"), 0, "zorv-9x round"),
+        ]),
+        (True, [
+            VectorSlotAtom(SUBJ_VAR_X, z_zero, enc_s("cold"), 0, "X cold"),
+            VectorSlotAtom(SUBJ_VAR_X, z_zero, enc_s("round"), 0, "X round"),
+            VectorSlotAtom(SUBJ_VAR_X, z_zero, enc_s("blue"), 0, "X blue"),
+        ]),
+    ]
+    r_t = solve_vector_episode_zero_llm(theory_slots, (False, [VectorSlotAtom(SUBJ_SPAN, z_ent, enc_s("blue"), 0, "zorv-9x blue")]), jl, fhrr)
+    r_f = solve_vector_episode_zero_llm(theory_slots, (False, [VectorSlotAtom(SUBJ_SPAN, z_ent, enc_s("blue"), 1, "NOT(zorv-9x blue)")]), jl, fhrr)
+    r_u = solve_vector_episode_zero_llm(theory_slots, (False, [VectorSlotAtom(SUBJ_SPAN, z_ent, enc_s("kind"), 0, "zorv-9x kind")]), jl, fhrr)
+    assert r_t["answer"] == "True" and len(r_t["proof"]) == 1, r_t
+    assert r_f["answer"] == "False", r_f
+    assert r_u["answer"] == "Unknown" and r_u["proof"] == [], r_u
 
 
 def test_cli_demo_json_smoke() -> None:

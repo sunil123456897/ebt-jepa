@@ -30,6 +30,14 @@ from .relational_fol import (
     parse_fol_ast,
     score_relational_fol_vsa,
 )
+from .slot_encoder import (
+    ByteSpanVSAEncoder,
+    VectorSlotAtom,
+    encode_word_bytes_batch,
+    extract_vector_slots_from_batch,
+    solve_vector_episode_zero_llm,
+    tokenize_words,
+)
 
 __all__ = [
     "Atom",
@@ -57,5 +65,11 @@ __all__ = [
     "parse_fol_ast",
     "score_relational_fol_vsa",
     "make_byte_jl_vec_fn",
+    "ByteSpanVSAEncoder",
+    "VectorSlotAtom",
+    "tokenize_words",
+    "encode_word_bytes_batch",
+    "extract_vector_slots_from_batch",
+    "solve_vector_episode_zero_llm",
     "EBTJEPAReasoner",
 ]

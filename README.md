@@ -20,6 +20,25 @@ Free-form Text (System-1)        Continuous VSA Geometry             Soft VSA Sy
                                  cos(Role-Swap): +0.56  -> ~0.00
 ```
 
+## Phase 11 — Brick 1: Standalone 0%-LLM `ByteSpanVSAEncoder` (16.1M params, `0` tokens, `20 ms/task`)
+
+To move beyond an external add-on over pretrained LLMs, [`ebt_jepa/slot_encoder.py`](ebt_jepa/slot_encoder.py) introduces **`ByteSpanVSAEncoder`** (`16.08M` parameters trained from scratch, `0` pretrained LLM weights, `0` BPE, `0` autoregressive token generation): an intra-word Byte-CNN + 6-layer Bidirectional Transformer + 2-layer parallel Slot-Pointer Decoder that maps raw sentences directly into continuous `IntraWordByteJL` + `Bochner/FHRR` vectors on `S^{D-1}` and grounds universal `X` variables purely in vector space.
+
+To prevent template memorization on `ProofWriter Standard`, training uses **65% on-the-fly Lexical OOD Replacement** (swapping content nouns/adjectives/verbs for unseen random pseudo-words & multi-word noun phrases while preserving English syntax) and evaluates on three strict OOD stress tests (`results/phase11_brick1_zero_llm_results.json`, [`experiments/phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py)):
+
+| System (`ProofWriter-510`, `test n = 510`) | Params | `LLM?` | Overall | `Standard` | `Random-OOD-Swap` *(n=276)* | `BirdsElec_OOD` *(0-shot)* | `NatLang` | `Unknown` | `ms/task` | `tok/task` |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Qwen2.5-3B CoT (4-shot, NF4)` | 3,000M | Yes | 51.0% | 47.1% | — | 63.3% | 50.0% | 27.1% | 475 | 50.0 |
+| `Qwen2.5-3B + Soft VSA Cosine-FC` | 3,000M | Yes | 73.3% | 92.4% | — | 100.0% | 15.4% | 97.6% | 1469 | 108.9 |
+| **`Brick1 ZeroShot` (Std-only train + Lexical OOD)** | **16.1M** | **No (0%)** | **76.9%** | **100.0%** | **100.0%** *(+0.0 pp)* | **100.0%** | 13.2% | **100.0%** | **20** | **0.0** |
+| **`Brick1 MultiStyle` (Std+NatLang + Lexical OOD)** | **16.1M** | **No (0%)** | **82.4%** | **100.0%** | **100.0%** *(+0.0 pp)* | 63.3% | **60.3%** | **100.0%** | **20** | **0.0** |
+
+#### Strict Anti-Memorization & OOD Findings (Phase 11)
+1. **Zero vocabulary memorization (`100.0%` on `Random Crypto-Entity/Pred Swap`):** replacing every entity, animal, and adjective in `Standard` (`n = 276`) with unseen OOD crypto-tokens (`Zorv-9X`, `Ксенон-77`, `blorfic`, `kraxen`) produces **`100.0%` accuracy (`delta = +0.0 pp`)** for BOTH models.
+2. **True Zero-Shot domain transfer (`100.0%` on `BirdsElec_OOD`):** `Brick1 ZeroShot` (trained with `0` `birds-electricity` examples and `0` `NatLang` examples) solves **`98/98 = 100.0%`** of `BirdsElec_OOD` (`the light bulb`, `runs through the circuit`, `has the switch`) and hits **`D5 = 88.2%`**, beating `Qwen2.5-3B 4-shot CoT (51.0%)` by **`+25.9 pp`** (`195:63`, McNemar `p < 1e-6`) while being **`186x` smaller** and **`24x` faster**.
+3. **Standalone Multi-Style superiority (`82.4%` overall, `60.3%` on `NatLang`):** adding 0-LLM `NatLang` train spans lifts `NatLang_Prose` from `13.2%` to **`60.3%`** (**`+10.3 pp` over `Qwen2.5-3B 4-shot CoT`** at `50.0%`, **`+44.9 pp` over `Qwen2.5-3B + VSA`** at `15.4%`) and overall `ProofWriter-510` to **`82.4%`** (**`+31.4 pp` over `3B 4-shot CoT`**, `207:47`, `p < 1e-6`; **`+9.1 pp` over `3B + VSA`**) with **`Unknown = 100.0%`**, `0` generated tokens, and `20 ms/task`.
+4. **Honest trade-off observed:** mixing 50% single-word-predicate `NatLang` prose caused `Brick1 MultiStyle` to occasionally drop the noun `"battery"` (suffix `-ry` resembling `NatLang` names `Harry`/`Gary`) in `"The circuit has the battery."`, lowering `BirdsElec_OOD` from `100.0%` to `63.3%` — a clean target for future multi-domain balancing without peeking at test.
+
 ## Phase 8A Fair Audit: `ProofWriter-510` (`test n = 510`, Symmetric 4-Shot Baselines & Honest Costs)
 
 Strictly balanced real `tasksource/proofwriter` test set: **`170 True / 170 False / 170 Unknown`** across `228` unique theories (`2.24` questions/theory, `0` theory overlap with `val = 60`), **`102` per depth `D0 / D1 / D2 / D3 / D5`**, spanning `Standard (n=276: 62T/62F/152U)`, `BirdsElec_OOD (n=98: 49T/49F/0U)`, and `NatLang_Prose (n=136: 59T/59F/18U)`.
@@ -100,6 +119,7 @@ All historical experiments remain immutable in [`experiments/`](experiments/) wi
 | **8B** | Human-written `FOLIO` (`val=60, test=203`) | Exposed isolated 1-sentence parse & non-Horn boundary (`36.0%` vs `3B Direct 53.7%`) | [`phase8b_folio_human.py`](experiments/phase8b_folio_human.py) / [`phase8b`](results/phase8b_folio_human_results.json) |
 | **9** | Disjunctive/Reductio VSA + Boundary Isolation (`FOLIO` & `NatLang`) | `FOLIO` E2E `36.0% -> 42.4%`, Gold-FOL unary `75.0%`, `88.2%` FOLIO is binary `P(x,y)`; **NatLang Asym-Cleanup `38.2% -> 44.1%` (`8:0`, `p=0.0078`)** | [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py) / [`phase9`](results/phase9_disjunctive_boundary_results.json) |
 | **10** | **2-ary Relational FHRR `P(x, y)` + Label-Free QLoRA `3B` on `FOLIO-203`** | **`58.6%` (`+22.6 pp` vs Phase 8B, `Unknown=95.7%` vs `29.0%` for 4-shot CoT, `53.5` tok/task, `p=0.582` parity with 4-shot CoT `62.1%`)**; **Gold-FOL 2-ary VSA = `71.9%` (`48 ms`, `0` weights)** | [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py) / [`phase10`](results/phase10_relational_folio_results.json) |
+| **11** | **Brick 1: Standalone `16.1M` `ByteSpanVSAEncoder` (`0%` LLM, `0` tokens, `20 ms`)** | **`82.4%` on `ProofWriter-510`** (`+31.4 pp` vs `3B 4-shot CoT`, `p<1e-6`, `NatLang=60.3%`, `Unknown=100%`); **ZeroShot Std-only: `100.0%` `BirdsElec_OOD`, `100.0%` `Random-OOD-Swap` (`+0.0 pp` drop)** | [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py) / [`phase11`](results/phase11_brick1_zero_llm_results.json) |
 
 ## Quickstart
 
@@ -127,8 +147,8 @@ python -m pytest tests/ -v
 
 ## Repository Layout
 
-- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `pipeline.py`).
+- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` standalone 16M `ByteSpanVSAEncoder`, `pipeline.py`).
 - [`solve.py`](solve.py): standalone CLI (`--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
-- [`tests/`](tests/): deterministic CPU `pytest` suite (`10` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, and CLI smoke).
-- [`experiments/`](experiments/): immutable Phase 1–10 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py)).
+- [`tests/`](tests/): deterministic CPU `pytest` suite (`11` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, and CLI smoke).
+- [`experiments/`](experiments/): immutable Phase 1–11 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py)).
 - [`results/`](results/): verified JSON benchmark logs (`*.pt` checkpoints and large LLM caches are gitignored).
