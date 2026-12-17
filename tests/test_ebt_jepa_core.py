@@ -392,6 +392,75 @@ def test_brick1_byte_span_encoder_shapes_and_zero_llm_vector_grounding() -> None
     assert r_u["answer"] == "Unknown" and r_u["proof"] == [], r_u
 
 
+def test_brick_v_editable_vsa_memory_10k_revisions_morphology_and_rollback() -> None:
+    """Brick V EditableVSAMemory: 10K near-twin scale, belief revision, cascading retract, alt support, morphology & rollback."""
+    from ebt_jepa import EditableVSAMemory
+
+    mem = EditableVSAMemory(d_emb=128, d_freq=128, device="cpu")
+
+    # 1. Load 10,000 distractor facts with near-twin IDs (Ent_00000 .. Ent_09999)
+    n_dist = 10_000
+    subjs = [f"Ent_{i:05d}" for i in range(n_dist)]
+    preds = ["is blue" if (i % 2 == 0) else "is metallic" for i in range(n_dist)]
+    e_s = mem.jl.encode_strings([s.lower() for s in subjs], "cpu")
+    e_p = mem.jl.encode_strings(preds, "cpu")
+    pols = torch.zeros(n_dist, dtype=torch.long)
+    mem.batch_insert_facts_vec(e_s, e_p, pols, revise=False)
+    assert mem.n_active_facts == n_dist
+
+    # Add 4-hop chain rules + alternate support + cross-entity constant rule
+    r1 = mem.insert_rule_str([("X", "is blue", 0)], ("X", "is cold", 0))
+    r2 = mem.insert_rule_str([("X", "is cold", 0)], ("X", "is heavy", 0))
+    r3 = mem.insert_rule_str([("X", "is heavy", 0)], ("X", "runs through the circuit", 0))
+    r_alt = mem.insert_rule_str([("X", "is titanium", 0)], ("X", "is heavy", 0))
+    # Cross-entity constant rule (BirdsElec style)
+    mem.upsert_fact_str("the circuit", "has the switch", 0)
+    mem.upsert_fact_str("the switch", "is on", 0)
+    mem.insert_rule_str([("the circuit", "has the switch", 0), ("the switch", "is on", 0)], ("the circuit", "is complete", 0))
+
+    rev_before_edits = mem.current_revision
+
+    # 2. Near-twin separation: Ent_00412 is blue (4-hop True), Ent_00413 is metallic (NOT blue -> Unknown!)
+    res_412 = mem.query_str("Ent_00412", "runs through the circuit", 0)
+    res_413 = mem.query_str("Ent_00413", "runs through the circuit", 0)
+    assert res_412.verdict == "True" and len(res_412.proof_steps) == 3, res_412
+    assert res_412.cone_n_facts == 1, f"Near-twin bleed detected! cone_n_facts={res_412.cone_n_facts}"
+    assert res_413.verdict == "Unknown", f"Near-twin false positive on Ent_00413: {res_413}"
+
+    # 3. Morphological soft unification + honest Unknown refusal (gated cleanup must NOT snap unseen pred)
+    res_morph = mem.query_str("Ent_00412", "run through the circuit", 0)
+    res_unk = mem.query_str("Ent_00412", "is purple", 0)
+    assert res_morph.verdict == "True", f"Morphological drift failed: {res_morph}"
+    assert res_unk.verdict == "Unknown", f"Gated cleanup falsely snapped unseen predicate: {res_unk}"
+
+    # 4. Cross-entity constant rule works inside 10K memory
+    res_elec = mem.query_str("the circuit", "is complete", 0)
+    assert res_elec.verdict == "True" and res_elec.cone_n_facts == 2, res_elec
+
+    # 5. Instant Belief Revision (flip Ent_00412: blue -> NOT blue) cascades through all 3 hops!
+    mem.upsert_fact_str("Ent_00412", "is blue", 1)
+    assert mem.query_str("Ent_00412", "is blue", 0).verdict == "False"
+    assert mem.query_str("Ent_00412", "runs through the circuit", 0).verdict == "Unknown"
+
+    # 6. Alternate support preservation: add titanium -> heavy -> runs through the circuit restored,
+    #    then deleting blue STILL preserves True via titanium!
+    mem.upsert_fact_str("Ent_00412", "is titanium", 0)
+    assert mem.query_str("Ent_00412", "runs through the circuit", 0).verdict == "True"
+    mem.delete_fact_str("Ent_00412", "is blue")
+    assert mem.query_str("Ent_00412", "runs through the circuit", 0).verdict == "True"
+
+    # 7. Rule retraction cascades immediately
+    assert mem.retract_rule(r3) is True
+    assert mem.query_str("Ent_00412", "runs through the circuit", 0).verdict == "Unknown"
+
+    # 8. Exact Time-Travel rollback restores pre-edit 4-hop state!
+    undone = mem.rollback(rev_before_edits)
+    assert undone >= 4
+    assert mem.query_str("Ent_00412", "runs through the circuit", 0).verdict == "True"
+    assert mem.query_str("Ent_00412", "is titanium", 0).verdict == "Unknown"
+    assert mem.memory_bytes() < 30_000_000, f"Unexpectedly large 10K memory footprint: {mem.memory_bytes()}"
+
+
 def test_cli_demo_json_smoke() -> None:
     """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown with non-empty proofs."""
     proc = subprocess.run(

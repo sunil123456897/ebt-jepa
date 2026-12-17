@@ -38,6 +38,12 @@ from .slot_encoder import (
     solve_vector_episode_zero_llm,
     tokenize_words,
 )
+from .vsa_memory import (
+    EditableVSAMemory,
+    MemoryQueryResult,
+    MemoryRevision,
+    MemoryRule,
+)
 
 __all__ = [
     "Atom",
@@ -71,5 +77,9 @@ __all__ = [
     "encode_word_bytes_batch",
     "extract_vector_slots_from_batch",
     "solve_vector_episode_zero_llm",
+    "EditableVSAMemory",
+    "MemoryQueryResult",
+    "MemoryRevision",
+    "MemoryRule",
     "EBTJEPAReasoner",
 ]

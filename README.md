@@ -20,6 +20,40 @@ Free-form Text (System-1)        Continuous VSA Geometry             Soft VSA Sy
                                  cos(Role-Swap): +0.56  -> ~0.00
 ```
 
+## Phase 12 — Brick V: Editable Scalable VSA Memory (`100 -> 50,000` Dynamic Facts, `0%` LLM, `<8–15 ms/query`)
+
+[`ebt_jepa/vsa_memory.py`](ebt_jepa/vsa_memory.py) introduces **`EditableVSAMemory`**: a zero-retraining, dynamically editable Bochner/FHRR Vector-Symbolic episodic memory that pairs directly with Brick 1 (`ByteSpanVSAEncoder`) for end-to-end 0%-LLM text ingestion, instant belief revision (`upsert` / `delete` / `retract_rule` / exact `O(delta)` `rollback`), and cone-scoped multi-hop Soft VSA reasoning across `10,000–50,000+` active facts and `500+` Horn rules.
+
+Rather than crushing 10,000 facts into a single noisy superposition vector (`SNR = sqrt(256/10000) = 0.16`) or running softmax Hopfield cleanup over 10,000 distractors (partition-function dilution), `EditableVSAMemory` performs vectorized **backward rule-cone + entity-frontier + existential-witness extraction** (`<0.5 ms` at 50K facts) followed by **gated local-cone Hopfield cleanup** (`max_cos >= 0.85`, preserving `100%` OWA `Unknown` refusal while unifying morphological drift) and localized `solve_single_goal_cosine_fc`.
+
+All numbers below come directly from [`results/phase12_brick_v_editable_vsa_memory_results.json`](results/phase12_brick_v_editable_vsa_memory_results.json) produced by [`experiments/phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py).
+
+### Suite 1 — Head-to-Head vs `Qwen2.5-3B-Instruct (NF4)` & `Exact Symbolic Datalog` (`N = 50, 200, 10,000` facts)
+
+Six balanced dynamic-memory categories (`n = 108` total queries across `N = 50, 200, 10,000`; `Qwen2.5-3B` evaluated with its native `apply_chat_template` 2-shot Instruct prompts):
+
+| System | LLM? | Overall | `N=50` | `N=200` | `N=10,000` | `Base_3Hop` | `Belief_Rev` | `Alt_Support` | `Rule_Retract` | `Morph_Drift` | `OWA_Unk` | `ms/query` | `tok/q` | Paired McNemar vs Brick 1+V |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `Qwen2.5-3B Full-Ctx Direct (2-shot)` | Yes (3B) | 13.9% *(n=72)* | 13.9% | 13.9% | OOM/N/A | 0.0% | 50.0% | 0.0% | 0.0% | 0.0% | 33.3% | 1,056 | 2.0 | `56:0` (`p < 1e-6`) |
+| `Qwen2.5-3B Full-Ctx CoT (2-shot)` | Yes (3B) | 29.2% *(n=72)* | 25.0% | 33.3% | OOM/N/A | 0.0% | 66.7% | 0.0% | 33.3% | 0.0% | 75.0% | 3,542 | 48.8 | `45:0` (`p < 1e-6`) |
+| `Qwen2.5-3B RAG Full-KB Top-16 CoT` | Yes (3B) | 34.3% *(n=108)* | 27.8% | 38.9% | 36.1% | 5.6% | 100.0% | 0.0% | 38.9% | 0.0% | 61.1% | 2,415 | 44.4 | `62:0` (`p < 1e-6`) |
+| `Qwen2.5-3B RAG Oracle-Rules Top-12 CoT` | Yes (3B) | 63.9% *(n=108)* | 63.9% | 61.1% | 66.7% | 50.0% | 77.8% | 50.0% | 66.7% | 44.4% | 94.4% | 2,727 | 50.1 | `33:3` (`p = 2.3e-7`) |
+| `Exact Symbolic Datalog (exact string)` | No (0M) | 83.3% *(n=108)* | 83.3% | 83.3% | 83.3% | 100.0% | 100.0% | 100.0% | 100.0% | **0.0%** | 100.0% | 0.12 | 0.0 | `9:0` (`p = 0.0039`) |
+| **`Brick 1 (16.1M) + Brick V (0% LLM)`** | **No (0%)** | **91.7%** *(n=108)* | **91.7%** | **91.7%** | **91.7%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **50.0%** | **100.0%** | **13.3** | **0.0** | — |
+
+### Suite 2 & Suite 3 — `100 -> 50,000` Scaling Curve & Real `ProofWriter` 10K-Haystack (`0%` LLM)
+
+| Benchmark (`EditableVSAMemory` on RTX 5060) | Active Facts | Rules | Accuracy | Near-Twin / Rollback | Edit Latency | Query Latency | Extracted Cone | Memory (RAM) vs `Qwen3B` KV |
+|---|---:|---:|---:|---|---:|---:|---:|---|
+| Vector Scale `N = 100` (`Node-00000..`) | 101 | 500 | **100.0%** | `True / True (0.07 ms)` | `2.13 ms` | `8.12 ms` | `1.0f / 2.3r` | `1.2 MB` *(vs ~35 MB)* |
+| Vector Scale `N = 1,000` | 1,001 | 500 | **100.0%** | `True / True (0.06 ms)` | `2.23 ms` | `7.58 ms` | `1.0f / 2.3r` | `3.0 MB` *(vs ~352 MB)* |
+| Vector Scale `N = 10,000` | 10,001 | 500 | **100.0%** | `True / True (0.07 ms)` | `2.34 ms` | `7.51 ms` | `1.0f / 2.3r` | `20.6 MB` *(vs ~3,516 MB)* |
+| **Vector Scale `N = 50,000`** | **50,001** | **500** | **100.0%** | **`True / True (0.06 ms)`** | **`2.24 ms`** | **`7.69 ms`** | **`1.0f / 2.3r`** | **`99.1 MB`** *(vs ~17,578 MB, **177x smaller**)* |
+| **Raw English Text `10,009` sents (`Brick 1 -> Brick V`)** | **10,001** | **8** | **100.0%** | `522.7 sents/s` *(19.2s)* | **`6.89 ms`** | **`14.48 ms`** | `1.0f / 2.3r` | **`19.6 MB`** (`0` tokens) |
+| **Real `ProofWriter` in `10,000`-Haystack (`n = 100`)** | **10,000+** | real | **99.0%** | `Std=98.5%, BirdsElec=100%` | `7/7` CF ok | **`17.75 ms`** | **`3.29 / 10,000`** | **`99.97%` distractor rejection** |
+
+> **Honest Boundary on `Morph_Drift_Query` (`50.0%` vs `0.0%` Exact Symbolic):** Zero-weight `IntraWordByteJL` byte n-grams unify longer stem-preserving drifts (`is glowing bright` vs `is glow bright`: `cos = 0.918`; `is sparking wildly` vs `is spark wildly`: `cos = 0.916`), while shorter `-ing` drops (`humming loudly` vs `hum loudly`, `cos < 0.88`) abstain cleanly to `Unknown` rather than hallucinating.
+
 ## Phase 11 — Brick 1: Standalone 0%-LLM `ByteSpanVSAEncoder` (16.1M params, `0` tokens, `20 ms/task`)
 
 To move beyond an external add-on over pretrained LLMs, [`ebt_jepa/slot_encoder.py`](ebt_jepa/slot_encoder.py) introduces **`ByteSpanVSAEncoder`** (`16.08M` parameters trained from scratch, `0` pretrained LLM weights, `0` BPE, `0` autoregressive token generation): an intra-word Byte-CNN + 6-layer Bidirectional Transformer + 2-layer parallel Slot-Pointer Decoder that maps raw sentences directly into continuous `IntraWordByteJL` + `Bochner/FHRR` vectors on `S^{D-1}` and grounds universal `X` variables purely in vector space.
@@ -120,6 +154,7 @@ All historical experiments remain immutable in [`experiments/`](experiments/) wi
 | **9** | Disjunctive/Reductio VSA + Boundary Isolation (`FOLIO` & `NatLang`) | `FOLIO` E2E `36.0% -> 42.4%`, Gold-FOL unary `75.0%`, `88.2%` FOLIO is binary `P(x,y)`; **NatLang Asym-Cleanup `38.2% -> 44.1%` (`8:0`, `p=0.0078`)** | [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py) / [`phase9`](results/phase9_disjunctive_boundary_results.json) |
 | **10** | **2-ary Relational FHRR `P(x, y)` + Label-Free QLoRA `3B` on `FOLIO-203`** | **`58.6%` (`+22.6 pp` vs Phase 8B, `Unknown=95.7%` vs `29.0%` for 4-shot CoT, `53.5` tok/task, `p=0.582` parity with 4-shot CoT `62.1%`)**; **Gold-FOL 2-ary VSA = `71.9%` (`48 ms`, `0` weights)** | [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py) / [`phase10`](results/phase10_relational_folio_results.json) |
 | **11** | **Brick 1: Standalone `16.1M` `ByteSpanVSAEncoder` (`0%` LLM, `0` tokens, `20 ms`)** | **`82.4%` on `ProofWriter-510`** (`+31.4 pp` vs `3B 4-shot CoT`, `p<1e-6`, `NatLang=60.3%`, `Unknown=100%`); **ZeroShot Std-only: `100.0%` `BirdsElec_OOD`, `100.0%` `Random-OOD-Swap` (`+0.0 pp` drop)** | [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py) / [`phase11`](results/phase11_brick1_zero_llm_results.json) |
+| **12** | **Brick V: Editable Scalable VSA Memory (`100 -> 50,000` facts, `0%` LLM, `<8–15 ms`)** | **`91.7%` vs `3B Full-Ctx CoT (29.2%)`, `RAG Full-KB (34.3%)`, `RAG Oracle-Rules (63.9%, p=2.3e-7)`, `ExactSym (83.3%, p=0.0039)`**; **`100.0%` at `50,000` facts + `500` rules (`7.69 ms`, `99.1 MB`, `0.06 ms` rollback)**; **Real `ProofWriter` in 10K haystack: `99.0%` (`17.8 ms`)** | [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py) / [`phase12`](results/phase12_brick_v_editable_vsa_memory_results.json) |
 
 ## Quickstart
 
@@ -147,8 +182,8 @@ python -m pytest tests/ -v
 
 ## Repository Layout
 
-- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` standalone 16M `ByteSpanVSAEncoder`, `pipeline.py`).
+- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` standalone 16M `ByteSpanVSAEncoder`, `vsa_memory.py` Brick V `EditableVSAMemory` for 10K–50K+ dynamic facts, `pipeline.py`).
 - [`solve.py`](solve.py): standalone CLI (`--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
-- [`tests/`](tests/): deterministic CPU `pytest` suite (`11` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, and CLI smoke).
-- [`experiments/`](experiments/): immutable Phase 1–11 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py)).
+- [`tests/`](tests/): deterministic CPU `pytest` suite (`12` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, Brick V 10K editable VSA memory + belief revision + rollback, and CLI smoke).
+- [`experiments/`](experiments/): immutable Phase 1–12 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py), [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py)).
 - [`results/`](results/): verified JSON benchmark logs (`*.pt` checkpoints and large LLM caches are gitignored).

@@ -254,8 +254,9 @@ def extract_vector_slots_from_batch(
     pred_probs = torch.sigmoid(out["pred_logits"]).cpu()
 
     # Pre-encode all unique normalized words in the batch via frozen IntraWordByteJL (1 call!)
+    jl_dev = next(byte_jl.buffers()).device
     uniq_words = sorted({_norm_morph_word(w) for ws in word_lists for w in ws} | {"__true__", "__always__"})
-    w_vecs = byte_jl.encode_strings(uniq_words, device="cpu")
+    w_vecs = byte_jl.encode_strings(uniq_words, device=jl_dev).cpu()
     w2v = {w: w_vecs[i] for i, w in enumerate(uniq_words)}
     d_jl = byte_jl.d_out
 
@@ -274,7 +275,7 @@ def extract_vector_slots_from_batch(
         toks = [ws[i] for i in sel]
         # Concatenate normalized span string and encode cleanly with IntraWordByteJL
         span_str = " ".join(_norm_morph_word(t) for t in toks)
-        vec = byte_jl.encode_strings([span_str], device="cpu")[0]
+        vec = byte_jl.encode_strings([span_str], device=jl_dev)[0].cpu()
         return vec, span_str
 
     for bi, ws in enumerate(word_lists):
