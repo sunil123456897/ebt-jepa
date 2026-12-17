@@ -19,7 +19,15 @@ from __future__ import annotations
 import argparse
 import json
 
-from ebt_jepa import EBTJEPAReasoner
+from pathlib import Path
+
+from ebt_jepa import (
+    ByteSpanVSAEncoder,
+    EBTJEPAReasoner,
+    NeuralEnergyCSPPlanner,
+    UnifiedCognitiveCore,
+    generate_weighted_csp,
+)
 
 
 DEMO_CASES = [
@@ -65,6 +73,7 @@ DEMO_CASES = [
 def main() -> None:
     ap = argparse.ArgumentParser(description="EBT-JEPA Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoner CLI")
     ap.add_argument("--demo", action="store_true", help="Run 3 built-in zero-weight demo cases (True, False, Unknown)")
+    ap.add_argument("--unified-demo", action="store_true", help="Run Phase 14 Unified 0%-LLM Core demo (Bricks 1 + V + B)")
     ap.add_argument("--theory", type=str, default="", help="Theory text (canonical FACT/RULE lines, or free English with --use-qwen)")
     ap.add_argument("--question", type=str, default="", help="Query text (canonical QUERY/RULE line, or free English with --use-qwen)")
     ap.add_argument("--forbidden", type=str, default="", help="Optional canonical FACT lines marking forbidden intermediate states")
@@ -75,6 +84,62 @@ def main() -> None:
     ap.add_argument("--device", type=str, default=None, help="Device override ('cuda' or 'cpu')")
     ap.add_argument("--json", action="store_true", help="Print machine-readable JSON output")
     args = ap.parse_args()
+
+    if args.unified_demo:
+        import torch
+
+        dev = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        root = Path(__file__).resolve().parent
+        b1_p = root / "results" / "phase11_zeroshot_std.pt"
+        bb_p = root / "results" / "phase13_brick_b_neural_ired_csp.pt"
+        use_text = b1_p.exists() and bb_p.exists()
+        if use_text:
+            core = UnifiedCognitiveCore.from_checkpoints(b1_p, bb_p, device=dev)
+        else:
+            core = UnifiedCognitiveCore(ByteSpanVSAEncoder(), NeuralEnergyCSPPlanner(), device=dev)
+
+        slot_preds = ["is alpha-banned", "is beta-banned", "is gamma-banned", "is delta-banned"]
+        nodes = [f"Task-{i:02d}" for i in range(8)]
+        inst = generate_weighted_csp(8, avg_hard_deg=4.0, avg_aff_deg=4.0, forb_prob=0.0, cap_slack=1.10, seed=42)
+        inst.node_names = nodes
+
+        if use_text:
+            core.ingest_texts([
+                "Task-00 is legacy.",
+                "Task-02 is volatile.",
+                "If something is legacy then it is fragile.",
+                "If something is fragile then it is alpha-banned.",
+                "If something is volatile then it is unstable.",
+                "If something is unstable then it is beta-banned.",
+            ])
+        else:
+            core.memory.upsert_fact_str("Task-00", "is legacy", 0)
+            core.memory.upsert_fact_str("Task-02", "is volatile", 0)
+            core.memory.insert_rule_str([("X", "is legacy", 0)], ("X", "is fragile", 0))
+            core.memory.insert_rule_str([("X", "is fragile", 0)], ("X", "is alpha-banned", 0))
+            core.memory.insert_rule_str([("X", "is volatile", 0)], ("X", "is unstable", 0))
+            core.memory.insert_rule_str([("X", "is unstable", 0)], ("X", "is beta-banned", 0))
+
+        snap = core.snapshot()
+        r1 = core.plan_schedule(inst, slot_ban_predicates=slot_preds, node_names=nodes, use_text_encoder=use_text)
+        if use_text:
+            core.revise_texts(["Task-00 is not legacy.", "Task-03 is legacy."])
+        else:
+            core.memory.upsert_fact_str("Task-00", "is legacy", 1)
+            core.memory.upsert_fact_str("Task-03", "is legacy", 0)
+        r2 = core.plan_schedule(inst, slot_ban_predicates=slot_preds, node_names=nodes, use_text_encoder=use_text)
+        core.rollback(snap)
+        r3 = core.plan_schedule(inst, slot_ban_predicates=slot_preds, node_names=nodes, use_text_encoder=use_text)
+
+        out_obj = {
+            "mode": "0%-LLM checkpoints (Bricks 1+V+B)" if use_text else "0-weight fallback (Bricks V+B)",
+            "total_params": core.total_params,
+            "t1": {"feasible": r1.feasible, "soft_cost": round(r1.soft_cost, 2), "bans": [(c.node_name, c.slot_name) for c in r1.deduced_constraints], "ms": round(r1.total_ms, 1)},
+            "t2_after_live_edit": {"feasible": r2.feasible, "soft_cost": round(r2.soft_cost, 2), "bans": [(c.node_name, c.slot_name) for c in r2.deduced_constraints], "ms": round(r2.total_ms, 1)},
+            "t3_after_rollback": {"feasible": r3.feasible, "soft_cost": round(r3.soft_cost, 2), "bans": [(c.node_name, c.slot_name) for c in r3.deduced_constraints], "ms": round(r3.total_ms, 1)},
+        }
+        print(json.dumps(out_obj, indent=2, ensure_ascii=False))
+        return
 
     embedder = "qwen3" if args.use_qwen else "byte_jl"
     reasoner = EBTJEPAReasoner(embedder=embedder, backend=args.backend, tau=args.tau, device=args.device)

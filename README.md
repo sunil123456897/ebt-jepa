@@ -20,6 +20,42 @@ Free-form Text (System-1)        Continuous VSA Geometry             Soft VSA Sy
                                  cos(Role-Swap): +0.56  -> ~0.00
 ```
 
+## Phase 14 — Unified 0%-LLM Cognitive Core (`16.42M` total: Bricks 1 + V + B, `0` tokens)
+
+[`ebt_jepa/unified_core.py`](ebt_jepa/unified_core.py) stitches all three independently verified zero-LLM bricks into a single end-to-end cognitive agent (**`UnifiedCognitiveCore`**, `16,419,399` params = `16.08M` Brick 1 + `0` Brick V + `0.34M` Brick B, `0%` LLM, `0` BPE, `0` autoregressive token generation):
+
+```text
+Raw English Stream (facts, 2-hop policy rules, live belief revisions & rule retractions)
+   │
+   ▼  [Brick 1: 16.08M ByteSpanVSAEncoder — single parallel pass, 0 tokens]
+Continuous Byte-JL + Bochner/FHRR Vectors on S^{D-1}
+   │
+   ▼  [Brick V: EditableVSAMemory — 10,000+ facts (19.6 MB), instant edits, 0.12 ms rollback]
+Cone-Scoped Multi-Hop Soft VSA Policy Deduction (exact DAG proof traces)
+   │
+   ▼  [Brick B: 0.34M NeuralEnergyCSPPlanner — Self-Play Amortized GNN + RMS-Nesterov IRED]
+Verified Global Schedule (0 hard conflicts, 0 capacity overflows, 0 policy violations)
+```
+
+All numbers below come directly from [`results/phase14_unified_zero_llm_core_results.json`](results/phase14_unified_zero_llm_core_results.json) produced by [`experiments/phase14_unified_zero_llm_core.py`](experiments/phase14_unified_zero_llm_core.py).
+
+### Suite 1 — Head-to-Head vs `Qwen2.5-3B-Instruct (NF4)` & Component Necessity Ablations (`n = 40` T1/T2 checkpoints, `N_tasks in {8, 12}` + `40` distractors)
+
+| System | Params / LLM? | `Policy Exact` *(F1)* | `E2E Feas` *(T1 / T2)* | `Feas Soft Cost` | `ms/cycle` | `tok` | McNemar vs Unified (`n=40`) |
+|---|---|---:|---:|---:|---:|---:|---|
+| `Qwen2.5-3B-Instruct (1-shot CoT)` | 3,000M (Yes) | 0.0% *(0.239)* | 0.0% *(0% / 0%)* | — | 5,886.2 | 82.0 | **`40:0` (`p < 1e-6`)** |
+| `Ablation A: Bricks 1+V ONLY (No Brick B EBM)` | 16.08M (No) | 100.0% *(1.000)* | 0.0% *(0% / 0%)* | — | 177.3 | 0.0 | **`40:0` (`p < 1e-6`)** |
+| `Ablation B: Brick B ONLY (No Bricks 1+V)` | 0.34M (No) | 0.0% *(0.000)* | 5.0% *(5% / 5%)* | 17.92 | 16.4 | 0.0 | **`38:0` (`p < 1e-6`)** |
+| `Ablation C: Frozen Memory (No Live T2 Edits)` | 16.42M (No) | 50.0% *(0.786)* | 70.0% *(100% / 40%)* | 17.94 | 190.0 | 0.0 | **`12:0` (`p = 0.00049`)** |
+| **`Unified 0%-LLM Core (Bricks 1 + V + B)`** | **16.42M (0% LLM)** | **100.0%** *(1.000)* | **100.0%** *(100% / 100%)* | **17.12** *(T1 17.28 -> T2 16.95)* | **194.2** | **0.0** | **`Rollback = 100.0%`** |
+
+### Suite 2 — OOD Scale Stress Test (`OOD N_tasks = 24, 32` inside `10,000`-Fact Memory, `n = 40` checkpoints, `0%` LLM)
+
+| Scale (`10,000` background facts in Brick V, `19.62 MB` RAM) | `Policy Exact` | `E2E Feas` *(T1 / T2)* | `Soft Cost` | `Total ms` *(Deduct + EBM)* | Live Text Edit / Rollback |
+|---|---:|---:|---:|---:|---|
+| **`OOD N_tasks = 24` (`n = 20` checks)** | **100.0%** | **100.0%** *(100% / 100%)* | **37.88** | `524.5 ms` *(506.9 + 17.3)* | `25.0 ms` edit / `0.12 ms` rollback |
+| **`OOD N_tasks = 32` (`n = 20` checks)** | **100.0%** | **100.0%** *(100% / 100%)* | **50.01** | `691.8 ms` *(674.0 + 17.5)* | **`100.0%` exact rollback** |
+
 ## Phase 13 — Brick B: Self-Play Amortized GNN + RMS-Nesterov IRED-EBM on Weighted Global CSP (`ID N = 12` -> Zero-Shot `OOD N = 24, 32, 48`)
 
 [`ebt_jepa/ebm_csp.py`](ebt_jepa/ebm_csp.py) introduces **`NeuralEnergyCSPPlanner`** (`335,809` params = **`0.34M`**, `51.9 MB` peak train VRAM, `0%` LLM, `0` human labels) for global combinatorial + continuous-constraint satisfaction (**Weighted Datacenter Resource-Scheduling CSP**: hard conflict edges `c_u != c_v` + hard forbidden slots + NP-hard continuous per-server bin-packing capacities `sum w_u <= cap_c` + quadratic rack-distance communication costs `A_comm[u,v] * |c_u - c_v| / (K - 1)`), where **BOTH** autoregressive LLMs (`AR / CoT`) **AND** deterministic Horn forward-chaining (`Cosine-FC`) are physically blind (`0.0%` feasible).
@@ -186,12 +222,16 @@ All historical experiments remain immutable in [`experiments/`](experiments/) wi
 | **11** | **Brick 1: Standalone `16.1M` `ByteSpanVSAEncoder` (`0%` LLM, `0` tokens, `20 ms`)** | **`82.4%` on `ProofWriter-510`** (`+31.4 pp` vs `3B 4-shot CoT`, `p<1e-6`, `NatLang=60.3%`, `Unknown=100%`); **ZeroShot Std-only: `100.0%` `BirdsElec_OOD`, `100.0%` `Random-OOD-Swap` (`+0.0 pp` drop)** | [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py) / [`phase11`](results/phase11_brick1_zero_llm_results.json) |
 | **12** | **Brick V: Editable Scalable VSA Memory (`100 -> 50,000` facts, `0%` LLM, `<8–15 ms`)** | **`91.7%` vs `3B Full-Ctx CoT (29.2%)`, `RAG Full-KB (34.3%)`, `RAG Oracle-Rules (63.9%, p=2.3e-7)`, `ExactSym (83.3%, p=0.0039)`**; **`100.0%` at `50,000` facts + `500` rules (`7.69 ms`, `99.1 MB`, `0.06 ms` rollback)**; **Real `ProofWriter` in 10K haystack: `99.0%` (`17.8 ms`)** | [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py) / [`phase12`](results/phase12_brick_v_editable_vsa_memory_results.json) |
 | **13** | **Brick B: Self-Play Amortized GNN + RMS-Nesterov IRED-EBM (`0.34M`, OOD `N=24..48` Weighted CSP)** | **`100.0%` OOD feas (`soft=58.38`, `N=48: 80.24`)** beating **`Qwen2.5-3B (0%, 45:0)`**, **`AR-BoN32 (0%, 150:0)`**, **`Cosine-FC (0%)`**, **`Min-Conflicts (150:0)`**, **`SA-CPU (143:6)`**, **`GPU-Gibbs-SA (137:11, 3x faster)`**, **`DSATUR-25ms (127:18)`**, and **`Pure Physics IRED` (`T=12: 117:33, p<1e-6; T=45: 87:58, p=0.0197`)** | [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py) / [`phase13`](results/phase13_brick_b_neural_ired_csp_results.json) |
+| **14** | **Unified 0%-LLM Cognitive Core (`16.42M`: Bricks 1 + V + B, `0` tokens)** | **`100.0%` PolicyExact & `100.0%` E2E Feas (T1 & T2)** vs **`Qwen2.5-3B (0.0%, 40:0, 30x faster)`** and all 3 ablations (`No Brick B 0%`, `No 1+V 5%`, `Frozen Mem T2 40%`); **`100.0%` at `OOD N=24, 32` inside `10,000`-fact memory (`19.6 MB`, `0.12 ms` rollback)** | [`phase14_unified_zero_llm_core.py`](experiments/phase14_unified_zero_llm_core.py) / [`phase14`](results/phase14_unified_zero_llm_core_results.json) |
 
 ## Quickstart
 
 ```bash
 # 1. Instant zero-weight CLI demo (True, False, Unknown — runs in <0.2s on CPU with traced proofs)
 python -X utf8 -u solve.py --demo
+
+# 1b. Run the Phase 14 Unified 0%-LLM Core demo (Bricks 1 + V + B: text -> 2-hop bans -> EBM schedule -> live edit -> rollback)
+python -X utf8 -u solve.py --unified-demo
 
 # 2. Compare against the legacy Riemannian Hopfield-IRED GD backend
 python -X utf8 -u solve.py --demo --backend hopfield_gd
@@ -213,8 +253,8 @@ python -m pytest tests/ -v
 
 ## Repository Layout
 
-- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` Brick 1 standalone 16M `ByteSpanVSAEncoder`, `vsa_memory.py` Brick V `EditableVSAMemory` for 10K–50K+ dynamic facts, `ebm_csp.py` Brick B `0.34M` `NeuralEnergyCSPPlanner` + RMS-Nesterov IRED-EBM + Memory-to-CSP bridge, `pipeline.py`).
-- [`solve.py`](solve.py): standalone CLI (`--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
-- [`tests/`](tests/): deterministic CPU `pytest` suite (`13` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, Brick V 10K editable VSA memory + belief revision + rollback, Brick B size-invariant EBM-CSP + Brick V->B memory bridge, and CLI smoke).
-- [`experiments/`](experiments/): immutable Phase 1–13 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py), [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py), [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py)).
+- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` Brick 1 standalone 16M `ByteSpanVSAEncoder`, `vsa_memory.py` Brick V `EditableVSAMemory` for 10K–50K+ dynamic facts, `ebm_csp.py` Brick B `0.34M` `NeuralEnergyCSPPlanner` + RMS-Nesterov IRED-EBM, `unified_core.py` Phase 14 `UnifiedCognitiveCore` stitching Bricks 1 + V + B, `pipeline.py`).
+- [`solve.py`](solve.py): standalone CLI (`--demo`, `--unified-demo`, `--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
+- [`tests/`](tests/): deterministic CPU `pytest` suite (`14` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, Brick V 10K editable VSA memory + belief revision + rollback, Brick B size-invariant EBM-CSP + Brick V->B bridge, Phase 14 Unified 0%-LLM Core end-to-end cycle, and CLI smoke).
+- [`experiments/`](experiments/): immutable Phase 1–14 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py), [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py), [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py), [`phase14_unified_zero_llm_core.py`](experiments/phase14_unified_zero_llm_core.py)).
 - [`results/`](results/): verified JSON benchmark logs (`*.pt` checkpoints and large LLM caches are gitignored).

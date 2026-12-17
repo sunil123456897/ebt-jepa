@@ -532,6 +532,46 @@ def test_brick_b_neural_ired_csp_equivariance_ood_and_memory_bridge() -> None:
     assert sol2.feasible and sol2.assignment[0] == 0 and sol2.soft_cost < sol1.soft_cost, (sol1, sol2)
 
 
+def test_phase14_unified_zero_llm_core_end_to_end() -> None:
+    """Phase 14 UnifiedCognitiveCore: stitches Bricks 1 + V + B with multi-hop deduction, live edit, and rollback."""
+    from ebt_jepa import ByteSpanVSAEncoder, NeuralEnergyCSPPlanner, UnifiedCognitiveCore, generate_weighted_csp
+
+    core = UnifiedCognitiveCore(ByteSpanVSAEncoder(), NeuralEnergyCSPPlanner(), device="cpu")
+    assert 16_000_000 <= core.total_params <= 17_000_000
+
+    # Populate 2-hop policy rules in Brick V memory (vector interface, zero checkpoint dependency on CI)
+    core.memory.upsert_fact_str("Task-00", "is legacy", 0)
+    core.memory.upsert_fact_str("Task-01", "is volatile", 0)
+    core.memory.insert_rule_str([("X", "is legacy", 0)], ("X", "is fragile", 0))
+    core.memory.insert_rule_str([("X", "is fragile", 0)], ("X", "is alpha-banned", 0))
+    core.memory.insert_rule_str([("X", "is volatile", 0)], ("X", "is unstable", 0))
+    core.memory.insert_rule_str([("X", "is unstable", 0)], ("X", "is beta-banned", 0))
+
+    nodes = [f"Task-{i:02d}" for i in range(8)]
+    slot_preds = ["is alpha-banned", "is beta-banned", "is gamma-banned", "is delta-banned"]
+    inst = generate_weighted_csp(8, avg_hard_deg=3.5, avg_aff_deg=4.0, forb_prob=0.0, cap_slack=1.15, seed=101)
+    inst.node_names = nodes
+
+    snap = core.snapshot()
+    r1 = core.plan_schedule(inst, slot_ban_predicates=slot_preds, node_names=nodes, n_replicas=24, n_steps=32, use_text_encoder=False)
+    assert r1.feasible and r1.hard_violations <= 1e-4, r1
+    assert r1.deduced_forbidden_mask[0, 0].item() == 1.0 and r1.deduced_forbidden_mask[1, 1].item() == 1.0
+    assert r1.assignment[0] != 0 and r1.assignment[1] != 1
+    assert all(len(c.proof_steps) == 2 for c in r1.deduced_constraints)
+
+    # Live counterfactual edit: unban Task-00, ban Task-02 from slot 0
+    core.memory.upsert_fact_str("Task-00", "is legacy", 1)
+    core.memory.upsert_fact_str("Task-02", "is legacy", 0)
+    r2 = core.plan_schedule(inst, slot_ban_predicates=slot_preds, node_names=nodes, n_replicas=24, n_steps=32, use_text_encoder=False)
+    assert r2.feasible and r2.deduced_forbidden_mask[0, 0].item() == 0.0 and r2.deduced_forbidden_mask[2, 0].item() == 1.0
+    assert r2.assignment[2] != 0
+
+    # Exact rollback restores T1 bans cleanly
+    core.rollback(snap)
+    r3 = core.plan_schedule(inst, slot_ban_predicates=slot_preds, node_names=nodes, n_replicas=24, n_steps=32, use_text_encoder=False)
+    assert r3.feasible and torch.equal(r3.deduced_forbidden_mask, r1.deduced_forbidden_mask)
+
+
 def test_cli_demo_json_smoke() -> None:
     """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown with non-empty proofs."""
     proc = subprocess.run(

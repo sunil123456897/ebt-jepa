@@ -54,6 +54,11 @@ from .ebm_csp import (
     generate_weighted_csp,
     solve_csp_physics_ired,
 )
+from .unified_core import (
+    DeducedConstraint,
+    UnifiedCognitiveCore,
+    UnifiedPlanResult,
+)
 
 __all__ = [
     "Atom",
@@ -99,5 +104,8 @@ __all__ = [
     "evaluate_discrete_assignment",
     "solve_csp_physics_ired",
     "derive_forbidden_mask_from_memory",
+    "DeducedConstraint",
+    "UnifiedPlanResult",
+    "UnifiedCognitiveCore",
     "EBTJEPAReasoner",
 ]
