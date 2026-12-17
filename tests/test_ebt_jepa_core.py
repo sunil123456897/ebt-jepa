@@ -22,6 +22,8 @@ from ebt_jepa import (
     parse_canonical_lines,
     parse_canonical_logic,
     parse_query_spec,
+    make_byte_jl_vec_fn,
+    score_relational_fol_vsa,
     solve_disjunctive_cosine_fc,
     verify_symbolic_tfu,
 )
@@ -300,6 +302,45 @@ def test_disjunctive_case_split_reductio_and_consistency_guard() -> None:
         "QUERY: Tom | is ocellated | +",
     )
     assert r_up["max_cos"] > 0.99 and r_up["method"] == "unit_propagation", r_up
+
+
+def test_relational_2ary_fhrr_roleswap_and_fol_refutation() -> None:
+    """2-ary FHRR binding must orthogonalize P(A,B) vs P(B,A) and solve multi-quantifier 2-ary FOL."""
+    jl = IntraWordByteJL(d_out=128, seed=2026)
+    fhrr = FHRRAtomProjector(d_emb=128, d_freq=128, seed=7070)
+
+    # 1. Binary Role-Swap orthogonality: Knows(Katya, Danil) vs Knows(Danil, Katya)
+    e_s = jl.encode_strings(["katya", "danil", "katya"], device="cpu")
+    e_p = jl.encode_strings(["knows", "knows", "knows"], device="cpu")
+    e_o = jl.encode_strings(["danil", "katya", "danil"], device="cpu")
+    pol = torch.tensor([0, 0, 1], dtype=torch.long)
+    Z = fhrr.bind(e_s, e_p, pol, e_obj=e_o)
+    assert abs(float((Z[0] * Z[1]).sum().item())) < 0.20, "2-ary role-swap P(A,B) vs P(B,A) not orthogonal!"
+    assert abs(float((Z[0] * Z[2]).sum().item())) < 0.20, "2-ary negation P(A,B) vs NOT P(A,B) not orthogonal!"
+
+    # 2. 2-ary multi-quantifier FOL refutation (Universal language -> False for Knows(danil, langA))
+    vec_fn = make_byte_jl_vec_fn(jl, device="cpu")
+    premises = [
+        "Universal(langA)",
+        "∀x ∀y ∀z (Universal(z) ∧ Knows(x, z) ∧ Knows(y, z) → Communicate(x, y))",
+        "¬Communicate(katya, danil)",
+        "Knows(katya, langA)",
+    ]
+    et, ef, meta = score_relational_fol_vsa(premises, "Knows(danil, langA)", fhrr, vec_fn)
+    assert meta["parse_ok"] and not meta["base_inconsistent"], meta
+    assert ef <= -9.50 and et > -5.0, f"Expected False refutation, got et={et}, ef={ef}"
+
+    # 3. Existential conclusion via refutation: ∃x (Czech(x) ∧ Published(x, book1946)) -> True
+    prems2 = [
+        "Czech(miroslav)",
+        "Published(miroslav, book1946)",
+    ]
+    et2, ef2, _ = score_relational_fol_vsa(prems2, "∃x (Czech(x) ∧ Published(x, book1946))", fhrr, vec_fn)
+    assert et2 <= -9.50 and ef2 > -5.0, f"Expected True existential, got et={et2}, ef={ef2}"
+
+    # 4. Unprovable query -> Unknown
+    et3, ef3, _ = score_relational_fol_vsa(prems2, "Loves(miroslav, music)", fhrr, vec_fn)
+    assert et3 > -5.0 and ef3 > -5.0, f"Expected Unknown, got et={et3}, ef={ef3}"
 
 
 def test_cli_demo_json_smoke() -> None:

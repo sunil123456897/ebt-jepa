@@ -91,15 +91,16 @@ class IntraWordByteJL(nn.Module):
 
 class FHRRAtomProjector(nn.Module):
     """
-    Bochner / FHRR Phase-Binding + Episodic Hopfield Cleanup over `(subj, pred, polarity)` atoms.
+    Bochner / FHRR Phase-Binding + Episodic Hopfield Cleanup over unary `(subj, pred, pol)`
+    and binary relational `(subj, pred, obj, pol)` atoms (`P(x, y)`).
     Supports ANY continuous `(d_emb,)` slot encoder (pretrained `Qwen3-Embedding-0.6B` or
     zero-weight `IntraWordByteJL`)!
 
-    By Bochner's theorem, for unit vectors `(s, p, pol)` with `W ~ N(0, sigma^2)`:
-      `E[z(a1) . z(a2)] = exp(-sigma_slot^2 * ((1 - cos_s) + (1 - cos_p)) - sigma_pol^2 * (1 - cos_pol))`
+    By Bochner's theorem, for unit vectors `(s, p, o, pol)` with `W ~ N(0, sigma^2)`:
+      `E[z(a1) . z(a2)] = exp(-sigma_slot^2 * ((1 - cos_s) + (1 - cos_p) + (1 - cos_o)) - sigma_pol^2 * (1 - cos_pol))`
     -> Exact/cleaned match: `cos ~ 1.0`
     -> Negation flip (`P` vs `NOT P`): `cos ~ 0.0` (exact orthogonality!)
-    -> Role-Swap (`A pred B` vs `B pred A`): `cos ~ 0.0`!
+    -> Role-Swap (`P(A, B)` vs `P(B, A)`): `cos ~ 0.0`!
     """
 
     def __init__(
@@ -122,6 +123,8 @@ class FHRRAtomProjector(nn.Module):
         q_pol, _ = torch.linalg.qr(torch.randn(64, 2, generator=g))
         self.register_buffer("pol_basis", q_pol.T.contiguous())  # (2, 64)
         self.register_buffer("w_pol", torch.randn(d_freq, 64, generator=g) * float(sigma_pol))
+        # Registered after w_pol so unary buffers remain bit-for-bit identical for fixed seed
+        self.register_buffer("w_obj", torch.randn(d_freq, d_emb, generator=g) * float(sigma_slot))
 
     @torch.no_grad()
     def bind(
@@ -130,8 +133,10 @@ class FHRRAtomProjector(nn.Module):
         e_pred: torch.Tensor,          # (N, d_emb)
         pol_idx: torch.Tensor,         # (N,) int in {0=AFF, 1=NEG}
         *,
+        e_obj: torch.Tensor | None = None,   # Optional (N, d_emb) for 2-ary relations P(x, y)
         mem_subj: torch.Tensor | None = None,
         mem_pred: torch.Tensor | None = None,
+        mem_obj: torch.Tensor | None = None,
         cleanup_beta: float = 24.0,
     ) -> torch.Tensor:
         s = hopfield_cleanup(e_subj, mem_subj, beta=cleanup_beta, n_steps=1) if mem_subj is not None else F.normalize(e_subj, dim=-1)
@@ -142,4 +147,7 @@ class FHRRAtomProjector(nn.Module):
             + torch.matmul(p, self.w_pred.T)
             + torch.matmul(f_pol, self.w_pol.T)
         )
+        if e_obj is not None:
+            o = hopfield_cleanup(e_obj, mem_obj, beta=cleanup_beta, n_steps=1) if mem_obj is not None else F.normalize(e_obj, dim=-1)
+            theta = theta + torch.matmul(o, self.w_obj.T)
         return torch.cat([torch.cos(theta), torch.sin(theta)], dim=-1) / (float(self.d_freq) ** 0.5)

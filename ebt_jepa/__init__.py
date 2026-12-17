@@ -22,10 +22,20 @@ from .hopfield_dag import (
     solve_single_goal_cosine_fc,
 )
 from .pipeline import EBTJEPAReasoner
+from .relational_fol import (
+    REL_TRUE,
+    RelAtom,
+    compile_fol_clauses,
+    make_byte_jl_vec_fn,
+    parse_fol_ast,
+    score_relational_fol_vsa,
+)
 
 __all__ = [
     "Atom",
     "TRUE_ATOM",
+    "RelAtom",
+    "REL_TRUE",
     "IntraWordByteJL",
     "FHRRAtomProjector",
     "hopfield_cleanup",
@@ -43,5 +53,9 @@ __all__ = [
     "parse_query_spec",
     "parse_query_spec_v2",
     "verify_symbolic_tfu",
+    "compile_fol_clauses",
+    "parse_fol_ast",
+    "score_relational_fol_vsa",
+    "make_byte_jl_vec_fn",
     "EBTJEPAReasoner",
 ]
