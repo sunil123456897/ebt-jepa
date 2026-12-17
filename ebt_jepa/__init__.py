@@ -59,6 +59,13 @@ from .unified_core import (
     UnifiedCognitiveCore,
     UnifiedPlanResult,
 )
+from .relational_slot_encoder import (
+    RelationalFOLSpanEncoder,
+    RelationalSlotSpec,
+    compile_slots_to_fol_string,
+    decode_relational_batch_to_fol,
+    sanitize_fol_symbol,
+)
 
 __all__ = [
     "Atom",
@@ -107,5 +114,10 @@ __all__ = [
     "DeducedConstraint",
     "UnifiedPlanResult",
     "UnifiedCognitiveCore",
+    "RelationalFOLSpanEncoder",
+    "RelationalSlotSpec",
+    "compile_slots_to_fol_string",
+    "decode_relational_batch_to_fol",
+    "sanitize_fol_symbol",
     "EBTJEPAReasoner",
 ]

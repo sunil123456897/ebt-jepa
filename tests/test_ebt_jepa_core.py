@@ -572,6 +572,62 @@ def test_phase14_unified_zero_llm_core_end_to_end() -> None:
     assert r3.feasible and torch.equal(r3.deduced_forbidden_mask, r1.deduced_forbidden_mask)
 
 
+def test_brick1_v2_relational_fol_span_encoder_and_compiler() -> None:
+    """Phase 15 Brick 1 v2: ~17M non-AR 2-ary RelationalFOLSpanEncoder shapes, AST compile & 2-ary VSA solve."""
+    from ebt_jepa import (
+        FHRRAtomProjector,
+        IntraWordByteJL,
+        RelationalFOLSpanEncoder,
+        RelationalSlotSpec,
+        compile_slots_to_fol_string,
+        decode_relational_batch_to_fol,
+        make_byte_jl_vec_fn,
+        parse_fol_ast,
+        score_relational_fol_vsa,
+    )
+    from ebt_jepa.relational_slot_encoder import IMP_ARROW, IMP_NONE, OP_AND, OP_XOR, QUANT_ALL_X, QUANT_NONE, ROLE_LHS, ROLE_RHS
+
+    enc = RelationalFOLSpanEncoder()
+    n_params = sum(p.numel() for p in enc.parameters())
+    assert 15_000_000 <= n_params <= 20_000_000, f"Unexpected param count: {n_params}"
+
+    # 1. Non-AR decode guarantees 100%-parseable FOL on arbitrary OOD text even before training
+    fols = decode_relational_batch_to_fol(
+        enc,
+        ["Zorv-9X mentors Ксенон-77.", "Everyone who visits Kraxen-4 is either blorfic or vextral."],
+        device="cpu",
+    )
+    assert len(fols) == 2 and all(parse_fol_ast(f) is not None for f in fols), fols
+
+    # 2. Verify compiler -> 2-ary FHRR VSA refutation end-to-end on OOD 2-ary + XOR + negation!
+    f1 = compile_slots_to_fol_string(
+        QUANT_ALL_X, IMP_ARROW, OP_AND, OP_XOR,
+        [
+            RelationalSlotSpec(ROLE_LHS, 0, True, "visit", "x", "kraxen_4"),
+            RelationalSlotSpec(ROLE_RHS, 0, False, "blorfic", "x"),
+            RelationalSlotSpec(ROLE_RHS, 0, False, "vextral", "x"),
+        ],
+    )
+    f2 = compile_slots_to_fol_string(
+        QUANT_NONE, IMP_NONE, OP_AND, OP_AND,
+        [
+            RelationalSlotSpec(ROLE_RHS, 0, True, "visit", "zorv_9x", "kraxen_4"),
+            RelationalSlotSpec(ROLE_RHS, 1, False, "blorfic", "zorv_9x"),
+        ],
+    )
+    q_t = compile_slots_to_fol_string(QUANT_NONE, IMP_NONE, OP_AND, OP_AND, [RelationalSlotSpec(ROLE_RHS, 0, False, "vextral", "zorv_9x")])
+    q_u = compile_slots_to_fol_string(QUANT_NONE, IMP_NONE, OP_AND, OP_AND, [RelationalSlotSpec(ROLE_RHS, 0, True, "visit", "kraxen_4", "zorv_9x")])
+
+    jl = IntraWordByteJL(d_out=128, seed=2026)
+    fhrr = FHRRAtomProjector(d_emb=128, d_freq=128, seed=7070)
+    vec_fn = make_byte_jl_vec_fn(jl, device="cpu")
+    et, ef, meta = score_relational_fol_vsa([f1, f2], q_t, fhrr, vec_fn)
+    assert meta["parse_ok"] and et <= -9.50 and ef > -5.0, (et, ef, meta)
+    # Role-swap query Visit(kraxen_4, zorv_9x) must stay Unknown!
+    et2, ef2, _ = score_relational_fol_vsa([f1, f2], q_u, fhrr, vec_fn)
+    assert et2 > -5.0 and ef2 > -5.0, (et2, ef2)
+
+
 def test_cli_demo_json_smoke() -> None:
     """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown with non-empty proofs."""
     proc = subprocess.run(
