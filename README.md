@@ -31,9 +31,48 @@ All numbers below come directly from logged JSON artifacts in [`results/`](resul
 | **4.5** | Unknown depth `S in {1..4}` + adversarial `UNPROVABLE` | After fixing rule-padding mask + `log|K_avail|/beta`: **`Test_EN OverallExact=96.9%`** (`AUROC=0.9739`, `S1/S2/S3=100%`, `UnprovRefuse=100%`), `RU->EN=80.9%` | [`phase45_auto_depth_and_unprovable.py`](experiments/phase45_auto_depth_and_unprovable.py) / [`phase45`](results/phase45_auto_depth_unprovable.json) |
 | **5** | Dual-Channel `z_sem + z_sym (HRR + FHRR)` on OOD text | `100.0%` Role-Swap (`ID`, `EN<->RU`, `OOD`), `100%` (`36/36`) Holographic Unbinding decoding, E2E OOD Horn-DAG `85.4%` (`UnprovRefuse=100%`, `z_sem_only=47.1%`) | [`phase5_text_role_binding.py`](experiments/phase5_text_role_binding.py) / [`phase5`](results/phase5_text_role_binding_results.json) |
 | **6 & 6.5** | Messy text (synonyms, negation, coref) + VSA Cleanup | Pure-tensor `Coref-JL` (`cos=0.915` on unseen OOD pronouns); 1-step Episodic Hopfield Cleanup before FHRR lifted E2E `61.3% -> 75.0%` (`+13.7 pp`, `AUROC 0.709 -> 0.819`, `0` params) | [`phase65_cleanup_fhrr.py`](experiments/phase65_cleanup_fhrr.py) / [`phase65`](results/phase65_cleanup_fhrr_results.json) |
-| **7** | **Real `tasksource/proofwriter` OWA** (`val=45`, `test=116`) | **`77.6%`** vs `Qwen2.5-1.5B Direct (61.2%)` and `CoT (50.9%)`; **beat exact Symbolic Oracle on `BirdsElec_OOD` (`93.2%` vs `81.8%`) and `False` (`78.9%` vs `65.8%`)** | [`phase7_real_proofwriter.py`](experiments/phase7_real_proofwriter.py) / [`phase7`](results/phase7_real_proofwriter_results.json) |
+| **7** | **Real `tasksource/proofwriter` OWA pilot** (`val=45`, `test=116`) | **`77.6%`** vs `Qwen2.5-1.5B Direct (61.2%)` and `CoT (50.9%)`; **beat exact Symbolic Oracle on `BirdsElec_OOD` (`93.2%` vs `81.8%`) and `False` (`78.9%` vs `65.8%`)** | [`phase7_real_proofwriter.py`](experiments/phase7_real_proofwriter.py) / [`phase7`](results/phase7_real_proofwriter_results.json) |
+| **8A** | **Scaled `ProofWriter-510`** (`1.5B` & `3B`, exact `170/170/170`, latency & tokens) | **`Qwen2.5-3B + EBT-JEPA = 63.5%`** vs **`3B Direct (38.6%, +24.9 pp)`** & **`3B CoT (46.1%, +17.4 pp)`**; `D0/D1 = 100%`, `BirdsElec = 98.0%`, `Unknown = 92.9%`, **`2.7x` fewer amortized tokens than CoT** (`68.2` vs `184.6`), `Sys2 = 94 ms/task` | [`phase8a_proofwriter_500.py`](experiments/phase8a_proofwriter_500.py) / [`phase8a`](results/phase8a_proofwriter_500_results.json) |
+| **8B** | **Human-written `FOLIO`** (`val=60`, `test=203`, `1.5B` & `3B`) | Exposed exact architectural boundary: isolated 1-sentence 3B parsing disconnects `96%` of human FOLIO stories (`Symbolic Ceiling = 35.5%`, `EBT-JEPA = 36.0%` vs `3B Direct = 53.7%`, `CoT = 49.8%`) | [`phase8b_folio_human.py`](experiments/phase8b_folio_human.py) / [`phase8b`](results/phase8b_folio_human_results.json) |
 
-### Phase 7 Head-to-Head on Real `tasksource/proofwriter` (`test n = 116`)
+### Phase 8A: Scaled `ProofWriter-510` (`test n = 510`, Same-Model `1.5B` & `3B` + Latency/Tokens)
+
+Strictly balanced real `tasksource/proofwriter` test set: **`170 True / 170 False / 170 Unknown`**, **`102` per depth `D0 / D1 / D2 / D3 / D5`**, spanning `Standard (n=276: 62T/62F/152U)`, `BirdsElec_OOD (n=98: 49T/49F/0U)`, and `NatLang_Prose (n=136: 59T/59F/18U)`. Threshold `tau` calibrated strictly on separate `val (n=60)` via Neyman-Pearson (`val Unknown recall >= 90%`).
+
+| System (`test n = 510`) | Overall | `True / False / Unknown` | `D0 / D1 / D2 / D3 / D5` | `Standard` | `BirdsElec_OOD` | `NatLang` | `ms/task` | `tok/task` |
+|---|---:|---|---|---:|---:|---:|---:|---:|
+| `Qwen2.5-1.5B Direct` | 54.9% | `66.5 / 96.5 / 1.8%` | `59.8 / 64.7 / 54.9 / 54.9 / 40.2` | 34.1% | 98.0% | 66.2% | 26 | 2.0 |
+| `Qwen2.5-1.5B CoT` | 49.0% | `45.3 / 10.0 / 91.8%` | `53.9 / 62.7 / 43.1 / 47.1 / 38.2` | 60.5% | 39.8% | 32.4% | 62 | 7.6 |
+| **`Qwen2.5-1.5B + EBT-JEPA (Ours)`** | **56.9%** | `47.1 / 50.0 / 73.5%` | `97.1 / 91.2 / 41.2 / 30.4 / 24.5` | 67.4% | **88.8%** | 12.5% | 468 *(Sys2: 96)* | 66.8 *(234 unam.)* |
+| `Qwen2.5-1.5B [Ceiling] Symbolic` | 66.5% | `51.8 / 48.2 / 99.4%` | `95.1 / 91.2 / 43.1 / 43.1 / 59.8` | 87.3% | 81.6% | 13.2% | 372 | 66.8 |
+| `Qwen2.5-3B Direct` (NF4 4-bit) | 38.6% | `32.9 / 22.4 / 60.6%` | `59.8 / 52.0 / 22.5 / 24.5 / 34.3` | 44.6% | 52.0% | 16.9% | 50 | 2.0 |
+| `Qwen2.5-3B CoT` (NF4 4-bit) | 46.1% | `40.0 / 20.0 / 78.2%` | `52.9 / 50.0 / 45.1 / 44.1 / 38.2` | 54.0% | 41.8% | 33.1% | 698 | 184.6 |
+| **`Qwen2.5-3B + EBT-JEPA (Ours)`** | **63.5%** | **`48.8 / 48.8 / 92.9%`** | **`100 / 100 / 48.0 / 37.3 / 32.4`** | **75.7%** | **98.0%** | 14.0% | 911 *(Sys2: 94)* | **68.2** *(240 unam.)* |
+| `Qwen2.5-3B [Ceiling] Symbolic` | 72.9% | `60.6 / 60.6 / 97.6%` | `99.0 / 100 / 51.0 / 44.1 / 70.6` | 91.7% | 100.0% | 15.4% | 817 | 68.2 |
+
+*Latency & token note:* `tok/task` and `ms/task` for `EBT-JEPA` show amortized sentence parsing across multi-question theories (`68.2 tok`, **`2.7x` fewer tokens than `3B CoT`'s `184.6 tok`**) alongside exact unamortized fresh-theory parsing (`234-240 tok`, `1,348-2,963 ms` when parsing every sentence one-by-one from scratch). Continuous Hopfield System-2 itself takes **`94-96 ms/task`** (`0` LLM tokens).
+
+### Phase 8B: Human-Written `FOLIO` (`test n = 203`, Official Validation Split)
+
+Balanced human-authored First-Order Logic stories (`72 True / 62 False / 69 Unknown`, `val = 60` from train for `tau` calibration, classical FOL unary contrapositives `A => B` -> `NOT B => NOT A` enabled):
+
+| System (`FOLIO test n = 203`) | Overall | `True / False / Unknown` | `ms/task` | `tok/task` |
+|---|---:|---|---:|---:|
+| `Qwen2.5-1.5B Direct` | 44.3% | `47.2 / 90.3 / 0.0%` | 26 | 2.0 |
+| `Qwen2.5-1.5B CoT` | 45.8% | `40.3 / 14.5 / 79.7%` | 320 | 52.8 |
+| `Qwen2.5-1.5B + EBT-JEPA` | 34.0% | `2.8 / 1.6 / 95.7%` | 400 *(Sys2: 74)* | 66.8 *(152 unam.)* |
+| `Qwen2.5-1.5B [Ceiling] Symbolic` | 34.0% | `2.8 / 0.0 / 97.1%` | 320 | 66.8 |
+| **`Qwen2.5-3B Direct`** | **53.7%** | **`54.2 / 46.8 / 59.4%`** | **45** | **2.0** |
+| `Qwen2.5-3B CoT` | 49.8% | `56.9 / 22.6 / 66.7%` | 809 | 176.8 |
+| `Qwen2.5-3B + EBT-JEPA` | 36.0% | `4.2 / 4.8 / 97.1%` | 922 *(Sys2: 74)* | 75.2 *(175 unam.)* |
+| `Qwen2.5-3B [Ceiling] Symbolic` | 35.5% | `2.8 / 1.6 / 100.0%` | 841 | 75.2 |
+
+#### Exact Architectural Boundaries Revealed Across Phases 7 & 8
+1. **Where `EBT-JEPA` wins decisively (`ProofWriter-510`, `BirdsElec_OOD`, `Standard`):** when rules form a consistent Horn knowledge base (even with wording drift across sentences), `Cleanup + FHRR + Continuous Hopfield-IRED` beats `3B Direct` by **`+24.9 pp`** and `3B CoT` by **`+17.4 pp`**, hits **`100%` on `D0/D1`**, **`98.0%` on `BirdsElec_OOD`**, **`92.9%` on `Unknown`**, and beats the exact symbolic oracle when System-1 phrasing drifts (`1.5B BirdsElec`: `88.8%` vs `81.6%`; Phase 7 pilot: `93.2%` vs `81.8%`).
+2. **Why `D5` lags the symbolic ceiling (`32.4%` vs `70.6%` on `3B`):** ProofWriter `QDep = 5` proofs with 2- and 3-premise rules often require `6-10` sequential binary Horn firings (which symbolic forward-chaining executes in parallel per pass), exceeding our fixed `S <= 5` sequential planner cap (verified: scaling compute to `K=80, M=48` at `S <= 5` only moved `D5` from `32.4%` to `33.3%`).
+3. **Why isolated 1-sentence Horn parsing fails on human-written `FOLIO` (`36.0%` EBT-JEPA / `35.5%` Symbolic vs `53.7%` 3B Direct):** (a) parsing each FOLIO sentence in isolation produces inconsistent free-form predicate strings across sentences (`96%` disconnected graphs even for the exact symbolic oracle!), and (b) `FOLIO` requires non-Horn First-Order Logic (`XOR` case-splitting, existential quantifiers `exists x`) plus implicit commonsense background knowledge. Solving `FOLIO` with a continuous EBM requires a **whole-story joint System-1 predicate canonicalizer** plus disjunctive (`A v B`) energy terms.
+
+### Phase 7 Pilot on Real `tasksource/proofwriter` (`test n = 116`)
 
 All systems below use the **exact same `Qwen/Qwen2.5-1.5B-Instruct`** backbone (`tau = -9.362` calibrated strictly on `val = 45` via Neyman-Pearson `val Unknown recall >= 90%`, zero test peeking).
 

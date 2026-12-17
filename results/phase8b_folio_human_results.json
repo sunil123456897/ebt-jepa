@@ -1,0 +1,95 @@
+{
+  "n_val": 60,
+  "n_test": 203,
+  "results": {
+    "1p5b_direct": {
+      "overall_pct": 44.3,
+      "by_answer": {
+        "True": 47.2,
+        "False": 90.3,
+        "Unknown": 0.0
+      },
+      "ms_per_task": 25.7,
+      "tok_per_task": 2.0
+    },
+    "1p5b_cot": {
+      "overall_pct": 45.8,
+      "by_answer": {
+        "True": 40.3,
+        "False": 14.5,
+        "Unknown": 79.7
+      },
+      "ms_per_task": 319.8,
+      "tok_per_task": 52.8
+    },
+    "1p5b_ebt_jepa": {
+      "overall_pct": 34.0,
+      "by_answer": {
+        "True": 2.8,
+        "False": 1.6,
+        "Unknown": 95.7
+      },
+      "ms_per_task": 400.3,
+      "tok_per_task": 66.8,
+      "unamort_ms_per_task": 803.6,
+      "unamort_tok_per_task": 152.0,
+      "sys2_only_ms_per_task": 73.5,
+      "tau": -9.351
+    },
+    "1p5b_symbolic_ceiling": {
+      "overall_pct": 34.0,
+      "by_answer": {
+        "True": 2.8,
+        "False": 0.0,
+        "Unknown": 97.1
+      },
+      "ms_per_task": 319.5,
+      "tok_per_task": 66.8
+    },
+    "3b_direct": {
+      "overall_pct": 53.7,
+      "by_answer": {
+        "True": 54.2,
+        "False": 46.8,
+        "Unknown": 59.4
+      },
+      "ms_per_task": 45.0,
+      "tok_per_task": 2.0
+    },
+    "3b_cot": {
+      "overall_pct": 49.8,
+      "by_answer": {
+        "True": 56.9,
+        "False": 22.6,
+        "Unknown": 66.7
+      },
+      "ms_per_task": 809.0,
+      "tok_per_task": 176.8
+    },
+    "3b_ebt_jepa": {
+      "overall_pct": 36.0,
+      "by_answer": {
+        "True": 4.2,
+        "False": 4.8,
+        "Unknown": 97.1
+      },
+      "ms_per_task": 922.2,
+      "tok_per_task": 75.2,
+      "unamort_ms_per_task": 1983.7,
+      "unamort_tok_per_task": 174.7,
+      "sys2_only_ms_per_task": 74.2,
+      "tau": -9.499
+    },
+    "3b_symbolic_ceiling": {
+      "overall_pct": 35.5,
+      "by_answer": {
+        "True": 2.8,
+        "False": 1.6,
+        "Unknown": 100.0
+      },
+      "ms_per_task": 840.8,
+      "tok_per_task": 75.2
+    }
+  },
+  "elapsed_s": 608.8
+}

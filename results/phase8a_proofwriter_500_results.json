@@ -1,0 +1,191 @@
+{
+  "n_val": 60,
+  "n_test": 510,
+  "results": {
+    "1p5b_direct": {
+      "overall_pct": 54.9,
+      "by_answer": {
+        "True": 66.5,
+        "False": 96.5,
+        "Unknown": 1.8
+      },
+      "by_depth": {
+        "D0": 59.8,
+        "D1": 64.7,
+        "D2": 54.9,
+        "D3": 54.9,
+        "D5": 40.2
+      },
+      "by_domain": {
+        "Standard": 34.1,
+        "BirdsElec_OOD": 98.0,
+        "NatLang_Prose": 66.2
+      },
+      "ms_per_task": 26.0,
+      "tok_per_task": 2.0
+    },
+    "1p5b_cot": {
+      "overall_pct": 49.0,
+      "by_answer": {
+        "True": 45.3,
+        "False": 10.0,
+        "Unknown": 91.8
+      },
+      "by_depth": {
+        "D0": 53.9,
+        "D1": 62.7,
+        "D2": 43.1,
+        "D3": 47.1,
+        "D5": 38.2
+      },
+      "by_domain": {
+        "Standard": 60.5,
+        "BirdsElec_OOD": 39.8,
+        "NatLang_Prose": 32.4
+      },
+      "ms_per_task": 62.2,
+      "tok_per_task": 7.6
+    },
+    "1p5b_ebt_jepa": {
+      "overall_pct": 56.9,
+      "by_answer": {
+        "True": 47.1,
+        "False": 50.0,
+        "Unknown": 73.5
+      },
+      "by_depth": {
+        "D0": 97.1,
+        "D1": 91.2,
+        "D2": 41.2,
+        "D3": 30.4,
+        "D5": 24.5
+      },
+      "by_domain": {
+        "Standard": 67.4,
+        "BirdsElec_OOD": 88.8,
+        "NatLang_Prose": 12.5
+      },
+      "ms_per_task": 468.3,
+      "tok_per_task": 66.8,
+      "unamort_ms_per_task": 1444.8,
+      "unamort_tok_per_task": 234.3,
+      "sys2_only_ms_per_task": 96.2,
+      "tau": -9.296
+    },
+    "1p5b_symbolic_ceiling": {
+      "overall_pct": 66.5,
+      "by_answer": {
+        "True": 51.8,
+        "False": 48.2,
+        "Unknown": 99.4
+      },
+      "by_depth": {
+        "D0": 95.1,
+        "D1": 91.2,
+        "D2": 43.1,
+        "D3": 43.1,
+        "D5": 59.8
+      },
+      "by_domain": {
+        "Standard": 87.3,
+        "BirdsElec_OOD": 81.6,
+        "NatLang_Prose": 13.2
+      },
+      "ms_per_task": 371.7,
+      "tok_per_task": 66.8
+    },
+    "3b_direct": {
+      "overall_pct": 38.6,
+      "by_answer": {
+        "True": 32.9,
+        "False": 22.4,
+        "Unknown": 60.6
+      },
+      "by_depth": {
+        "D0": 59.8,
+        "D1": 52.0,
+        "D2": 22.5,
+        "D3": 24.5,
+        "D5": 34.3
+      },
+      "by_domain": {
+        "Standard": 44.6,
+        "BirdsElec_OOD": 52.0,
+        "NatLang_Prose": 16.9
+      },
+      "ms_per_task": 49.9,
+      "tok_per_task": 2.0
+    },
+    "3b_cot": {
+      "overall_pct": 46.1,
+      "by_answer": {
+        "True": 40.0,
+        "False": 20.0,
+        "Unknown": 78.2
+      },
+      "by_depth": {
+        "D0": 52.9,
+        "D1": 50.0,
+        "D2": 45.1,
+        "D3": 44.1,
+        "D5": 38.2
+      },
+      "by_domain": {
+        "Standard": 54.0,
+        "BirdsElec_OOD": 41.8,
+        "NatLang_Prose": 33.1
+      },
+      "ms_per_task": 697.8,
+      "tok_per_task": 184.6
+    },
+    "3b_ebt_jepa": {
+      "overall_pct": 63.5,
+      "by_answer": {
+        "True": 48.8,
+        "False": 48.8,
+        "Unknown": 92.9
+      },
+      "by_depth": {
+        "D0": 100.0,
+        "D1": 100.0,
+        "D2": 48.0,
+        "D3": 37.3,
+        "D5": 32.4
+      },
+      "by_domain": {
+        "Standard": 75.7,
+        "BirdsElec_OOD": 98.0,
+        "NatLang_Prose": 14.0
+      },
+      "ms_per_task": 911.2,
+      "tok_per_task": 68.2,
+      "unamort_ms_per_task": 3057.1,
+      "unamort_tok_per_task": 240.5,
+      "sys2_only_ms_per_task": 94.0,
+      "tau": -9.44
+    },
+    "3b_symbolic_ceiling": {
+      "overall_pct": 72.9,
+      "by_answer": {
+        "True": 60.6,
+        "False": 60.6,
+        "Unknown": 97.6
+      },
+      "by_depth": {
+        "D0": 99.0,
+        "D1": 100.0,
+        "D2": 51.0,
+        "D3": 44.1,
+        "D5": 70.6
+      },
+      "by_domain": {
+        "Standard": 91.7,
+        "BirdsElec_OOD": 100.0,
+        "NatLang_Prose": 15.4
+      },
+      "ms_per_task": 816.9,
+      "tok_per_task": 68.2
+    }
+  },
+  "elapsed_s": 1237.2
+}
