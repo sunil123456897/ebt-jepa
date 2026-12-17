@@ -44,6 +44,16 @@ from .vsa_memory import (
     MemoryRevision,
     MemoryRule,
 )
+from .ebm_csp import (
+    CSPSolution,
+    NeuralEnergyCSPPlanner,
+    WeightedCSPInstance,
+    derive_forbidden_mask_from_memory,
+    evaluate_csp_batch_probs,
+    evaluate_discrete_assignment,
+    generate_weighted_csp,
+    solve_csp_physics_ired,
+)
 
 __all__ = [
     "Atom",
@@ -81,5 +91,13 @@ __all__ = [
     "MemoryQueryResult",
     "MemoryRevision",
     "MemoryRule",
+    "WeightedCSPInstance",
+    "CSPSolution",
+    "NeuralEnergyCSPPlanner",
+    "generate_weighted_csp",
+    "evaluate_csp_batch_probs",
+    "evaluate_discrete_assignment",
+    "solve_csp_physics_ired",
+    "derive_forbidden_mask_from_memory",
     "EBTJEPAReasoner",
 ]

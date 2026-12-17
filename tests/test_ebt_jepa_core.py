@@ -461,6 +461,77 @@ def test_brick_v_editable_vsa_memory_10k_revisions_morphology_and_rollback() -> 
     assert mem.memory_bytes() < 30_000_000, f"Unexpectedly large 10K memory footprint: {mem.memory_bytes()}"
 
 
+def test_brick_b_neural_ired_csp_equivariance_ood_and_memory_bridge() -> None:
+    """Brick B: size-invariant NeuralEnergyCSPPlanner gradients + OOD sizes + Brick V Memory -> CSP bridge."""
+    from ebt_jepa import (
+        EditableVSAMemory,
+        NeuralEnergyCSPPlanner,
+        WeightedCSPInstance,
+        derive_forbidden_mask_from_memory,
+        evaluate_csp_batch_probs,
+        generate_weighted_csp,
+        solve_csp_physics_ired,
+    )
+
+    planner = NeuralEnergyCSPPlanner(d_hid=64, n_init_layers=3, d_step=48)
+    # 1. Size-invariant differentiable unroll on N=8 and OOD N=20 with finite gradients
+    inst8 = generate_weighted_csp(8, n_slots=4, avg_hard_deg=5.0, seed=11)
+    out8 = planner.forward_unroll(
+        inst8.A_hard.unsqueeze(0),
+        inst8.A_aff.unsqueeze(0),
+        inst8.M_forb.unsqueeze(0),
+        inst8.U.unsqueeze(0),
+        n_replicas=4,
+        n_steps=8,
+    )
+    eh, es = evaluate_csp_batch_probs(
+        out8["P_final"],
+        inst8.A_hard.unsqueeze(0).unsqueeze(1),
+        inst8.A_aff.unsqueeze(0).unsqueeze(1),
+        inst8.M_forb.unsqueeze(0).unsqueeze(1),
+        inst8.U.unsqueeze(0).unsqueeze(1),
+    )
+    loss = (16.0 * eh + es).mean()
+    loss.backward()
+    assert torch.isfinite(loss)
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in planner.parameters())
+
+    inst20 = generate_weighted_csp(20, n_slots=4, avg_hard_deg=7.5, seed=22)
+    sol20 = solve_csp_physics_ired(inst20, n_replicas=24, n_steps=32, polish_passes=2, device="cpu")
+    assert sol20.feasible and sol20.hard_violations == 0, sol20
+
+    # 2. Unified Brick V (EditableVSAMemory) -> Brick B (CSP Planner) live belief revision bridge
+    mem = EditableVSAMemory(d_emb=128, d_freq=128, device="cpu")
+    mem.upsert_fact_str("Task-0", "is high voltage", 0)
+    mem.insert_rule_str([("X", "is high voltage", 0)], ("X", "is banned from slot zero", 0))
+    nodes = ["Task-0", "Task-1", "Task-2", "Task-3"]
+    forb_preds = ["is banned from slot zero", "is banned from slot one", "is banned from slot two", "is banned from slot three"]
+
+    U = torch.tensor(
+        [
+            [0.01, 1.50, 2.00, 2.00],  # Task-0 strongly prefers slot 0!
+            [2.00, 0.01, 2.00, 2.00],
+            [2.00, 2.00, 0.01, 2.00],
+            [2.00, 2.00, 2.00, 0.01],
+        ],
+        dtype=torch.float32,
+    )
+    A_hard = torch.zeros((4, 4))
+    A_aff = torch.zeros((4, 4))
+
+    m_forb_1 = derive_forbidden_mask_from_memory(mem, nodes, forb_preds)
+    assert float(m_forb_1[0, 0].item()) == 1.0 and float(m_forb_1.sum().item()) == 1.0
+    sol1 = solve_csp_physics_ired(WeightedCSPInstance(A_hard, A_aff, m_forb_1, U), n_replicas=16, n_steps=24, device="cpu")
+    assert sol1.feasible and sol1.assignment[0] != 0, sol1
+
+    # Live belief revision in Brick V memory removes the ban -> Brick B immediately assigns Task-0 to slot 0!
+    mem.upsert_fact_str("Task-0", "is high voltage", 1)
+    m_forb_2 = derive_forbidden_mask_from_memory(mem, nodes, forb_preds)
+    assert float(m_forb_2.sum().item()) == 0.0
+    sol2 = solve_csp_physics_ired(WeightedCSPInstance(A_hard, A_aff, m_forb_2, U), n_replicas=16, n_steps=24, device="cpu")
+    assert sol2.feasible and sol2.assignment[0] == 0 and sol2.soft_cost < sol1.soft_cost, (sol1, sol2)
+
+
 def test_cli_demo_json_smoke() -> None:
     """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown with non-empty proofs."""
     proc = subprocess.run(

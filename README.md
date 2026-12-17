@@ -20,6 +20,36 @@ Free-form Text (System-1)        Continuous VSA Geometry             Soft VSA Sy
                                  cos(Role-Swap): +0.56  -> ~0.00
 ```
 
+## Phase 13 — Brick B: Self-Play Amortized GNN + RMS-Nesterov IRED-EBM on Weighted Global CSP (`ID N = 12` -> Zero-Shot `OOD N = 24, 32, 48`)
+
+[`ebt_jepa/ebm_csp.py`](ebt_jepa/ebm_csp.py) introduces **`NeuralEnergyCSPPlanner`** (`335,809` params = **`0.34M`**, `51.9 MB` peak train VRAM, `0%` LLM, `0` human labels) for global combinatorial + continuous-constraint satisfaction (**Weighted Datacenter Resource-Scheduling CSP**: hard conflict edges `c_u != c_v` + hard forbidden slots + NP-hard continuous per-server bin-packing capacities `sum w_u <= cap_c` + quadratic rack-distance communication costs `A_comm[u,v] * |c_u - c_v| / (K - 1)`), where **BOTH** autoregressive LLMs (`AR / CoT`) **AND** deterministic Horn forward-chaining (`Cosine-FC`) are physically blind (`0.0%` feasible).
+
+**Architecture & Via Negativa Finding:** Direct 24-step BPTT through low-temperature `softmax(z / 0.06)` suffered `1/tau` gradient explosion; replacing BPTT with **100% label-free Self-Play Expert Iteration** (distilling self-discovered Physics-IRED basins strictly on small graphs `N in {10, 12, 14}` into a 4-layer size-invariant, node-equivariant GNN in `25.1s`) + **Split-Portfolio RMS-Nesterov Free-Energy Annealing** (`M/2 = 32` GNN-warm-started + `M/2 = 32` random-exploration GPU replicas, **`0` discrete polish steps / pure continuous `argmax`**) transfers zero-shot up to **`3.4x` larger unseen graphs (`OOD N = 48`)** and connects directly to Brick V via `derive_forbidden_mask_from_memory`.
+
+All numbers below come directly from [`results/phase13_brick_b_neural_ired_csp_results.json`](results/phase13_brick_b_neural_ired_csp_results.json) produced by [`experiments/phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py).
+
+### Main Benchmark — Zero-Shot OOD Size Transfer (`N = 24, 32, 48`, `n = 150` OOD / `n = 200` total)
+
+| System (`raw continuous argmax`, `0` discrete polish) | Params | `OOD Feas (n=150)` | `OOD Soft Cost` *(ratio vs planted)* | `ID N=12` | `OOD N=24` | `OOD N=32` | `OOD N=48` | `OOD ms` | Paired Wins vs Brick B-45 (`OOD n=150`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `Cosine-FC (Horn Forward-Chaining)` | 0M | 0.0% | — | 0.0% | 0.0% | 0.0% | 0.0% | 0.1 | `150:0` (`p < 1e-6`) |
+| `AR-CSP-Transformer Greedy` *(same 900 train)* | 0.51M | 0.0% | — | 0.0% | 0.0% | 0.0% | 0.0% | 77.3 | `150:0` (`p < 1e-6`) |
+| `AR-CSP-Transformer BoN-32` *(same 900 train)* | 0.51M | 0.0% | — | 8.0% *(23.22)* | 0.0% | 0.0% | 0.0% | 97.5 | `150:0` (`p < 1e-6`) |
+| `Classical Min-Conflicts (25 ms cap)` | 0M | 65.3% | 68.61 *(0.935)* | 98% *(24.62)* | 86% *(52.12)* | 74% *(70.40)* | 36% *(104.31)* | 28.8 | `150:0` (`p < 1e-6`) |
+| `Classical SA — CPU Incremental (25 ms cap)` | 0M | 98.0% | 64.00 *(0.801)* | 100% *(23.49)* | 100% *(44.73)* | 98% *(58.93)* | 96% *(89.24)* | 25.5 | `143:6` (`p < 1e-6`) |
+| `GPU-Parallel Discrete Gibbs SA (M=64, CUDA)` | 0M | 100.0% | 63.76 *(0.788)* | 100% *(22.60)* | 100% *(43.03)* | 100% *(57.43)* | 100% *(90.82)* | 124.7 | `137:11` (`p < 1e-6`) |
+| `Classical DSATUR Branch-and-Bound (25 ms)` | 0M | 100.0% | 62.66 *(0.777)* | **100% *(22.07)*** | 100% *(42.64)* | 100% *(57.43)* | 100% *(87.92)* | 25.3 | `127:18` (`p < 1e-6`) |
+| `Pure Physics RMS-IRED-12 (0 params, fast)` | 0M | 80.7% | 63.78 *(0.809)* | 100% *(22.62)* | 88% *(44.11)* | 82% *(60.03)* | 72% *(92.10)* | 10.8 | *(vs Brick B-12: `117:33`, `p<1e-6`)* |
+| **`Brick B: Amortized GNN + IRED-12 (fast)`** | **0.34M** | **92.7%** | **61.89** *(0.776)* | 98% *(22.39)* | 94% *(43.40)* | 94% *(56.99)* | 90% *(86.33)* | **14.0** | `+12.0 pp` feas (`21:3`, `p=0.00028`) |
+| `Pure Physics RMS-IRED-45 (0 params, deep)` | 0M | 98.7% | 58.53 *(0.733)* | 98% *(22.06)* | 100% *(41.14)* | 100% *(53.81)* | 96% *(81.54)* | 50.1 | **`87:58` (`p = 0.0197`)** |
+| **`Brick B: Amortized GNN + IRED-45 (deep)`** | **0.34M** | **100.0%** | **58.38** *(0.729)* | **100% *(22.23)*** | **100% *(41.06)*** | **100% *(53.83)*** | **100% *(80.24)*** | **40.9** | — |
+
+### Natural-Language CSP Subset vs `Qwen2.5-3B-Instruct (NF4)` (`n = 45`: `N = 8, 12, 16`)
+- **`Qwen2.5-3B-Instruct` (1-shot CoT, `apply_chat_template`):** **`0.0%` feasible** (`0/45`; `avg_hv = 13.5 / 29.6 / 42.4`), `17,780 ms/task`, `160.0 tok/task`.
+- **`Brick B: Amortized GNN + IRED-45` (`0.34M`, `0%` LLM):** **`100.0%` feasible (`45/45`)**, `soft = 20.90` (`0.762x` planted), **`40.8 ms/task`** (`436x` faster, `0` tokens, McNemar **`45:0`, `p < 1e-6`**).
+
+> **Honest Note on Where Continuous EBM Wins vs Classical Solvers:** On small `N = 12` instances, exact `DSATUR` Branch-and-Bound finishes in `3.7 ms` (`soft = 22.07`), and on pure unweighted 4-coloring without continuous capacities, `DSATUR` MRV remains faster up to `N = 48`. Continuous Free-Energy IRED dominates when **NP-hard continuous bin-packing capacities + hard conflicts + quadratic coupling** interact at `N >= 24`, where discrete single-flip moves hit 2-swap overflow walls and Branch-and-Bound hits its exponential tree wall (`OOD N = 48`: **`80.24`** vs `DSATUR = 87.92`, `SA-CPU = 89.24`, `GPU-Gibbs-SA = 90.82`).
+
 ## Phase 12 — Brick V: Editable Scalable VSA Memory (`100 -> 50,000` Dynamic Facts, `0%` LLM, `<8–15 ms/query`)
 
 [`ebt_jepa/vsa_memory.py`](ebt_jepa/vsa_memory.py) introduces **`EditableVSAMemory`**: a zero-retraining, dynamically editable Bochner/FHRR Vector-Symbolic episodic memory that pairs directly with Brick 1 (`ByteSpanVSAEncoder`) for end-to-end 0%-LLM text ingestion, instant belief revision (`upsert` / `delete` / `retract_rule` / exact `O(delta)` `rollback`), and cone-scoped multi-hop Soft VSA reasoning across `10,000–50,000+` active facts and `500+` Horn rules.
@@ -155,6 +185,7 @@ All historical experiments remain immutable in [`experiments/`](experiments/) wi
 | **10** | **2-ary Relational FHRR `P(x, y)` + Label-Free QLoRA `3B` on `FOLIO-203`** | **`58.6%` (`+22.6 pp` vs Phase 8B, `Unknown=95.7%` vs `29.0%` for 4-shot CoT, `53.5` tok/task, `p=0.582` parity with 4-shot CoT `62.1%`)**; **Gold-FOL 2-ary VSA = `71.9%` (`48 ms`, `0` weights)** | [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py) / [`phase10`](results/phase10_relational_folio_results.json) |
 | **11** | **Brick 1: Standalone `16.1M` `ByteSpanVSAEncoder` (`0%` LLM, `0` tokens, `20 ms`)** | **`82.4%` on `ProofWriter-510`** (`+31.4 pp` vs `3B 4-shot CoT`, `p<1e-6`, `NatLang=60.3%`, `Unknown=100%`); **ZeroShot Std-only: `100.0%` `BirdsElec_OOD`, `100.0%` `Random-OOD-Swap` (`+0.0 pp` drop)** | [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py) / [`phase11`](results/phase11_brick1_zero_llm_results.json) |
 | **12** | **Brick V: Editable Scalable VSA Memory (`100 -> 50,000` facts, `0%` LLM, `<8–15 ms`)** | **`91.7%` vs `3B Full-Ctx CoT (29.2%)`, `RAG Full-KB (34.3%)`, `RAG Oracle-Rules (63.9%, p=2.3e-7)`, `ExactSym (83.3%, p=0.0039)`**; **`100.0%` at `50,000` facts + `500` rules (`7.69 ms`, `99.1 MB`, `0.06 ms` rollback)**; **Real `ProofWriter` in 10K haystack: `99.0%` (`17.8 ms`)** | [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py) / [`phase12`](results/phase12_brick_v_editable_vsa_memory_results.json) |
+| **13** | **Brick B: Self-Play Amortized GNN + RMS-Nesterov IRED-EBM (`0.34M`, OOD `N=24..48` Weighted CSP)** | **`100.0%` OOD feas (`soft=58.38`, `N=48: 80.24`)** beating **`Qwen2.5-3B (0%, 45:0)`**, **`AR-BoN32 (0%, 150:0)`**, **`Cosine-FC (0%)`**, **`Min-Conflicts (150:0)`**, **`SA-CPU (143:6)`**, **`GPU-Gibbs-SA (137:11, 3x faster)`**, **`DSATUR-25ms (127:18)`**, and **`Pure Physics IRED` (`T=12: 117:33, p<1e-6; T=45: 87:58, p=0.0197`)** | [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py) / [`phase13`](results/phase13_brick_b_neural_ired_csp_results.json) |
 
 ## Quickstart
 
@@ -182,8 +213,8 @@ python -m pytest tests/ -v
 
 ## Repository Layout
 
-- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` standalone 16M `ByteSpanVSAEncoder`, `vsa_memory.py` Brick V `EditableVSAMemory` for 10K–50K+ dynamic facts, `pipeline.py`).
+- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` Brick 1 standalone 16M `ByteSpanVSAEncoder`, `vsa_memory.py` Brick V `EditableVSAMemory` for 10K–50K+ dynamic facts, `ebm_csp.py` Brick B `0.34M` `NeuralEnergyCSPPlanner` + RMS-Nesterov IRED-EBM + Memory-to-CSP bridge, `pipeline.py`).
 - [`solve.py`](solve.py): standalone CLI (`--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
-- [`tests/`](tests/): deterministic CPU `pytest` suite (`12` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, Brick V 10K editable VSA memory + belief revision + rollback, and CLI smoke).
-- [`experiments/`](experiments/): immutable Phase 1–12 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py), [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py)).
+- [`tests/`](tests/): deterministic CPU `pytest` suite (`13` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, Brick V 10K editable VSA memory + belief revision + rollback, Brick B size-invariant EBM-CSP + Brick V->B memory bridge, and CLI smoke).
+- [`experiments/`](experiments/): immutable Phase 1–13 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py), [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py), [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py)).
 - [`results/`](results/): verified JSON benchmark logs (`*.pt` checkpoints and large LLM caches are gitignored).
