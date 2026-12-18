@@ -66,6 +66,22 @@ from .relational_slot_encoder import (
     decode_relational_batch_to_fol,
     sanitize_fol_symbol,
 )
+from .whole_story_fol_encoder import (
+    StorySlotSpec,
+    WholeStoryFOLEncoder,
+    cluster_mentions_avg_linkage,
+    compile_cached_story_predictions,
+    compile_story_slots_to_fol,
+    decode_whole_story_to_fol,
+    extract_story_predictions,
+    pack_stories_for_encoder,
+)
+from .dual_process import (
+    DualProcessResult,
+    DualProcessThresholds,
+    DualProcessVSACore,
+    System1LatentEnergy,
+)
 
 __all__ = [
     "Atom",
@@ -119,5 +135,17 @@ __all__ = [
     "compile_slots_to_fol_string",
     "decode_relational_batch_to_fol",
     "sanitize_fol_symbol",
+    "WholeStoryFOLEncoder",
+    "StorySlotSpec",
+    "cluster_mentions_avg_linkage",
+    "compile_story_slots_to_fol",
+    "pack_stories_for_encoder",
+    "extract_story_predictions",
+    "compile_cached_story_predictions",
+    "decode_whole_story_to_fol",
+    "System1LatentEnergy",
+    "DualProcessThresholds",
+    "DualProcessResult",
+    "DualProcessVSACore",
     "EBTJEPAReasoner",
 ]

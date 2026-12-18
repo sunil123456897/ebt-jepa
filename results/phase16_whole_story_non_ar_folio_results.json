@@ -1,0 +1,95 @@
+{
+  "device": "cuda",
+  "train_meta": {
+    "backbone": "answerdotai/ModernBERT-base",
+    "n_params": 155911748,
+    "n_folio_train_stories": 920,
+    "n_synth_per_epoch": 2800,
+    "folio_repeat": 3,
+    "epochs": 6,
+    "best_epoch": 5,
+    "best_val_cfg": {
+      "theta_pred": 0.4,
+      "theta_const": 0.6,
+      "tau": -8.7,
+      "val_acc_pct": 45.0
+    },
+    "final_loss": 4.1499,
+    "peak_vram_mb": 3984.0,
+    "train_seconds": 995.0
+  },
+  "val_calibration": {
+    "n": 60,
+    "overall_pct": 45.0,
+    "by_answer": {
+      "False": 15.0,
+      "True": 35.0,
+      "Unknown": 85.0
+    },
+    "avg_ms": 67.9,
+    "avg_tok": 0.0,
+    "theta_pred": 0.4,
+    "theta_const": 0.6,
+    "tau": -8.7,
+    "parse_ok_pct": 100.0
+  },
+  "benchmark_b_official_folio_203": {
+    "whole_story_modernbert_coref_vsa": {
+      "n": 203,
+      "overall_pct": 40.9,
+      "by_answer": {
+        "False": 16.1,
+        "True": 18.1,
+        "Unknown": 87.0
+      },
+      "avg_ms": 65.9,
+      "avg_tok": 0.0,
+      "theta_pred": 0.4,
+      "theta_const": 0.6,
+      "tau": -8.7,
+      "parse_ok_pct": 100.0
+    },
+    "ablation_raw_spans_no_coref": {
+      "n": 203,
+      "overall_pct": 36.0,
+      "by_answer": {
+        "False": 3.2,
+        "True": 6.9,
+        "Unknown": 95.7
+      },
+      "avg_ms": 71.3,
+      "avg_tok": 0.0,
+      "theta_pred": 0.55,
+      "theta_const": 0.55,
+      "tau": -8.7,
+      "parse_ok_pct": 100.0
+    },
+    "mcnemar_full_vs_rawspans": {
+      "a_only_wins": 17,
+      "b_only_wins": 7,
+      "p_value": 0.06391466
+    }
+  },
+  "benchmark_a_relfol_ood_180": {
+    "whole_story_modernbert_coref_vsa": {
+      "n": 180,
+      "overall_pct": 86.1,
+      "by_answer": {
+        "False": 98.3,
+        "True": 98.3,
+        "Unknown": 61.7
+      },
+      "avg_ms": 41.7,
+      "avg_tok": 0.0,
+      "by_category": {
+        "Binary_RoleSwap": 93.3,
+        "Existential_Witness": 66.7,
+        "MultiQuant_AllXY": 100.0,
+        "Negated_Universal_No": 100.0,
+        "Universal_2ary_Chain": 66.7,
+        "XOR_Disjunction_Refute": 90.0
+      }
+    }
+  },
+  "elapsed_s": 1079.0
+}

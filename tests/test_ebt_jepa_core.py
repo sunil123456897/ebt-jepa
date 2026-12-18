@@ -628,6 +628,143 @@ def test_brick1_v2_relational_fol_span_encoder_and_compiler() -> None:
     assert et2 > -5.0 and ef2 > -5.0, (et2, ef2)
 
 
+def test_phase16_whole_story_fol_encoder_and_clustering() -> None:
+    """Phase 16: Schema v2 compiler (arity<=3, nested sub-clauses), average-linkage coref clustering, and WholeStoryFOLEncoder."""
+    from ebt_jepa import (
+        FHRRAtomProjector,
+        IntraWordByteJL,
+        StorySlotSpec,
+        WholeStoryFOLEncoder,
+        cluster_mentions_avg_linkage,
+        compile_story_slots_to_fol,
+        decode_whole_story_to_fol,
+        make_byte_jl_vec_fn,
+        parse_fol_ast,
+        score_relational_fol_vsa,
+    )
+    from ebt_jepa.whole_story_fol_encoder import (
+        ORTHO_CONST_SYMS,
+        ORTHO_PRED_SYMS,
+        WS_IMP_ARROW,
+        WS_IMP_NONE,
+        WS_OP_AND,
+        WS_OP_NOT_XOR,
+        WS_OP_OR,
+        WS_QUANT_ALL_X,
+        WS_QUANT_NONE,
+        WS_ROLE_LHS_MAIN,
+        WS_ROLE_LHS_SUB,
+        WS_ROLE_RHS_MAIN,
+        WS_ROLE_RHS_SUB,
+    )
+
+    # 1. Orthogonal canonical symbol table must have zero prefix-collision risk in IntraWordByteJL
+    jl = IntraWordByteJL(d_out=128, seed=2026)
+    vp = jl.encode_strings(list(ORTHO_PRED_SYMS), "cpu")
+    vc = jl.encode_strings(list(ORTHO_CONST_SYMS), "cpu")
+    sp = vp @ vp.T
+    sp.fill_diagonal_(-1.0)
+    sc = vc @ vc.T
+    sc.fill_diagonal_(-1.0)
+    assert float(sp.max().item()) < 0.65 and float(sc.max().item()) < 0.65
+
+    # 2. Schema v2 compiler: nested LHS subgroup + arity=3 + VSA deduction end-to-end
+    f_rule = compile_story_slots_to_fol(
+        WS_QUANT_ALL_X, WS_IMP_ARROW, WS_OP_AND, WS_OP_AND, WS_OP_OR, WS_OP_AND,
+        [
+            StorySlotSpec(WS_ROLE_LHS_MAIN, 0, 2, "Alpha", "x", "kestrel"),
+            StorySlotSpec(WS_ROLE_LHS_SUB, 0, 1, "Bravo", "x"),
+            StorySlotSpec(WS_ROLE_LHS_SUB, 0, 1, "Delta", "x"),
+            StorySlotSpec(WS_ROLE_RHS_MAIN, 0, 3, "Foxtrot", "x", "badger", "falcon"),
+        ],
+    )
+    f_fact = compile_story_slots_to_fol(
+        WS_QUANT_NONE, WS_IMP_NONE, WS_OP_AND, WS_OP_AND, WS_OP_AND, WS_OP_NOT_XOR,
+        [
+            StorySlotSpec(WS_ROLE_RHS_MAIN, 0, 2, "Alpha", "otter", "kestrel"),
+            StorySlotSpec(WS_ROLE_RHS_MAIN, 0, 1, "Delta", "otter"),
+        ],
+    )
+    f_goal = compile_story_slots_to_fol(
+        WS_QUANT_NONE, WS_IMP_NONE, WS_OP_AND, WS_OP_AND, WS_OP_AND, WS_OP_AND,
+        [StorySlotSpec(WS_ROLE_RHS_MAIN, 0, 3, "Foxtrot", "otter", "badger", "falcon")],
+    )
+    assert all(parse_fol_ast(f) is not None for f in (f_rule, f_fact, f_goal)), (f_rule, f_fact, f_goal)
+    fhrr = FHRRAtomProjector(d_emb=128, d_freq=128, seed=7070)
+    vec_fn = make_byte_jl_vec_fn(jl, device="cpu")
+    et, ef, meta = score_relational_fol_vsa([f_rule, f_fact], f_goal, fhrr, vec_fn)
+    assert meta["parse_ok"] and et <= -9.50 and ef > -5.0, (et, ef, meta)
+
+    # 3. Average-linkage clustering must separate 2 cliques cleanly even with 1 noisy bridge
+    probs = torch.tensor([
+        [1.0, 0.92, 0.08, 0.05],
+        [0.92, 1.0, 0.62, 0.05],  # noisy bridge 0.62 between node 1 and node 2!
+        [0.08, 0.62, 1.0, 0.94],
+        [0.05, 0.05, 0.94, 1.0],
+    ])
+    cids = cluster_mentions_avg_linkage(probs, threshold=0.55)
+    assert cids[0] == cids[1] and cids[2] == cids[3] and cids[0] != cids[2], cids
+
+    # 4. WholeStoryFOLEncoder (tiny_test backbone) end-to-end 0-token decode -> parseable FOL
+    class _StubTok:
+        cls_token_id = 1
+        sep_token_id = 2
+        pad_token_id = 0
+
+        def __call__(self, words, is_split_into_words=True, add_special_tokens=False):
+            ids = [10 + (sum(ord(c) for c in w) % 200) for w in words]
+            wids = list(range(len(words)))
+            return type("Enc", (dict,), {"word_ids": lambda self: wids})({"input_ids": ids})
+
+    enc = WholeStoryFOLEncoder(backbone_name="tiny_test", d_dec=64, n_dec_layers=1, n_dec_heads=4, d_coref=64)
+    fols, meta_dec = decode_whole_story_to_fol(
+        enc,
+        _StubTok(),
+        ["All eels are fish.", "No fish are plants.", "Eels are not plants."],
+        device="cpu",
+        use_bf16=False,
+    )
+    assert len(fols) == 3 and all(parse_fol_ast(f) is not None for f in fols), fols
+    assert meta_dec["n_pred_mentions"] >= 3
+
+
+def test_phase16b_dual_process_vsa_and_system1_routing() -> None:
+    """Phase 16B: System1LatentEnergy Boltzmann energies + DualProcessVSACore epistemic S2 -> S1 escalation."""
+    from ebt_jepa import DualProcessThresholds, DualProcessVSACore, System1LatentEnergy, WholeStoryFOLEncoder
+
+    class _StubPairTok:
+        cls_token_id = 1
+        sep_token_id = 2
+        pad_token_id = 0
+
+        def __call__(self, a, b=None, **kwargs):
+            if kwargs.get("is_split_into_words"):
+                ids = [10 + (sum(ord(c) for c in w) % 200) for w in a]
+                wids = list(range(len(a)))
+                return type("Enc", (dict,), {"word_ids": lambda self: wids})({"input_ids": ids})
+            toks = [1] + [10 + (sum(ord(c) for c in w) % 200) for w in (a + " " + (b or "")).split()[:40]] + [2]
+            return {
+                "input_ids": torch.tensor([toks], dtype=torch.long),
+                "attention_mask": torch.ones((1, len(toks)), dtype=torch.long),
+            }
+
+    tok = _StubPairTok()
+    s1 = System1LatentEnergy(backbone_name="tiny_test", d_hidden=64, dropout=0.0).eval()
+    ws = WholeStoryFOLEncoder(backbone_name="tiny_test", d_dec=64, n_dec_layers=1, n_dec_heads=4, d_coref=64).eval()
+
+    # Untrained System 2 has low parse_conf -> must cleanly escalate to System 1 in dual mode!
+    core = DualProcessVSACore(
+        system1=s1, s1_tokenizer=tok, whole_story=ws, ws_tokenizer=tok,
+        thresholds=DualProcessThresholds(tau_ws_conf=0.92), device="cpu",
+    )
+    r_s1 = core.solve(["All eels are fish.", "No fish are plants."], "Eels are not plants.", mode="system1_only")
+    r_s2 = core.solve(["All eels are fish.", "No fish are plants."], "Eels are not plants.", mode="system2_only")
+    r_du = core.solve(["All eels are fish.", "No fish are plants."], "Eels are not plants.", mode="dual")
+    assert r_s1.answer in ("True", "False", "Unknown") and abs(sum(r_s1.s1_probs) - 1.0) < 1e-3
+    assert r_s2.answer == "Unknown" and r_s2.route == "S2_Abstain_Unknown"
+    assert r_du.route == "S1_LatentEnergy_Fallback" and r_du.answer == r_s1.answer
+
+
 def test_cli_demo_json_smoke() -> None:
     """CLI `solve.py --demo --json` must exit 0 and return True, False, Unknown with non-empty proofs."""
     proc = subprocess.run(
