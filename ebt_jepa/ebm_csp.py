@@ -14,19 +14,20 @@ are physically blind: **Weighted Datacenter Resource-Scheduling / Frustrated Pot
     `A_aff` when `D_rack = 1 - I`)
 
 Architecture (Size-Invariant, Node-Permutation-Equivariant, Zero-Init Residual, Label-Free):
-  1. **Exact Differentiable Physical Hamiltonian on the Simplex `Delta^{N x K}`:**
-       `E_hard(P) = 0.5 * <P, A_hard P> + <M_forb, P> + sum_c ReLU(sum_u w_u P_{u,c} - cap_c)^2`
+  1. **Differentiable Physical Hamiltonian on the Simplex `Delta^{N x K}`:**
+       `E_hard_exact(P) = 0.5 * <P, A_hard P> + <M_forb, P> + sum_c ReLU(sum_u w_u P_{u,c} - cap_c - 1e-5)` (L1 overflow in `evaluate_csp_batch_probs`)
+       Physics unroll differentiates a smooth L2 capacity barrier `0.5 * sum_c ReLU(load_c - cap_c)^2` (scaled by `2.5` in `g_hard`).
        `E_soft(P) = <U, P> + 0.5 * Tr(P^T A_comm P D_rack)`
      Fractional probability mass `P_{u,c}` slides smoothly across servers during annealing,
      performing simultaneous multi-task swaps without crossing discrete bin-overflow walls!
-  2. **Pure Physics RMS-Nesterov IRED-EBM (`solve_csp_physics_ired`, `0` params):**
+  2. **Pure Physics RMS Heavy-Ball IRED-EBM (`solve_csp_physics_ired`, `0` params):**
      Via Negativa zero-parameter baseline running `M` parallel GPU-batched annealed Langevin
-     RMS-normalized Nesterov trajectories on the simplex.
-  3. **Learned Neural-Guided IRED-EBM (`NeuralEnergyCSPPlanner`, ~550K params):**
-     Zero-initialized residual equivariant GNN (`init_net` + `step_net`) over `(A_hard, A_comm,
-     M_forb, U, w, cap, P_t, g_hard, g_soft)` that starts at exact Pure Physics IRED identity
-     at step 0 and trains 100% self-supervised on small graphs (`N in {10, 12, 14}`) to
-     accelerate basin discovery and improve global energy on unseen **OOD `N in {24, 32, 48}`**.
+     RMS-normalized heavy-ball momentum + weight-decay trajectories on the simplex.
+  3. **Learned Neural-Guided IRED-EBM (`NeuralEnergyCSPPlanner`, ~340K params):**
+     Equivariant `init_net`-only GNN over `(A_hard, A_comm, M_forb, U, weights)` (no `step_net`;
+     `d_step` is retained solely as a deprecated no-op kwarg for backwards compatibility)
+     that predicts a global warm-start basin proposal trained 100% self-supervised on small graphs
+     (`N in {10, 12, 14}`) to improve basin capture on unseen **OOD `N in {24, 32, 48}`**.
   4. **Brick V -> Brick B Cognitive Bridge (`derive_forbidden_mask_from_memory`):**
      Queries `EditableVSAMemory` to derive dynamic forbidden-slot barriers from natural facts
      & Horn rules before solving the global schedule.
@@ -198,9 +199,10 @@ def evaluate_csp_batch_probs(
     D_rack: torch.Tensor | None = None,   # (K, K)
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """
-    Exact differentiable Hamiltonian:
-      - `E_hard`: edge conflicts + forbidden violations + capacity excess (`0.0` iff feasible!)
+    Exact differentiable Hamiltonian (L1 capacity overflow):
+      - `E_hard`: edge conflicts + forbidden violations + L1 capacity excess (`0.0` iff feasible!)
       - `E_soft`: unary slot costs + quadratic rack-distance communication cost (`>= 0.0`)
+    Note: `_physics_ired_unroll` uses a smooth L2 capacity barrier gradient during optimization.
     """
     K = P.shape[-1]
     AhP = torch.matmul(A_hard, P)
@@ -279,21 +281,81 @@ class _EquivariantCSPLayer(nn.Module):
         return h
 
 
+def _physics_ired_unroll(
+    z_init: torch.Tensor,  # (BM, N, K)
+    Ah: torch.Tensor,      # (BM, N, N)
+    Ac: torch.Tensor,      # (BM, N, N)
+    Mf: torch.Tensor,      # (BM, N, K)
+    Ut: torch.Tensor,      # (BM, N, K)
+    wt: torch.Tensor,      # (BM, N, 1)
+    capt: torch.Tensor,    # (BM, 1, K)
+    Dt: torch.Tensor,      # (K, K)
+    *,
+    n_steps: int,
+    tau_start: float = 1.0,
+    tau_end: float = 0.06,
+    lam_start: float = 2.5,
+    lam_end: float = 24.5,
+    noise_scale: float = 0.22,
+    generator: torch.Generator | None = None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """
+    Shared RMS-normalized heavy-ball momentum + weight-decay IRED physics unroll
+    using batched `bmm`/`matmul` kernels. Differentiates a smooth L2 capacity barrier
+    (`0.5 * sum_c ReLU(load_c - cap_c)^2`, weighted by `2.5` in `g_hard`).
+    Returns `(z_final, P_mid, P_final)`.
+    """
+    z = z_init
+    vel = torch.zeros_like(z)
+    P_mid: torch.Tensor | None = None
+    steps = int(n_steps)
+    denom = max(1, steps - 1)
+
+    for t in range(steps):
+        frac = t / denom
+        tau = float(tau_start) * ((float(tau_end) / float(tau_start)) ** frac)
+        lam = float(lam_start) + (float(lam_end) - float(lam_start)) * (frac**1.3)
+        sig = float(noise_scale) * (1.0 - frac)
+
+        P = F.softmax(z / tau, dim=-1)
+        if t == steps // 2:
+            P_mid = P
+
+        load = (wt * P).sum(dim=1, keepdim=True)
+        g_cap = wt * F.relu(load - capt)
+        g_hard = torch.bmm(Ah, P) + Mf + 2.5 * g_cap
+        g_soft = Ut + torch.bmm(Ac, torch.matmul(P, Dt))
+        grad_phys = lam * g_hard + g_soft
+        g_norm = grad_phys / (grad_phys.pow(2).mean(dim=(-2, -1), keepdim=True).sqrt() + 1e-4)
+
+        vel = 0.72 * vel + g_norm
+        z = 0.90 * z - 0.40 * vel
+        if sig > 1e-4:
+            if generator is not None:
+                eps = torch.randn(z.shape, dtype=z.dtype, device=z.device, generator=generator)
+            else:
+                eps = torch.randn_like(z)
+            z = z + sig * eps
+
+    P_final = F.softmax(z / float(tau_end), dim=-1)
+    return z, (P_mid if P_mid is not None else P_final), P_final
+
+
 class NeuralEnergyCSPPlanner(nn.Module):
     """
-    Brick B: Size-Invariant, Node-Permutation-Equivariant Amortized GNN-JEPA + RMS-Nesterov IRED-EBM (`~380K` params).
+    Brick B: Size-Invariant, Node-Permutation-Equivariant Amortized GNN-JEPA + Heavy-Ball IRED-EBM (`~340K` params).
 
     Architecture (Via Negativa over chaotic 24-step BPTT):
-      1. **Equivariant Global Basin Proposal (`init_net`):** 4-layer size-invariant coupled
-         `(Node, Slot)` GNN over `(A_hard, A_comm, M_forb, U, weights)` trained via **100%
-         label-free Self-Play Expert Iteration** (distilling self-discovered Physics-IRED-45
+      1. **Equivariant Global Basin Proposal (`init_net`-only GNN):** 4-layer size-invariant
+         coupled `(Node, Slot)` GNN over `(A_hard, A_comm, M_forb, U, weights)` trained via
+         **100% label-free Self-Play Expert Iteration** (distilling self-discovered Physics-IRED-45
          basins strictly on small graphs `N in {10, 12, 14}` — ZERO human labels, ZERO BPTT
-         explosion!). Runs ONCE per problem (`+1.5 ms`).
-      2. **Split-Portfolio RMS-Nesterov Free-Energy Annealing (`solve`):** initializes `M/2`
+         explosion!). There is no learned `step_net`; `d_step` is a deprecated no-op kwarg.
+      2. **Split-Portfolio RMS Heavy-Ball Free-Energy Annealing (`solve`):** initializes `M/2`
          parallel GPU chains around the learned GNN global basin (`z_gnn + eps`) and `M/2`
-         chains from pure random noise (`eps`) to guarantee both fast warm-start basin capture
-         AND full exploration diversity, then relaxes all `M` chains under the exact physical
-         Potts + continuous bin-packing + quadratic communication Hamiltonian!
+         chains from pure random noise (`eps`), then relaxes all `M` chains with heavy-ball
+         momentum + weight decay under the Potts + L2 bin-packing barrier + quadratic
+         communication Hamiltonian!
     """
 
     def __init__(
@@ -301,7 +363,7 @@ class NeuralEnergyCSPPlanner(nn.Module):
         *,
         d_hid: int = 96,
         n_init_layers: int = 4,
-        d_step: int = 64,
+        d_step: int = 64,  # Deprecated no-op kept for backwards compatibility (`init_net`-only GNN)
         init_scale: float = 0.55,
     ):
         super().__init__()
@@ -372,8 +434,9 @@ class NeuralEnergyCSPPlanner(nn.Module):
         noise_scale: float = 0.22,
         use_init_net: bool = True,
         warm_fraction: float = 0.5,
+        seed: int | None = None,
     ) -> dict[str, torch.Tensor]:
-        """Batched Split-Portfolio Amortized-GNN + RMS-Nesterov IRED unroll across `B` graphs x `M` replicas."""
+        """Batched Split-Portfolio Amortized-GNN + RMS Heavy-Ball IRED unroll across `B` graphs x `M` replicas."""
         B, N, K = U.shape
         M = int(n_replicas)
         BM = B * M
@@ -383,10 +446,19 @@ class NeuralEnergyCSPPlanner(nn.Module):
         cap_b = cap if cap is not None else torch.full((B, K), float(N) + 1.0, dtype=U.dtype, device=dev)
         Dt = (D_rack.to(dev) if D_rack is not None else (1.0 - torch.eye(K, dtype=U.dtype, device=dev)))
 
-        z = torch.randn((B, M, N, K), device=dev) * 0.25
+        gen = torch.Generator(device=dev).manual_seed(int(seed)) if seed is not None else None
+        if gen is not None:
+            z = torch.randn((B, M, N, K), dtype=U.dtype, device=dev, generator=gen) * 0.25
+        else:
+            z = torch.randn((B, M, N, K), device=dev) * 0.25
         if use_init_net:
             z_gnn = self.predict_basin_logits(A_hard, A_aff, M_forb, U, weights=wt_b, noise_std=0.0)  # (B, N, K)
-            z_gnn = z_gnn / (z_gnn.std(dim=(-2, -1), keepdim=True) + 1e-4) * self.init_scale
+            z_std = z_gnn.std(dim=(-2, -1), keepdim=True)
+            z_gnn = torch.where(
+                (z_std < 1e-6) | torch.isnan(z_std),
+                torch.zeros_like(z_gnn),
+                z_gnn / (z_std + 1e-4) * self.init_scale,
+            )
             m_warm = max(1, int(round(M * float(warm_fraction))))
             z = torch.cat([z[:, :m_warm] + z_gnn.unsqueeze(1), z[:, m_warm:]], dim=1)
         z = z.reshape(BM, N, K)
@@ -398,36 +470,27 @@ class NeuralEnergyCSPPlanner(nn.Module):
         wt = wt_b.unsqueeze(1).expand(B, M, N).reshape(BM, N, 1)
         capt = cap_b.unsqueeze(1).expand(B, M, K).reshape(BM, 1, K)
 
-        vel = torch.zeros_like(z)
-        P_mid = None
-
-        for t in range(int(n_steps)):
-            frac = t / max(1, int(n_steps) - 1)
-            tau = float(tau_start) * ((float(tau_end) / float(tau_start)) ** frac)
-            lam = float(lam_start) + (float(lam_end) - float(lam_start)) * (frac**1.3)
-            sig = float(noise_scale) * (1.0 - frac)
-
-            P = F.softmax(z / tau, dim=-1)
-            if t == int(n_steps) // 2:
-                P_mid = P
-
-            load = (wt * P).sum(dim=1, keepdim=True)
-            g_cap = wt * F.relu(load - capt)
-            g_hard = torch.bmm(Ah, P) + Mf + 2.5 * g_cap
-            g_soft = Ut + torch.bmm(Ac, torch.matmul(P, Dt))
-            grad_phys = lam * g_hard + g_soft
-            g_norm = grad_phys / (grad_phys.pow(2).mean(dim=(-2, -1), keepdim=True).sqrt() + 1e-4)
-
-            vel = 0.72 * vel + g_norm
-            z = 0.90 * z - 0.40 * vel
-            if sig > 1e-4:
-                z = z + sig * torch.randn_like(z)
-
-        P_final = F.softmax(z / float(tau_end), dim=-1)
+        z_final, P_mid, P_final = _physics_ired_unroll(
+            z,
+            Ah,
+            Ac,
+            Mf,
+            Ut,
+            wt,
+            capt,
+            Dt,
+            n_steps=n_steps,
+            tau_start=tau_start,
+            tau_end=tau_end,
+            lam_start=lam_start,
+            lam_end=lam_end,
+            noise_scale=noise_scale,
+            generator=gen,
+        )
         return {
             "P_final": P_final.view(B, M, N, K),
-            "P_mid": (P_mid if P_mid is not None else P_final).view(B, M, N, K),
-            "z_final": z.view(B, M, N, K),
+            "P_mid": P_mid.view(B, M, N, K),
+            "z_final": z_final.view(B, M, N, K),
         }
 
     @torch.no_grad()
@@ -440,12 +503,13 @@ class NeuralEnergyCSPPlanner(nn.Module):
         polish_passes: int = 0,
         use_init_net: bool = True,
         warm_fraction: float = 0.5,
+        seed: int | None = None,
         method_name: str = "neural_amortized_ired_ebm",
     ) -> CSPSolution:
         """
         Solve a single `WeightedCSPInstance` across `n_replicas` parallel GPU chains
-        (Split-Portfolio Amortized GNN + RMS-Nesterov IRED), verifying every replica
-        against the EXACT discrete physical Hamiltonian.
+        (Split-Portfolio Amortized GNN + RMS Heavy-Ball IRED), verifying every replica
+        against the EXACT discrete physical Hamiltonian (L1 capacity overflow).
         """
         dev = next(self.parameters()).device
         Ah, Ac, Mf, Ut, wt, capt, Dt = inst.effective_tensors(dev)
@@ -465,6 +529,7 @@ class NeuralEnergyCSPPlanner(nn.Module):
             n_steps=n_steps,
             use_init_net=use_init_net,
             warm_fraction=warm_fraction,
+            seed=seed,
         )
         c_all = out["z_final"].squeeze(0).argmax(dim=-1)
         c_best, hv_best, sc_best = _select_and_polish_replicas(
@@ -543,11 +608,12 @@ def solve_csp_physics_ired(
     n_replicas: int = 64,
     n_steps: int = 45,
     polish_passes: int = 0,
+    seed: int | None = None,
     device: str | torch.device = "cpu",
 ) -> CSPSolution:
     """
-    Pure Zero-Parameter Physics RMS-Nesterov IRED-EBM (`0` learned weights):
-    Exact Via Negativa ablation baseline using the identical physics kernel as `NeuralEnergyCSPPlanner`!
+    Pure Zero-Parameter Physics RMS Heavy-Ball IRED-EBM (`0` learned weights):
+    Exact Via Negativa ablation baseline sharing `_physics_ired_unroll` with `NeuralEnergyCSPPlanner`!
     """
     dev = torch.device(device)
     Ah, Ac, Mf, Ut, wt, capt, Dt = inst.effective_tensors(dev)
@@ -557,27 +623,26 @@ def solve_csp_physics_ired(
 
     N, K = inst.n_nodes, inst.n_slots
     M = int(n_replicas)
-    z = torch.randn((M, N, K), device=dev) * 0.25
-    vel = torch.zeros_like(z)
+    gen = torch.Generator(device=dev).manual_seed(int(seed)) if seed is not None else None
+    if gen is not None:
+        z_init = torch.randn((M, N, K), dtype=Ut.dtype, device=dev, generator=gen) * 0.25
+    else:
+        z_init = torch.randn((M, N, K), device=dev) * 0.25
 
-    for t in range(int(n_steps)):
-        frac = t / max(1, int(n_steps) - 1)
-        tau = 1.0 * ((0.06 / 1.0) ** frac)
-        lam = 2.5 + 22.0 * (frac**1.3)
-        sig = 0.22 * (1.0 - frac)
-        P = F.softmax(z / tau, dim=-1)
-        load = (wt.view(1, N, 1) * P).sum(dim=1, keepdim=True)
-        g_cap = wt.view(1, N, 1) * F.relu(load - capt.view(1, 1, K))
-        g_hard = torch.einsum("ij,mjk->mik", Ah, P) + Mf.unsqueeze(0) + 2.5 * g_cap
-        g_soft = Ut.unsqueeze(0) + torch.einsum("ij,mjk,kl->mil", Ac, P, Dt)
-        grad = lam * g_hard + g_soft
-        g_norm = grad / (grad.pow(2).mean(dim=(-2, -1), keepdim=True).sqrt() + 1e-4)
-        vel = 0.72 * vel + g_norm
-        z = 0.90 * z - 0.40 * vel
-        if sig > 1e-4:
-            z = z + sig * torch.randn_like(z)
+    z_final, _, _ = _physics_ired_unroll(
+        z_init,
+        Ah.unsqueeze(0).expand(M, N, N),
+        Ac.unsqueeze(0).expand(M, N, N),
+        Mf.unsqueeze(0).expand(M, N, K),
+        Ut.unsqueeze(0).expand(M, N, K),
+        wt.view(1, N, 1).expand(M, N, 1),
+        capt.view(1, 1, K).expand(M, 1, K),
+        Dt,
+        n_steps=n_steps,
+        generator=gen,
+    )
 
-    c_all = z.argmax(dim=-1)
+    c_all = z_final.argmax(dim=-1)
     c_best, hv_best, sc_best = _select_and_polish_replicas(
         c_all, Ah, Ac, Mf, Ut, wt, capt, Dt, polish_passes=polish_passes
     )

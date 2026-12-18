@@ -4,27 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ebt-jepa"
-version = "0.8.0"
-description = "Soft VSA / Bochner-FHRR Neuro-Symbolic Horn-DAG Reasoning with Episodic Hopfield Cleanup and Cosine Forward-Chaining"
+version = "1.0.0"
+description = "Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoning Core with EditableVSAMemory, NeuralEnergyCSPPlanner, and DualProcessVSACore"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "numpy>=1.24",
     "torch>=2.2",
 ]
 
 [project.optional-dependencies]
 qwen = [
-    "transformers>=4.45",
+    "transformers>=4.51",
     "accelerate>=1.0",
     "datasets>=2.18",
+]
+audit = [
+    "ortools>=9.10",
+    "scipy>=1.12",
+    "z3-solver>=4.12",
+    "nltk>=3.8",
 ]
 dev = [
     "pytest>=8.0",
 ]
+
+[project.scripts]
+ebt-jepa = "ebt_jepa.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["ebt_jepa*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

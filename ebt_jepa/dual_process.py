@@ -1,21 +1,22 @@
 """
-Phase 16B — Unified 0%-AR-LLM Dual-Process Cognitive Core (`ebt_jepa/dual_process.py`):
+Phase 16B — 4-Model Confidence-Gated Multi-Specialist Router (`ebt_jepa/dual_process.py`, ~338M params):
 
 Combines:
-  - **System 2 (Formal Neuro-Symbolic VSA Proof Suite, 0 tokens):**
+  - **System 2 (Formal Neuro-Symbolic VSA Proof Suite, 0 generated tokens):**
       1. `RelationalFOLSpanEncoder` (16.69M, 2-ary FOL + quantifiers + XOR -> Bochner/FHRR DPLL-2)
       2. `ByteSpanVSAEncoder` (16.08M, multi-hop Horn chains -> Soft VSA Cosine-FC)
       3. `WholeStoryFOLEncoder` (155.9M, whole-story cross-sentence coreference -> Bochner/FHRR DPLL-2)
-  - **System 1 (Non-AR Latent Energy Reasoner, 0 tokens, ~15 ms/story):**
-      `System1LatentEnergy` (`answerdotai/ModernBERT-base`, 149M), outputting Boltzmann
-      energies `[E_true, E_false, E_unknown]` over `(Premises, Conclusion)` in a single
-      bidirectional pass with ZERO autoregressive token generation.
+  - **System 1 (Supervised Bidirectional NLI Fallback, 0 generated tokens, ~15 ms/story):**
+      `System1NLIClassifier` (`answerdotai/ModernBERT-base`, 149M), a standard 3-class
+      supervised NLI classifier trained with cross-entropy; `forward` returns negative
+      logits `[-logit_T, -logit_F, -logit_U]` for energy-convention compatibility.
+      (`System1LatentEnergy` is kept as a backwards-compatibility alias.)
 
 Epistemic Metacognitive Routing (100% dataset-agnostic, calibrated strictly on `val`):
   System 2 rules whenever it achieves either (a) complete formal parse (`ParseConf >= tau_complete`)
   or (b) a consistent, high-confidence formal VSA proof (`min(e_t, e_f) <= tau_vsa`, clear margin,
-  `ParseConf >= tau_proof`). Whenever System 2 honestly reports epistemic parse uncertainty on
-  messy nested human prose, it escalates to System 1 (`Non-AR Latent Energy`).
+  `ParseConf >= tau_proof`). Whenever System 2 reports epistemic parse uncertainty on messy
+  nested human prose, the router escalates to the System 1 ModernBERT NLI fallback.
 """
 
 from __future__ import annotations
@@ -30,11 +31,11 @@ import torch.nn.functional as F
 
 from .fhrr import FHRRAtomProjector, IntraWordByteJL
 from .relational_fol import make_byte_jl_vec_fn, score_relational_fol_vsa
-from .relational_slot_encoder import RelationalFOLSpanEncoder, decode_relational_batch_to_fol
+from .relational_slot_encoder import RelationalFOLSpanEncoder, decode_relational_from_outputs
 from .slot_encoder import (
     ByteSpanVSAEncoder,
+    decode_vector_slots_from_outputs,
     encode_word_bytes_batch,
-    extract_vector_slots_from_batch,
     solve_vector_episode_zero_llm,
     tokenize_words,
 )
@@ -43,10 +44,8 @@ from .whole_story_fol_encoder import (
     _TinyTestBackbone,
     compile_cached_story_predictions,
     extract_story_predictions,
-    pack_stories_for_encoder,
 )
 
-LABEL_TO_ID: dict[str, int] = {"True": 0, "False": 1, "Unknown": 2}
 ID_TO_LABEL: tuple[str, str, str] = ("True", "False", "Unknown")
 
 
@@ -57,12 +56,14 @@ def format_premise_conclusion_pair(premises: list[str], conclusion: str) -> tupl
     return p_txt, c_txt
 
 
-class System1LatentEnergy(nn.Module):
+class System1NLIClassifier(nn.Module):
     """
-    Non-AR Whole-Story Latent Energy Reasoner (`0` generated tokens, `~15 ms/story`).
+    Standard 3-class supervised bidirectional NLI classifier (`0` generated tokens, `~15 ms/story`).
 
-    Encodes `[CLS] Premises [SEP] Conclusion [SEP]` in a single bidirectional pass and outputs
-    3 calibrated Boltzmann latent energies `[E_true, E_false, E_unknown]` (`P = softmax(-E)`).
+    Encodes `[CLS] Premises [SEP] Conclusion [SEP]` in a single bidirectional pass, trained
+    with standard cross-entropy over `(True, False, Unknown)`. `forward` returns negative logits
+    `[-logit_T, -logit_F, -logit_U]` purely for energy-convention compatibility
+    (`probs = softmax(-scores)`, lower score = higher class probability).
     """
 
     def __init__(
@@ -95,7 +96,7 @@ class System1LatentEnergy(nn.Module):
         )
 
     def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
-        """Returns latent energies `[B, 3]` ordered `(E_true, E_false, E_unknown)` (lower = better)."""
+        """Returns negative class logits `[-logit_T, -logit_F, -logit_U]` `[B, 3]` (lower = higher prob)."""
         out = self.backbone(input_ids=input_ids, attention_mask=attention_mask)
         H = out.last_hidden_state.float()  # [B, T, d_enc]
         h_cls = H[:, 0, :]
@@ -103,7 +104,7 @@ class System1LatentEnergy(nn.Module):
         attn_logits = self.pool_attn(H).squeeze(-1).masked_fill(~mask_bool, -1e4)
         attn_w = F.softmax(attn_logits, dim=-1).unsqueeze(-1)
         h_pool = (attn_w * H).sum(dim=1)
-        # Negate logits so output is physical Energy (lower energy = higher Boltzmann probability)
+        # Negate logits `[-logit_T, -logit_F, -logit_U]` for energy-convention compatibility
         return -self.energy_head(torch.cat([h_cls, h_pool], dim=-1))
 
     @torch.no_grad()
@@ -145,6 +146,10 @@ class System1LatentEnergy(nn.Module):
         }
 
 
+# Backwards-compatibility alias (checkpoints & external scripts)
+System1LatentEnergy = System1NLIClassifier
+
+
 @dataclass
 class DualProcessResult:
     answer: str
@@ -180,7 +185,8 @@ class DualProcessThresholds:
 
 class DualProcessVSACore:
     """
-    Unified 0%-AR-LLM Dual-Process Reasoner (`System 2 Formal VSA -> System 1 Latent Energy`).
+    4-model (~338M param) confidence-gated multi-specialist router
+    (`System 2 Formal Encoders -> System 1 ModernBERT NLI Fallback`).
 
     Zero autoregressive LLM calls, zero generated tokens, zero dataset-specific branches:
     every episode passes through identical epistemic confidence & VSA proof-energy gates.
@@ -189,7 +195,7 @@ class DualProcessVSACore:
     def __init__(
         self,
         *,
-        system1: System1LatentEnergy | None = None,
+        system1: System1NLIClassifier | None = None,
         s1_tokenizer: Any = None,
         brick1_rel: RelationalFOLSpanEncoder | None = None,
         brick1_horn: ByteSpanVSAEncoder | None = None,
@@ -214,8 +220,10 @@ class DualProcessVSACore:
     @torch.no_grad()
     def _eval_s2_rel(self, sents: list[str]) -> tuple[float, str, float, float, list[str], bool]:
         assert self.brick1_rel is not None
-        wls = [tokenize_words(s, max_words=96) or ["."] for s in sents]
-        b_ids, w_mask = encode_word_bytes_batch(wls, max_word_bytes=22, device=self.device)
+        max_words = int(getattr(self.brick1_rel, "max_words", 96))
+        max_word_bytes = int(getattr(self.brick1_rel, "max_word_bytes", 22))
+        wls = [tokenize_words(s, max_words=max_words) or ["."] for s in sents]
+        b_ids, w_mask = encode_word_bytes_batch(wls, max_word_bytes=max_word_bytes, device=self.device)
         out = self.brick1_rel(b_ids, w_mask)
         qc = torch.softmax(out["quant_logits"].float(), dim=-1).max(dim=-1).values.min().item()
         ic = torch.softmax(out["imp_logits"].float(), dim=-1).max(dim=-1).values.min().item()
@@ -223,7 +231,7 @@ class DualProcessVSACore:
         conf = float(min(qc, ic, rc))
         if conf < self.thr.tau_rel_complete:
             return conf, "Unknown", 0.0, 0.0, [], False
-        fols = decode_relational_batch_to_fol(self.brick1_rel, sents, device=self.device)
+        fols = decode_relational_from_outputs(out, wls)
         et, ef, meta = score_relational_fol_vsa(
             fols[:-1], fols[-1], self.fhrr, self.vec_fn, cos_threshold=0.88, contra_cos_threshold=0.98
         )
@@ -237,8 +245,10 @@ class DualProcessVSACore:
     @torch.no_grad()
     def _eval_s2_horn(self, sents: list[str]) -> tuple[float, float, str, float, float]:
         assert self.brick1_horn is not None
-        wls = [tokenize_words(s, max_words=64) or ["."] for s in sents]
-        b_ids, w_mask = encode_word_bytes_batch(wls, max_word_bytes=22, device=self.device)
+        max_words = int(getattr(self.brick1_horn, "max_words", 72))
+        max_word_bytes = int(getattr(self.brick1_horn, "max_word_bytes", 20))
+        wls = [tokenize_words(s, max_words=max_words) or ["."] for s in sents]
+        b_ids, w_mask = encode_word_bytes_batch(wls, max_word_bytes=max_word_bytes, device=self.device)
         out = self.brick1_horn(b_ids, w_mask)
         pr = torch.sigmoid(out["sent_rule_logits"].float())
         pa = torch.sigmoid(out["slot_active_logits"].float())
@@ -257,7 +267,7 @@ class DualProcessVSACore:
         ))
         if mean_conf < self.thr.tau_horn_conf and weak_conf < self.thr.tau_horn_complete:
             return mean_conf, weak_conf, "Unknown", 0.0, 0.0
-        slots = extract_vector_slots_from_batch(self.brick1_horn, self.byte_jl, sents, device=self.device)
+        slots = decode_vector_slots_from_outputs(out, wls, self.byte_jl)
         tau_use = self.thr.tau_horn_complete_vsa if weak_conf >= self.thr.tau_horn_complete else self.thr.tau_horn_vsa
         res = solve_vector_episode_zero_llm(slots[:-1], slots[-1], self.byte_jl, self.fhrr, tau=tau_use)
         return mean_conf, weak_conf, str(res["answer"]), float(res["energy_q"]), float(res["energy_not_q"])
@@ -293,9 +303,9 @@ class DualProcessVSACore:
     ) -> DualProcessResult:
         """
         Solves one raw natural-language episode with 0 generated tokens.
-          - `mode="system1_only"`: pure Non-AR Latent Energy (`System1LatentEnergy`)
+          - `mode="system1_only"`: pure supervised bidirectional NLI (`System1NLIClassifier`)
           - `mode="system2_only"`: pure Formal VSA suite (abstains to `Unknown` when unproved)
-          - `mode="dual"`: System 2 formal proof first -> System 1 fallback on epistemic uncertainty
+          - `mode="dual"`: System 2 formal proof first -> System 1 NLI fallback on uncertainty
         """
         t0 = time.perf_counter()
         sents = [p.strip() for p in premises if p.strip()] + [conclusion.strip()]

@@ -10,10 +10,11 @@ Anti-memorization / OOD-by-construction inductive bias:
   2. **6-layer Bidirectional Transformer + 2-layer Cross-Attention Slot Decoder** predicts
      `K = 4` parallel logic slots per sentence (`sent_is_rule`, `slot_active`, `subj_mode`
      in `{SPAN, VAR_X, PREV_ENT}`, `pol`, and token-level `subj_mask` / `pred_mask` pointers).
-  3. **Direct Vector Span Pooling over Frozen `IntraWordByteJL`:** slot entity and predicate
-     vectors are pooled directly from frozen orthogonal byte-JL word vectors via the predicted
-     span masks — so unseen OOD entities (`Zorv-9X`, `Ксенон-77`) and unseen domains
-     (`BirdsElec_OOD`) automatically retain `cos = 1.0` identity without ever appearing in train!
+  3. **Hard-Thresholded Span Decoding into Frozen `IntraWordByteJL`:** predicted span
+     pointers (`>= 0.45`, fallback argmax) select words that are normalized and encoded by
+     frozen orthogonal byte-JL vectors — so unseen OOD entities (`Zorv-9X`, `Ксенон-77`) and
+     unseen domains (`BirdsElec_OOD`) automatically retain `cos = 1.0` identity without ever
+     appearing in train!
   4. **Pure Vector Grounding (`ground_and_solve_vector_episode`):** deduplicates entity vectors
      on `S^{d-1}`, instantiates `VAR_X` rules directly in vector space, binds `(e_subj, e_pred, pol)`
      via `FHRRAtomProjector`, and solves via `solve_single_goal_cosine_fc` (<2 ms).
@@ -218,34 +219,39 @@ class VectorSlotAtom:
     label: str                  # human-readable trace built from pointed words (not used by VSA!)
 
 
+_MORPH_EXCEPTIONS: frozenset[str] = frozenset({
+    "james", "charles", "mars", "paris", "thomas", "lucas", "marcus",
+    "status", "bus", "gas", "does", "goes", "was", "has", "is",
+    "this", "its", "his", "as", "yes", "us", "plus", "thus",
+})
+
+
 def _norm_morph_word(w: str) -> str:
     """Lightweight morphological stem for 3rd-person singular verbs ('runs' -> 'run', 'visits' -> 'visit')."""
     wl = w.lower()
+    if wl in _MORPH_EXCEPTIONS:
+        return wl
     if len(wl) > 4 and wl.endswith("es") and wl[-3] in {"s", "x", "z", "h"}:
         return wl[:-2]
-    if len(wl) > 3 and wl.endswith("s") and not wl.endswith("ss") and wl not in {"is", "was", "has", "this", "its", "his", "as"}:
+    if len(wl) > 3 and wl.endswith("s") and not wl.endswith("ss"):
         return wl[:-1]
     return wl
 
 
 @torch.no_grad()
-def extract_vector_slots_from_batch(
-    encoder: ByteSpanVSAEncoder,
+def decode_vector_slots_from_outputs(
+    out: dict[str, torch.Tensor],
+    word_lists: list[list[str]],
     byte_jl: IntraWordByteJL,
-    sentences: list[str],
     *,
-    device: str | torch.device = "cpu",
     span_threshold: float = 0.45,
 ) -> list[tuple[bool, list[VectorSlotAtom]]]:
     """
-    Single parallel non-autoregressive pass converting raw sentences -> continuous `VectorSlotAtom`s.
-    Returns list of `(is_rule, atoms)` where for `is_rule=True`, the LAST atom is the conclusion
-    and all preceding atoms are conjunctive premises.
+    Decode hard-thresholded pointer spans (`>= span_threshold`, fallback argmax) from a
+    precomputed `ByteSpanVSAEncoder.forward` output dict into frozen `IntraWordByteJL` vectors.
     """
-    word_lists = [tokenize_words(s, max_words=encoder.max_words) for s in sentences]
-    byte_ids, word_mask = encode_word_bytes_batch(word_lists, device=device)
-    out = encoder(byte_ids, word_mask)
-
+    if not word_lists:
+        return []
     sent_is_rule = (torch.sigmoid(out["sent_rule_logits"]) >= 0.5).cpu().tolist()
     slot_active = (torch.sigmoid(out["slot_active_logits"]) >= 0.5).cpu().tolist()
     subj_modes = out["slot_subj_mode_logits"].argmax(dim=-1).cpu().tolist()
@@ -253,11 +259,7 @@ def extract_vector_slots_from_batch(
     subj_probs = torch.sigmoid(out["subj_logits"]).cpu()
     pred_probs = torch.sigmoid(out["pred_logits"]).cpu()
 
-    # Pre-encode all unique normalized words in the batch via frozen IntraWordByteJL (1 call!)
     jl_dev = next(byte_jl.buffers()).device
-    uniq_words = sorted({_norm_morph_word(w) for ws in word_lists for w in ws} | {"__true__", "__always__"})
-    w_vecs = byte_jl.encode_strings(uniq_words, device=jl_dev).cpu()
-    w2v = {w: w_vecs[i] for i, w in enumerate(uniq_words)}
     d_jl = byte_jl.d_out
 
     results: list[tuple[bool, list[VectorSlotAtom]]] = []
@@ -315,6 +317,32 @@ def extract_vector_slots_from_batch(
             atoms.append(VectorSlotAtom(subj_mode=mode, subj_vec=s_vec, pred_vec=p_vec, pol=pol, label=lbl))
         results.append((is_rule, atoms))
     return results
+
+
+@torch.no_grad()
+def extract_vector_slots_from_batch(
+    encoder: ByteSpanVSAEncoder,
+    byte_jl: IntraWordByteJL,
+    sentences: list[str],
+    *,
+    device: str | torch.device = "cpu",
+    span_threshold: float = 0.45,
+) -> list[tuple[bool, list[VectorSlotAtom]]]:
+    """
+    Single parallel non-autoregressive pass converting raw sentences -> `VectorSlotAtom`s
+    by decoding hard-thresholded spans (`>= span_threshold`, default `0.45`) into
+    `IntraWordByteJL` vectors.
+    Returns list of `(is_rule, atoms)` where for `is_rule=True`, the LAST atom is the conclusion
+    and all preceding atoms are conjunctive premises.
+    """
+    if not sentences:
+        return []
+    word_lists = [tokenize_words(s, max_words=encoder.max_words) for s in sentences]
+    byte_ids, word_mask = encode_word_bytes_batch(
+        word_lists, max_word_bytes=getattr(encoder, "max_word_bytes", 20), device=device
+    )
+    out = encoder(byte_ids, word_mask)
+    return decode_vector_slots_from_outputs(out, word_lists, byte_jl, span_threshold=span_threshold)
 
 
 @torch.no_grad()

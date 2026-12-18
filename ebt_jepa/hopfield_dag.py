@@ -19,7 +19,6 @@ from dataclasses import dataclass
 import math
 from typing import Any
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -163,12 +162,14 @@ class HopfieldHornDAGPlanner:
         n_steps_proof: int,
         n_gd: int = 55,
         n_restarts: int = 24,
+        seed: int | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         B, D = z_goal_b.shape
         M = int(n_restarts)
         S = int(n_steps_proof)
         K = int(n_gd)
         dev = z_goal_b.device
+        gen = torch.Generator(device=dev).manual_seed(int(seed)) if seed is not None else None
 
         A = A_b.unsqueeze(1).expand(B, M, -1, D).reshape(B * M, -1, D)
         P = P_b.unsqueeze(1).expand(B, M, -1, D).reshape(B * M, -1, D)
@@ -177,9 +178,9 @@ class HopfieldHornDAGPlanner:
         zg = z_goal_b.unsqueeze(1).expand(B, M, D).reshape(B * M, 1, D)
         zf = z_forb_b.unsqueeze(1).expand(B, M, -1, D).reshape(B * M, -1, D) if z_forb_b is not None else None
 
-        X = F.normalize(torch.randn((B * M, S, D), device=dev), dim=-1)
-        Y = F.normalize(torch.randn((B * M, S, D), device=dev), dim=-1)
-        W_in = F.normalize(torch.randn((B * M, S - 1, D), device=dev), dim=-1) if S > 1 else None
+        X = F.normalize(torch.randn((B * M, S, D), device=dev, generator=gen), dim=-1)
+        Y = F.normalize(torch.randn((B * M, S, D), device=dev, generator=gen), dim=-1)
+        W_in = F.normalize(torch.randn((B * M, S - 1, D), device=dev, generator=gen), dim=-1) if S > 1 else None
 
         with torch.enable_grad():
             for k in range(K):
@@ -206,7 +207,7 @@ class HopfieldHornDAGPlanner:
                     g_dir = g_tan / g_tan.norm(dim=-1, keepdim=True).clamp_min(1.0)
                     upd = z - eta * g_dir
                     if self.langevin > 0.0 and anneal > 0.0:
-                        eps = torch.randn_like(z)
+                        eps = torch.randn(z.shape, device=z.device, dtype=z.dtype, generator=gen)
                         eps = eps - (eps * z).sum(dim=-1, keepdim=True) * z
                         upd = upd + (self.langevin * anneal) * eps
                     return F.normalize(upd, dim=-1)
@@ -610,6 +611,14 @@ def solve_disjunctive_cosine_fc(
         max_waves=max_waves,
         cos_threshold=cos_threshold,
     )
+    # Check base consistency BEFORE returning on unit propagation to prevent ex falso bypass.
+    base_contra = _max_contradiction_cos(Z, proved_base, neg_map)
+    if base_contra >= float(contra_cos_threshold):
+        out = dict(base_res)
+        out["method"] = "base_inconsistent_guard"
+        out["steps"] = []
+        out["depth"] = 0
+        return out
     if proved_base:
         up_cos = float(torch.matmul(Z[problem.goal : problem.goal + 1], Z[proved_base].T).max().item())
         if up_cos > best_cos:
@@ -620,12 +629,9 @@ def solve_disjunctive_cosine_fc(
                 out["max_cos"] = best_cos
                 out["energy_per_step"] = -9.95 * best_cos
                 out["method"] = method
+                out["steps"] = []
+                out["depth"] = 0
                 return out
-    base_contra = _max_contradiction_cos(Z, proved_base, neg_map)
-    if base_contra >= float(contra_cos_threshold):
-        # Consistency guard: do not trigger explosion when parsed premises contradict each other
-        base_res["method"] = "base_inconsistent_guard"
-        return base_res
 
     disjs = disjs_all[: int(max_splits)]
 
@@ -705,6 +711,9 @@ def solve_disjunctive_cosine_fc(
     out["max_cos"] = best_cos
     out["energy_per_step"] = -9.95 * best_cos
     out["method"] = method
+    if method != "direct_fc":
+        out["steps"] = []
+        out["depth"] = 0
     return out
 
 

@@ -35,9 +35,11 @@ def parse_atom(chunk: str) -> Atom | None:
     pol = 1 if ("-" in pol_s or "neg" in pol_s.lower() or "false" in pol_s.lower()) else 0
     if re.search(r"\b(is not|are not|does not|do not|cannot|not)\b", pred):
         pred = re.sub(r"\b(does not|do not)\s+", "", pred)
+        pred = re.sub(r"\bcannot\s+", "", pred)
         pred = re.sub(r"\b(is|are)\s+not\b", r"\1", pred)
-        pred = re.sub(r"\bnot\s+", "", pred).strip()
-        pol = 1
+        pred = re.sub(r"\bnot\s+", "", pred)
+        pred = re.sub(r"\s+", " ", pred).strip()
+        pol = 1 - pol
     if not subj or not pred:
         return None
     return (subj, pred, pol)
@@ -199,7 +201,9 @@ def ground_episode(
     tmp_id = 0
 
     def _add(p: Atom, q: Atom, c: Atom) -> None:
-        if p == c or q == c or p == q:
+        if p == q:
+            q = TRUE_ATOM
+        if p == c or q == c:
             return
         key = (p, q, c) if p <= q else (q, p, c)
         if key not in seen_r:

@@ -10,7 +10,8 @@ Key architectural properties (derived from first-principles scaling limits):
   1. **No Naive Single-Vector Superposition Collapse:** bundling 10,000 items into one
      `D=256` vector collapses SNR to `sqrt(256/10000) = 0.16`. Instead, facts live in a
      contiguous, geometrically-growing tensor store on `S^{d-1}` (`E_subj`, `E_pred`,
-     `Z_fhrr`, `pol`, `active`) taking only `~2 KB` per fact (`~20 MB` for 10K facts in fp32).
+     `pol`, `active`) taking only `~1 KB` per fact (`~10.4 MB` for 10K facts in fp32;
+     Bochner/FHRR binding runs on the extracted local cone at query time).
   2. **Cone-Scoped Extraction (`O(N)` vectorized GEMV + Backward Rule-Cone Reachability):**
      instead of grounding `R` rules across `N = 10,000` entities (`10M` grounded rules),
      a query pulls ONLY the active entity frontier (`cos >= entity_match_thr`) and backward-
@@ -45,7 +46,6 @@ from .fhrr import FHRRAtomProjector, IntraWordByteJL, hopfield_cleanup
 from .hopfield_dag import HornProblem, solve_single_goal_cosine_fc
 from .slot_encoder import (
     ByteSpanVSAEncoder,
-    SUBJ_PREV_ENT,
     SUBJ_SPAN,
     SUBJ_VAR_X,
     extract_vector_slots_from_batch,
@@ -184,7 +184,6 @@ class EditableVSAMemory:
         self._n_facts = 0
         self._E_subj = torch.zeros((cap, self.d_emb), dtype=torch.float32, device=self.device)
         self._E_pred = torch.zeros((cap, self.d_emb), dtype=torch.float32, device=self.device)
-        self._Z_fhrr = torch.zeros((cap, self.d_fhrr), dtype=torch.float32, device=self.device)
         self._pol = torch.zeros((cap,), dtype=torch.long, device=self.device)
         self._active = torch.zeros((cap,), dtype=torch.bool, device=self.device)
         self._fact_labels: list[str] = []
@@ -225,7 +224,7 @@ class EditableVSAMemory:
     def memory_bytes(self) -> int:
         """Exact byte size of the live fact + rule index tensors (excluding debug strings)."""
         n = self._n_facts
-        fact_bytes = n * (self.d_emb * 4 + self.d_emb * 4 + self.d_fhrr * 4 + 8 + 1)
+        fact_bytes = n * (self.d_emb * 4 + self.d_emb * 4 + 8 + 1)
         rule_bytes = 0
         for r in self._rules:
             rule_bytes += (len(r.premises) + 1) * (self.d_emb * 4 * 2 + 16)
@@ -237,7 +236,7 @@ class EditableVSAMemory:
         new_cap = self._cap
         while new_cap < needed:
             new_cap *= 2
-        for attr in ("_E_subj", "_E_pred", "_Z_fhrr", "_pol", "_active"):
+        for attr in ("_E_subj", "_E_pred", "_pol", "_active"):
             old = getattr(self, attr)
             new_shape = (new_cap,) + old.shape[1:]
             buf = torch.zeros(new_shape, dtype=old.dtype, device=self.device)
@@ -325,13 +324,11 @@ class EditableVSAMemory:
                 ids.append(self.upsert_fact_vec(s_n[i], p_n[i], int(pol_t[i].item()), label=lbl))
             return ids
 
-        z_b = self.fhrr.bind(s_n, p_n, pol_t)
         start = self._n_facts
         end = start + B
         self._ensure_capacity(end)
         self._E_subj[start:end] = s_n
         self._E_pred[start:end] = p_n
-        self._Z_fhrr[start:end] = z_b
         self._pol[start:end] = pol_t
         self._active[start:end] = True
         if labels is not None:
@@ -414,10 +411,8 @@ class EditableVSAMemory:
 
         fid = self._n_facts
         self._ensure_capacity(fid + 1)
-        z = self.fhrr.bind(s.unsqueeze(0), p.unsqueeze(0), torch.tensor([pol_i], device=self.device)).squeeze(0)
         self._E_subj[fid] = s
         self._E_pred[fid] = p
-        self._Z_fhrr[fid] = z
         self._pol[fid] = pol_i
         self._active[fid] = True
         self._fact_labels.append(label)
@@ -452,6 +447,8 @@ class EditableVSAMemory:
         label: str = "",
     ) -> int:
         """Insert a continuous Horn rule (`is_var, e_subj_or_None, e_pred, pol`)."""
+        if not premises:
+            raise ValueError("insert_rule_vec requires at least one premise")
         norm_prems: list[tuple[bool, torch.Tensor | None, torch.Tensor, int]] = []
         for is_var, es, ep, pol in premises:
             es_n = None if (is_var or es is None) else F.normalize(es.to(self.device, dtype=torch.float32).view(-1), dim=-1)
@@ -519,11 +516,14 @@ class EditableVSAMemory:
             if not rc_var and rc_es is not None and c_es_n is not None:
                 if float((rc_es @ c_es_n).item()) < self.entity_match_thr:
                     continue
-            # Match every premise (order-insensitive)
+            # Match every premise (order-insensitive, without replacement)
+            used: set[int] = set()
             matched = True
             for iv, es, ep, po in p_norm:
                 ok = False
-                for r_iv, r_es, r_ep, r_po in r.premises:
+                for r_idx, (r_iv, r_es, r_ep, r_po) in enumerate(r.premises):
+                    if r_idx in used:
+                        continue
                     if r_iv != iv or r_po != po:
                         continue
                     if float((r_ep @ ep).item()) < pth:
@@ -531,6 +531,7 @@ class EditableVSAMemory:
                     if not iv and r_es is not None and es is not None:
                         if float((r_es @ es).item()) < self.entity_match_thr:
                             continue
+                    used.add(r_idx)
                     ok = True
                     break
                 if not ok:
@@ -566,6 +567,89 @@ class EditableVSAMemory:
                 self._rules_dirty = True
             undone += 1
         return undone
+
+    @torch.no_grad()
+    def active_entity_mask(self, rep_subjs: torch.Tensor) -> tuple[torch.Tensor, bool]:
+        """
+        Vectorized active-entity pre-filter for batched policy deduction.
+
+        Returns `(has_active_fact, has_nonlocal_rule)`:
+          - `has_active_fact`: `(N,)` bool tensor where True means at least one active
+            fact matches `rep_subjs[i]` with cosine >= `self.entity_match_thr`.
+          - `has_nonlocal_rule`: True if any active rule has a constant head OR a constant
+            premise with a var-X head (so pruning entities without direct active facts is
+            only sound when `not has_nonlocal_rule`).
+        """
+        n_q = int(rep_subjs.shape[0])
+        if n_q == 0:
+            return torch.zeros((0,), dtype=torch.bool, device=self.device), False
+        has_nonlocal_rule = any(
+            r.active and ((not r.conclusion[0]) or any(not p[0] for p in r.premises))
+            for r in self._rules
+        )
+        n_f = self._n_facts
+        if n_f == 0:
+            return torch.zeros((n_q,), dtype=torch.bool, device=self.device), has_nonlocal_rule
+        act_mask = self._active[:n_f]
+        if not bool(act_mask.any().item()):
+            return torch.zeros((n_q,), dtype=torch.bool, device=self.device), has_nonlocal_rule
+        raw_r = rep_subjs.to(self.device, dtype=torch.float32)
+        nonzero = raw_r.norm(dim=-1) > 1e-8
+        r_norm = F.normalize(raw_r, dim=-1)
+        act_E = self._E_subj[:n_f][act_mask]
+        max_sim = (r_norm @ act_E.T).max(dim=-1).values
+        return nonzero & (max_sim >= self.entity_match_thr), has_nonlocal_rule
+
+    @torch.no_grad()
+    def compact(self) -> int:
+        """
+        Remove deactivated fact and rule tombstones, re-index surviving entries
+        contiguously, and reset revision `_history`. Returns total tombstones removed.
+        """
+        n_f = self._n_facts
+        if n_f > 0:
+            keep_idx = torch.nonzero(self._active[:n_f], as_tuple=False).squeeze(-1)
+            n_keep_f = int(keep_idx.numel())
+            removed_facts = n_f - n_keep_f
+        else:
+            keep_idx = None
+            n_keep_f = 0
+            removed_facts = 0
+
+        if removed_facts > 0:
+            new_cap = max(16, n_keep_f)
+            new_E_subj = torch.zeros((new_cap, self.d_emb), dtype=torch.float32, device=self.device)
+            new_E_pred = torch.zeros((new_cap, self.d_emb), dtype=torch.float32, device=self.device)
+            new_pol = torch.zeros((new_cap,), dtype=torch.long, device=self.device)
+            new_active = torch.zeros((new_cap,), dtype=torch.bool, device=self.device)
+            if n_keep_f > 0 and keep_idx is not None:
+                new_E_subj[:n_keep_f] = self._E_subj[keep_idx]
+                new_E_pred[:n_keep_f] = self._E_pred[keep_idx]
+                new_pol[:n_keep_f] = self._pol[keep_idx]
+                new_active[:n_keep_f] = True
+                keep_list = keep_idx.tolist()
+                self._fact_labels = [
+                    self._fact_labels[i] if i < len(self._fact_labels) else "" for i in keep_list
+                ]
+            else:
+                self._fact_labels = []
+            self._E_subj = new_E_subj
+            self._E_pred = new_E_pred
+            self._pol = new_pol
+            self._active = new_active
+            self._cap = new_cap
+            self._n_facts = n_keep_f
+
+        active_rules = [r for r in self._rules if r.active]
+        removed_rules = len(self._rules) - len(active_rules)
+        if removed_rules > 0:
+            for new_rid, r in enumerate(active_rules):
+                r.rule_id = new_rid
+            self._rules = active_rules
+            self._rules_dirty = True
+
+        self._history.clear()
+        return removed_facts + removed_rules
 
     # ------------------------------------------------------------------
     # String Convenience Wrappers (strictly via IntraWordByteJL vectors!)
@@ -906,7 +990,7 @@ class EditableVSAMemory:
         cone_f_pol = self._pol[f_idx_t]  # (Nf,)
 
         anchor_preds: list[torch.Tensor] = [cone_f_p[i] for i in range(cone_f_p.shape[0])]
-        anchor_subjs: list[torch.Tensor] = [cone_f_s[i] for i in range(cone_f_s.shape[0])] + list(local_entities)
+        anchor_subjs: list[torch.Tensor] = [cone_f_s[i] for i in range(cone_f_s.shape[0])]
         for r in cone_rules:
             anchor_preds.append(r.conclusion[2])
             if not r.conclusion[0] and r.conclusion[1] is not None:
@@ -915,6 +999,9 @@ class EditableVSAMemory:
                 anchor_preds.append(p_ep)
                 if not p_var and p_es is not None:
                     anchor_subjs.append(p_es)
+        # Avoid self-anchoring the raw query unless memory/rule anchors are empty.
+        if not anchor_subjs and local_entities:
+            anchor_subjs.extend(local_entities)
 
         mem_pred = torch.stack(_dedup_unit_vectors(anchor_preds, merge_cos=0.985), dim=0)
         mem_subj = torch.stack(_dedup_unit_vectors(anchor_subjs, merge_cos=0.985), dim=0)
@@ -963,7 +1050,9 @@ class EditableVSAMemory:
                     c_pol,
                     r.label or f"r{r.rule_id}_c",
                 )
-                if len(p_ids) == 1:
+                if len(p_ids) == 0:
+                    continue
+                elif len(p_ids) == 1:
                     rule_ids.append((p_ids[0], 0, c_id))
                 elif len(p_ids) == 2:
                     rule_ids.append((p_ids[0], p_ids[1], c_id))

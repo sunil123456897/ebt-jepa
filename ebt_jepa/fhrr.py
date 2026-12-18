@@ -6,15 +6,14 @@ Pure-tensor Vector-Symbolic Algebra (VSA) primitives for `ebt_jepa`:
   2. **Modern Continuous Hopfield Cleanup Memory** (`hopfield_cleanup`): 1-to-2-step
      differentiable attractor snap (`Ramsauer et al., 2020` / Kanerva Cleanup) preventing
      multiplicative noise attenuation before phase binding.
-  3. **Bochner / FHRR Phase-Binding & Additive HRR Unbinding** (`FHRRAtomProjector`):
-     maps `(entity, predicate, polarity)` into `S^{2*d_freq - 1}` where paraphrases snap
-     to `cos -> 1.0`, while Role-Swaps (`A -> B` vs `B -> A`) and negations (`P` vs `NOT P`)
-     become orthogonal (`cos ~ 0.0`).
+  3. **Bochner / FHRR Phase-Binding (Random Fourier Features)** (`FHRRAtomProjector`):
+     maps `(entity, predicate, polarity)` (and optional `object`) into `S^{2*d_freq - 1}` where
+     paraphrases snap to `cos -> 1.0`, while Role-Swaps (`A -> B` vs `B -> A`) and negations
+     (`P` vs `NOT P`) become orthogonal (`cos ~ 0.0`).
 """
 
 from __future__ import annotations
 
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -31,10 +30,11 @@ def encode_utf8_bytes(text: str, max_len: int = 256) -> list[int]:
 def collate_utf8_bytes(texts: list[str], device: str | torch.device, max_len: int = 256) -> torch.Tensor:
     seqs = [encode_utf8_bytes(t, max_len=max_len) for t in texts]
     max_l = max(1, max(len(s) for s in seqs))
-    mat = np.full((len(seqs), max_l), PAD_ID, dtype=np.int64)
+    mat = torch.full((len(seqs), max_l), PAD_ID, dtype=torch.long)
     for i, s in enumerate(seqs):
-        mat[i, : len(s)] = s
-    return torch.from_numpy(mat).to(device=device, dtype=torch.long)
+        if s:
+            mat[i, : len(s)] = torch.tensor(s, dtype=torch.long)
+    return mat.to(device=device)
 
 
 def hopfield_cleanup(v: torch.Tensor, memory: torch.Tensor, *, beta: float = 20.0, n_steps: int = 1) -> torch.Tensor:

@@ -33,6 +33,7 @@ from .relational_fol import (
 from .slot_encoder import (
     ByteSpanVSAEncoder,
     VectorSlotAtom,
+    decode_vector_slots_from_outputs,
     encode_word_bytes_batch,
     extract_vector_slots_from_batch,
     solve_vector_episode_zero_llm,
@@ -64,6 +65,7 @@ from .relational_slot_encoder import (
     RelationalSlotSpec,
     compile_slots_to_fol_string,
     decode_relational_batch_to_fol,
+    decode_relational_from_outputs,
     sanitize_fol_symbol,
 )
 from .whole_story_fol_encoder import (
@@ -81,6 +83,7 @@ from .dual_process import (
     DualProcessThresholds,
     DualProcessVSACore,
     System1LatentEnergy,
+    System1NLIClassifier,
 )
 
 __all__ = [
@@ -113,6 +116,7 @@ __all__ = [
     "VectorSlotAtom",
     "tokenize_words",
     "encode_word_bytes_batch",
+    "decode_vector_slots_from_outputs",
     "extract_vector_slots_from_batch",
     "solve_vector_episode_zero_llm",
     "EditableVSAMemory",
@@ -133,6 +137,7 @@ __all__ = [
     "RelationalFOLSpanEncoder",
     "RelationalSlotSpec",
     "compile_slots_to_fol_string",
+    "decode_relational_from_outputs",
     "decode_relational_batch_to_fol",
     "sanitize_fol_symbol",
     "WholeStoryFOLEncoder",
@@ -143,6 +148,7 @@ __all__ = [
     "extract_story_predictions",
     "compile_cached_story_predictions",
     "decode_whole_story_to_fol",
+    "System1NLIClassifier",
     "System1LatentEnergy",
     "DualProcessThresholds",
     "DualProcessResult",

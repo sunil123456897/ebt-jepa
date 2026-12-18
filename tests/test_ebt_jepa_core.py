@@ -474,6 +474,7 @@ def test_brick_b_neural_ired_csp_equivariance_ood_and_memory_bridge() -> None:
     )
 
     planner = NeuralEnergyCSPPlanner(d_hid=64, n_init_layers=3, d_step=48)
+    torch.manual_seed(42)
     # 1. Size-invariant differentiable unroll on N=8 and OOD N=20 with finite gradients
     inst8 = generate_weighted_csp(8, n_slots=4, avg_hard_deg=5.0, seed=11)
     out8 = planner.forward_unroll(
@@ -497,7 +498,7 @@ def test_brick_b_neural_ired_csp_equivariance_ood_and_memory_bridge() -> None:
     assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in planner.parameters())
 
     inst20 = generate_weighted_csp(20, n_slots=4, avg_hard_deg=7.5, seed=22)
-    sol20 = solve_csp_physics_ired(inst20, n_replicas=24, n_steps=32, polish_passes=2, device="cpu")
+    sol20 = solve_csp_physics_ired(inst20, n_replicas=24, n_steps=32, polish_passes=2, device="cpu", seed=42)
     assert sol20.feasible and sol20.hard_violations == 0, sol20
 
     # 2. Unified Brick V (EditableVSAMemory) -> Brick B (CSP Planner) live belief revision bridge
@@ -521,14 +522,14 @@ def test_brick_b_neural_ired_csp_equivariance_ood_and_memory_bridge() -> None:
 
     m_forb_1 = derive_forbidden_mask_from_memory(mem, nodes, forb_preds)
     assert float(m_forb_1[0, 0].item()) == 1.0 and float(m_forb_1.sum().item()) == 1.0
-    sol1 = solve_csp_physics_ired(WeightedCSPInstance(A_hard, A_aff, m_forb_1, U), n_replicas=16, n_steps=24, device="cpu")
+    sol1 = solve_csp_physics_ired(WeightedCSPInstance(A_hard, A_aff, m_forb_1, U), n_replicas=16, n_steps=24, device="cpu", seed=42)
     assert sol1.feasible and sol1.assignment[0] != 0, sol1
 
     # Live belief revision in Brick V memory removes the ban -> Brick B immediately assigns Task-0 to slot 0!
     mem.upsert_fact_str("Task-0", "is high voltage", 1)
     m_forb_2 = derive_forbidden_mask_from_memory(mem, nodes, forb_preds)
     assert float(m_forb_2.sum().item()) == 0.0
-    sol2 = solve_csp_physics_ired(WeightedCSPInstance(A_hard, A_aff, m_forb_2, U), n_replicas=16, n_steps=24, device="cpu")
+    sol2 = solve_csp_physics_ired(WeightedCSPInstance(A_hard, A_aff, m_forb_2, U), n_replicas=16, n_steps=24, device="cpu", seed=42)
     assert sol2.feasible and sol2.assignment[0] == 0 and sol2.soft_cost < sol1.soft_cost, (sol1, sol2)
 
 
@@ -537,6 +538,7 @@ def test_phase14_unified_zero_llm_core_end_to_end() -> None:
     from ebt_jepa import ByteSpanVSAEncoder, NeuralEnergyCSPPlanner, UnifiedCognitiveCore, generate_weighted_csp
 
     core = UnifiedCognitiveCore(ByteSpanVSAEncoder(), NeuralEnergyCSPPlanner(), device="cpu")
+    torch.manual_seed(42)
     assert 16_000_000 <= core.total_params <= 17_000_000
 
     # Populate 2-hop policy rules in Brick V memory (vector interface, zero checkpoint dependency on CI)
@@ -779,3 +781,660 @@ def test_cli_demo_json_smoke() -> None:
     assert [r["answer"] for r in rows] == ["True", "False", "Unknown"], rows
     assert all(r["backend"] == "cosine_fc" for r in rows), rows
     assert len(rows[0]["proof"]) == 2 and len(rows[1]["proof"]) == 2, rows
+
+
+def test_fol_skolem_soundness_and_unicode_neq_parser() -> None:
+    """Regression: parameterized Skolemization, != parsing, trailing junk rejection, Cyrillic preservation, and exact mode."""
+    from ebt_jepa.relational_fol import FolLit, compile_fol_clauses, parse_fol_ast
+
+    # 1. `!=` -> negated equality atom
+    neq = parse_fol_ast("a != b")
+    assert neq == FolLit("__eq__", ("a", "b"), pol=1), neq
+
+    # 2. Trailing junk must be rejected
+    assert parse_fol_ast("P(a) garbage") is None
+
+    # 3. Cyrillic identifiers must be preserved verbatim (predicate names are lowercased by parser)
+    cyr = parse_fol_ast("Mentors(zorv_9x, ксенон_77)")
+    assert isinstance(cyr, FolLit) and cyr.pred == "mentors" and cyr.args == ("zorv_9x", "ксенон_77") and cyr.pol == 0, cyr
+
+    # 4. Quantifier-order soundness in both `soft_vsa` and `exact` modes
+    jl = IntraWordByteJL(d_out=128, seed=2026)
+    fhrr = FHRRAtomProjector(d_emb=128, d_freq=128, seed=7070)
+    vec_fn = make_byte_jl_vec_fn(jl, device="cpu")
+
+    for mode in ("soft_vsa", "exact"):
+        et_bad, ef_bad, m_bad = score_relational_fol_vsa(
+            ["∀x ∃y Loves(x, y)", "P(a)", "P(b)"],
+            "∃y ∀x Loves(x, y)",
+            fhrr,
+            vec_fn,
+            mode=mode,
+        )
+        assert m_bad["parse_ok"] and not m_bad["base_inconsistent"], (mode, m_bad)
+        assert et_bad > -5.0 and ef_bad > -5.0, (mode, et_bad, ef_bad)
+
+        et_ok, ef_ok, m_ok = score_relational_fol_vsa(
+            ["∃y ∀x Loves(x, y)", "P(a)", "P(b)"],
+            "∀x ∃y Loves(x, y)",
+            fhrr,
+            vec_fn,
+            mode=mode,
+        )
+        assert m_ok["parse_ok"] and not m_ok["base_inconsistent"], (mode, m_ok)
+        assert et_ok <= -9.50 and ef_ok > -5.0, (mode, et_ok, ef_ok)
+
+        # Cyrillic entity round-trip & role-swap rejection
+        et_c, ef_c, _ = score_relational_fol_vsa([cyr_s := "Mentors(zorv_9x, ксенон_77)"], cyr_s, fhrr, vec_fn, mode=mode)
+        et_sw, ef_sw, _ = score_relational_fol_vsa([cyr_s], "Mentors(ксенон_77, zorv_9x)", fhrr, vec_fn, mode=mode)
+        assert et_c <= -9.50 and ef_c > -5.0, (mode, et_c, ef_c)
+        assert et_sw > -5.0 and ef_sw > -5.0, (mode, et_sw, ef_sw)
+
+    # 5. Real entities must not be evicted by Skolem constants when `max_entities` is tight
+    _ax, _rl, _dj, ent_list = compile_fol_clauses(
+        ["∃x A(x)", "∃x B(x)", "∃x C(x)", "∃x D(x)", "Q(alpha)", "Q(beta)"],
+        max_entities=4,
+    )
+    assert "alpha" in ent_list and "beta" in ent_list, ent_list
+
+
+def test_disjunctive_consistency_guard_order_and_clean_traces() -> None:
+    """Regression: base inconsistency guard runs before unit propagation; non-Horn wins clear stale Horn traces."""
+    # 1. Falsified disjunction on inconsistent base (1 and 3 are negations) must trigger base_inconsistent_guard
+    res_guard = solve_disjunctive_cosine_fc(
+        HornProblem([1, 3], [], 0),
+        torch.eye(4),
+        disjunctions=[(0, 2)],
+        neg_map={0: 1, 1: 0, 2: 3, 3: 2},
+    )
+    assert res_guard["method"] == "base_inconsistent_guard", res_guard
+
+    # 2. Non-Horn wins with unrelated Horn rule (0 => 2) in base theory must NOT leak base Horn steps/depth
+    # Indices: 0/1 = A/¬A, 2/3 = B/¬B, 4/5 = X/¬X, 6/7 = Y/¬Y, 8/9 = G/¬G
+    Z = torch.eye(10)
+    neg_map = {0: 1, 1: 0, 2: 3, 3: 2, 4: 5, 5: 4, 6: 7, 7: 6, 8: 9, 9: 8}
+
+    res_up = solve_disjunctive_cosine_fc(
+        HornProblem([0, 5], [(0, 0, 2)], 8),
+        Z,
+        disjunctions=[(4, 8)],
+        neg_map=neg_map,
+    )
+    assert res_up["method"] == "unit_propagation", res_up
+    assert res_up["steps"] == [] and res_up["depth"] == 0, res_up
+
+    res_split = solve_disjunctive_cosine_fc(
+        HornProblem([0], [(0, 0, 2), (4, 4, 8), (6, 6, 8)], 8),
+        Z,
+        disjunctions=[(4, 6)],
+        neg_map=neg_map,
+    )
+    assert res_split["method"] == "disj_case_split", res_split
+    assert res_split["steps"] == [] and res_split["depth"] == 0, res_split
+
+    res_red = solve_disjunctive_cosine_fc(
+        HornProblem([0], [(0, 0, 2), (9, 9, 4), (9, 9, 5)], 8),
+        Z,
+        disjunctions=[],
+        neg_map=neg_map,
+    )
+    assert res_red["method"] == "reductio", res_red
+    assert res_red["steps"] == [] and res_red["depth"] == 0, res_red
+
+
+def test_grounding_double_negation_cannot_and_dup_premise() -> None:
+    """Regression: double negation flips polarity, 'cannot' strips cleanly, duplicate premises A;A=>B stay intact."""
+    from ebt_jepa.grounding import TRUE_ATOM, parse_atom
+
+    a_dbl = parse_atom("Erin | is not cold | -")
+    assert a_dbl is not None and a_dbl[2] == 0 and "not" not in a_dbl[1], a_dbl
+
+    a_cannot = parse_atom("bird | cannot fly | +")
+    assert a_cannot is not None and a_cannot[2] == 1 and "cannot" not in a_cannot[1], a_cannot
+    assert a_cannot[1] == "fly", a_cannot
+
+    rf, rr = parse_canonical_lines(
+        """
+        FACT: Erin | is cold | +
+        RULE: Erin | is cold | + ; Erin | is cold | + => Erin | is blue | +
+        """
+    )
+    qa, _ = parse_canonical_lines("QUERY: Erin | is blue | +")
+    ep = ground_episode(rf, rr, qa[0])
+    assert len(ep["rules"]) == 1, ep
+    assert ep["rules"][0][0] == ("erin", "is cold", 0) and ep["rules"][0][1] == TRUE_ATOM, ep["rules"]
+    assert verify_symbolic_tfu(ep) == "True"
+
+
+def test_vsa_memory_lean_ram_rule_retract_and_compact() -> None:
+    """Regression: _Z_fhrr removed (<=12 MB @ 10K), rule retract without replacement, empty premises rejected, compact()."""
+    import pytest
+    from ebt_jepa import EditableVSAMemory
+
+    mem10k = EditableVSAMemory(d_emb=128, d_freq=128, device="cpu")
+    n_dist = 10_000
+    e_s = mem10k.jl.encode_strings([f"ent_{i:05d}" for i in range(n_dist)], "cpu")
+    e_p = mem10k.jl.encode_strings(["is blue" if i % 2 == 0 else "is cold" for i in range(n_dist)], "cpu")
+    mem10k.batch_insert_facts_vec(e_s, e_p, torch.zeros(n_dist, dtype=torch.long), revise=False)
+    assert mem10k.memory_bytes() <= 12 * 1024 * 1024, f"Expected <=12 MB at 10K facts, got {mem10k.memory_bytes()}"
+
+    mem = EditableVSAMemory(d_emb=128, d_freq=128, device="cpu")
+    ea = mem.jl.encode_strings(["is alpha"], "cpu")[0]
+    eb = mem.jl.encode_strings(["is beta"], "cpu")[0]
+    ec = mem.jl.encode_strings(["is gamma"], "cpu")[0]
+
+    # Empty premises must raise ValueError
+    with pytest.raises(ValueError):
+        mem.insert_rule_vec([], (True, None, ec, 0))
+
+    # [A, A] => C must NOT retract [A, B] => C
+    mem.insert_rule_vec([(True, None, ea, 0), (True, None, eb, 0)], (True, None, ec, 0))
+    assert mem.retract_rule_vec([(True, None, ea, 0), (True, None, ea, 0)], (True, None, ec, 0)) == []
+    assert mem.n_active_rules == 1
+
+    mem.insert_rule_vec([(True, None, ea, 0), (True, None, ea, 0)], (True, None, ec, 0))
+    assert mem.n_active_rules == 2
+    retracted = mem.retract_rule_vec([(True, None, ea, 0), (True, None, ea, 0)], (True, None, ec, 0))
+    assert len(retracted) == 1 and mem.n_active_rules == 1
+
+    mem.upsert_fact_str("Tom", "is alpha", 0)
+    mem.upsert_fact_str("Tom", "is beta", 0)
+    mem.upsert_fact_str("Sam", "is alpha", 0)
+    assert mem.query_str("Tom", "is gamma", 0).verdict == "True"
+    assert mem.query_str("Sam", "is gamma", 0).verdict == "Unknown"
+
+    # compact() removes fact & rule tombstones and preserves active state
+    mem.upsert_fact_str("Del1", "is alpha", 0)
+    mem.upsert_fact_str("Del2", "is beta", 0)
+    mem.delete_fact_str("Del1", "is alpha")
+    mem.delete_fact_str("Del2", "is beta")
+    removed = mem.compact()
+    assert removed >= 3, removed
+    assert mem.n_active_facts == 3 and mem.n_active_rules == 1
+    assert mem.query_str("Tom", "is gamma", 0).verdict == "True"
+    assert mem.query_str("Sam", "is gamma", 0).verdict == "Unknown"
+
+
+def test_dual_process_single_forward_pass_and_all_routes(monkeypatch) -> None:
+    """Regression: strictly 1 forward call per S2 encoder, all routing branches, and System1 alias identity."""
+    import torch.nn as nn
+    from ebt_jepa import (
+        DualProcessThresholds,
+        DualProcessVSACore,
+        System1LatentEnergy,
+        System1NLIClassifier,
+    )
+    from ebt_jepa.relational_slot_encoder import (
+        ARG1_SPAN,
+        ARG2_NONE,
+        IMP_NONE,
+        N_ARG1_MODE,
+        N_ARG2_MODE,
+        N_IMP,
+        N_LHS_OP,
+        N_QUANT,
+        N_REL_SLOTS,
+        N_RHS_OP,
+        N_ROLE,
+        OP_AND,
+        QUANT_NONE,
+        ROLE_INACTIVE,
+        ROLE_RHS,
+    )
+    from ebt_jepa.slot_encoder import N_SLOTS, SUBJ_SPAN
+
+    assert System1LatentEnergy is System1NLIClassifier
+
+    class _MockRelEnc(nn.Module):
+        max_words = 96
+        n_slots = N_REL_SLOTS
+
+        def __init__(self, high_conf: bool):
+            super().__init__()
+            self.high_conf = high_conf
+            self.dummy = nn.Parameter(torch.zeros(1))
+
+        def forward(self, byte_ids: torch.Tensor, word_mask: torch.Tensor) -> dict[str, torch.Tensor]:
+            B, L, _ = byte_ids.shape
+            hi = 12.0 if self.high_conf else 0.0
+            q = torch.zeros((B, N_QUANT))
+            q[:, QUANT_NONE] = hi
+            imp = torch.zeros((B, N_IMP))
+            imp[:, IMP_NONE] = hi
+            l_op = torch.zeros((B, N_LHS_OP))
+            l_op[:, OP_AND] = hi
+            r_op = torch.zeros((B, N_RHS_OP))
+            r_op[:, OP_AND] = hi
+            role = torch.zeros((B, N_REL_SLOTS, N_ROLE))
+            role[:, :, ROLE_INACTIVE] = hi
+            if self.high_conf:
+                role[:, 0, ROLE_INACTIVE] = 0.0
+                role[:, 0, ROLE_RHS] = hi
+            pol = torch.full((B, N_REL_SLOTS), -hi)
+            ar = torch.full((B, N_REL_SLOTS), -hi)
+            a1m = torch.zeros((B, N_REL_SLOTS, N_ARG1_MODE))
+            a1m[:, :, ARG1_SPAN] = hi
+            a2m = torch.zeros((B, N_REL_SLOTS, N_ARG2_MODE))
+            a2m[:, :, ARG2_NONE] = hi
+            pred_l = torch.full((B, N_REL_SLOTS, L), -5.0)
+            arg1_l = torch.full((B, N_REL_SLOTS, L), -5.0)
+            arg2_l = torch.full((B, N_REL_SLOTS, L), -5.0)
+            pred_l[:, 0, min(1, L - 1)] = 5.0
+            arg1_l[:, 0, 0] = 5.0
+            return {
+                "quant_logits": q,
+                "imp_logits": imp,
+                "lhs_op_logits": l_op,
+                "rhs_op_logits": r_op,
+                "slot_role_logits": role,
+                "slot_pol_logits": pol,
+                "slot_arity_logits": ar,
+                "arg1_mode_logits": a1m,
+                "arg2_mode_logits": a2m,
+                "pred_logits": pred_l,
+                "arg1_logits": arg1_l,
+                "arg2_logits": arg2_l,
+            }
+
+    class _MockHornEnc(nn.Module):
+        max_words = 64
+
+        def __init__(self, mode: str):
+            super().__init__()
+            self.mode = mode  # "complete" | "proved" | "low"
+            self.dummy = nn.Parameter(torch.zeros(1))
+
+        def forward(self, byte_ids: torch.Tensor, word_mask: torch.Tensor) -> dict[str, torch.Tensor]:
+            B, L, _ = byte_ids.shape
+            if self.mode == "complete":
+                sr = torch.full((B,), -10.0)
+                sa = torch.full((B, N_SLOTS), -10.0)
+                sa[:, 0] = 10.0
+                sm = torch.full((B, N_SLOTS, 3), -10.0)
+                sm[:, :, SUBJ_SPAN] = 10.0
+                sp = torch.full((B, N_SLOTS), -10.0)
+            elif self.mode == "proved":
+                # High mean confidence, low weak_conf on one inactive slot so S2_Horn_Proved fires!
+                sr = torch.full((B,), -10.0)
+                sa = torch.full((B, N_SLOTS), -10.0)
+                sa[:, 0] = 10.0
+                sa[0, 3] = -0.2  # drops min conf below tau_horn_complete while mean stays high!
+                sm = torch.full((B, N_SLOTS, 3), -10.0)
+                sm[:, :, SUBJ_SPAN] = 10.0
+                sp = torch.full((B, N_SLOTS), -10.0)
+            else:
+                sr = torch.zeros((B,))
+                sa = torch.zeros((B, N_SLOTS))
+                sm = torch.zeros((B, N_SLOTS, 3))
+                sp = torch.zeros((B, N_SLOTS))
+            subj_l = torch.full((B, N_SLOTS, L), -5.0)
+            pred_l = torch.full((B, N_SLOTS, L), -5.0)
+            subj_l[:, 0, 0] = 5.0
+            pred_l[:, 0, min(1, L - 1)] = 5.0
+            return {
+                "sent_rule_logits": sr,
+                "slot_active_logits": sa,
+                "slot_subj_mode_logits": sm,
+                "slot_pol_logits": sp,
+                "subj_logits": subj_l,
+                "pred_logits": pred_l,
+            }
+
+    class _StubTok:
+        cls_token_id = 1
+        sep_token_id = 2
+        pad_token_id = 0
+
+        def __call__(self, a, b=None, **kwargs):
+            toks = [1] + [10 + (sum(ord(c) for c in w) % 200) for w in (a + " " + (b or "")).split()[:40]] + [2]
+            return {
+                "input_ids": torch.tensor([toks], dtype=torch.long),
+                "attention_mask": torch.ones((1, len(toks)), dtype=torch.long),
+            }
+
+    def _hook(counter: dict[str, int], key: str):
+        def _fn(_mod, _inp, _out):
+            counter[key] += 1
+        return _fn
+
+    s1 = System1NLIClassifier(backbone_name="tiny_test", d_hidden=64, dropout=0.0).eval()
+    tok = _StubTok()
+    thr = DualProcessThresholds(
+        tau_rel_complete=0.90,
+        tau_horn_complete=0.90,
+        tau_horn_conf=0.80,
+        tau_ws_conf=0.90,
+    )
+
+    # 1. S2_RelFOL_Complete (1 call to brick1_rel)
+    counts = {"rel": 0, "horn": 0}
+    m_rel = _MockRelEnc(high_conf=True)
+    m_horn = _MockHornEnc("low")
+    m_rel.register_forward_hook(_hook(counts, "rel"))
+    m_horn.register_forward_hook(_hook(counts, "horn"))
+    core = DualProcessVSACore(system1=s1, s1_tokenizer=tok, brick1_rel=m_rel, brick1_horn=m_horn, thresholds=thr, device="cpu")
+    r_rel = core.solve(["Alice tall."], "Alice tall.", mode="dual")
+    assert r_rel.route == "S2_RelFOL_Complete" and r_rel.answer == "True", r_rel
+    assert counts["rel"] == 1 and counts["horn"] == 0, counts
+
+    # 2. S2_Horn_Complete (1 call to rel, 1 call to horn)
+    counts = {"rel": 0, "horn": 0}
+    m_rel = _MockRelEnc(high_conf=False)
+    m_horn = _MockHornEnc("complete")
+    m_rel.register_forward_hook(_hook(counts, "rel"))
+    m_horn.register_forward_hook(_hook(counts, "horn"))
+    core = DualProcessVSACore(system1=s1, s1_tokenizer=tok, brick1_rel=m_rel, brick1_horn=m_horn, thresholds=thr, device="cpu")
+    r_hc = core.solve(["Alice tall."], "Alice tall.", mode="dual")
+    assert r_hc.route == "S2_Horn_Complete" and r_hc.answer == "True", r_hc
+    assert counts["rel"] == 1 and counts["horn"] == 1, counts
+
+    # 3. S2_Horn_Proved (1 call to rel, 1 call to horn)
+    counts = {"rel": 0, "horn": 0}
+    m_rel = _MockRelEnc(high_conf=False)
+    m_horn = _MockHornEnc("proved")
+    m_rel.register_forward_hook(_hook(counts, "rel"))
+    m_horn.register_forward_hook(_hook(counts, "horn"))
+    core = DualProcessVSACore(system1=s1, s1_tokenizer=tok, brick1_rel=m_rel, brick1_horn=m_horn, thresholds=thr, device="cpu")
+    r_hp = core.solve(["Alice tall."], "Alice tall.", mode="dual")
+    assert r_hp.route == "S2_Horn_Proved" and r_hp.answer == "True", r_hp
+    assert counts["rel"] == 1 and counts["horn"] == 1, counts
+
+    # 4. S2_WholeStory_Proved
+    monkeypatch.setattr(
+        "ebt_jepa.dual_process.extract_story_predictions",
+        lambda *_a, **_kw: {"parse_conf": 0.99},
+    )
+    monkeypatch.setattr(
+        "ebt_jepa.dual_process.compile_cached_story_predictions",
+        lambda *_a, **_kw: (["Tall(alice)", "Tall(alice)"], {}),
+    )
+    counts = {"rel": 0, "horn": 0}
+    m_rel = _MockRelEnc(high_conf=False)
+    m_horn = _MockHornEnc("low")
+    m_rel.register_forward_hook(_hook(counts, "rel"))
+    m_horn.register_forward_hook(_hook(counts, "horn"))
+    core = DualProcessVSACore(
+        system1=s1,
+        s1_tokenizer=tok,
+        brick1_rel=m_rel,
+        brick1_horn=m_horn,
+        whole_story=nn.Identity(),  # type: ignore[arg-type]
+        ws_tokenizer=tok,
+        thresholds=thr,
+        device="cpu",
+    )
+    r_ws = core.solve(["Alice tall."], "Alice tall.", mode="dual")
+    assert r_ws.route == "S2_WholeStory_Proved" and r_ws.answer == "True", r_ws
+    assert counts["rel"] == 1 and counts["horn"] == 1, counts
+
+    # 5. S2_Abstain_Unknown, S1_LatentEnergy_Fallback, and S1_LatentEnergy
+    monkeypatch.setattr(
+        "ebt_jepa.dual_process.extract_story_predictions",
+        lambda *_a, **_kw: {"parse_conf": 0.10},
+    )
+    counts = {"rel": 0, "horn": 0}
+    m_rel = _MockRelEnc(high_conf=False)
+    m_horn = _MockHornEnc("low")
+    m_rel.register_forward_hook(_hook(counts, "rel"))
+    m_horn.register_forward_hook(_hook(counts, "horn"))
+    core = DualProcessVSACore(
+        system1=s1,
+        s1_tokenizer=tok,
+        brick1_rel=m_rel,
+        brick1_horn=m_horn,
+        whole_story=nn.Identity(),  # type: ignore[arg-type]
+        ws_tokenizer=tok,
+        thresholds=thr,
+        device="cpu",
+    )
+    r_abs = core.solve(["Alice tall."], "Alice tall.", mode="system2_only")
+    assert r_abs.route == "S2_Abstain_Unknown" and r_abs.answer == "Unknown", r_abs
+    assert counts["rel"] == 1 and counts["horn"] == 1, counts
+
+    counts.update(rel=0, horn=0)
+    r_fb = core.solve(["Alice tall."], "Alice tall.", mode="dual")
+    r_s1 = core.solve(["Alice tall."], "Alice tall.", mode="system1_only")
+    assert r_fb.route == "S1_LatentEnergy_Fallback" and r_fb.answer == r_s1.answer, (r_fb, r_s1)
+    assert r_s1.route == "S1_LatentEnergy", r_s1
+    assert counts["rel"] == 1 and counts["horn"] == 1, counts
+
+
+def test_csp_seeded_determinism_equivariance_and_weights_cap() -> None:
+    """Regression: seeded determinism for physics & planner, node permutation equivariance, and weights/cap/D_rack."""
+    from ebt_jepa import (
+        NeuralEnergyCSPPlanner,
+        WeightedCSPInstance,
+        evaluate_discrete_assignment,
+        generate_weighted_csp,
+        solve_csp_physics_ired,
+    )
+
+    inst = generate_weighted_csp(10, n_slots=4, avg_hard_deg=4.0, avg_aff_deg=4.0, forb_prob=0.10, cap_slack=1.15, seed=42)
+    s1 = solve_csp_physics_ired(inst, n_replicas=24, n_steps=24, polish_passes=0, device="cpu", seed=42)
+    s2 = solve_csp_physics_ired(inst, n_replicas=24, n_steps=24, polish_passes=0, device="cpu", seed=42)
+    assert s1.assignment == s2.assignment and s1.hard_violations == s2.hard_violations and s1.soft_cost == s2.soft_cost
+
+    torch.manual_seed(7)
+    planner = NeuralEnergyCSPPlanner(d_hid=48, n_init_layers=3)
+    p1 = planner.solve(inst, n_replicas=24, n_steps=24, polish_passes=0, seed=42)
+    p2 = planner.solve(inst, n_replicas=24, n_steps=24, polish_passes=0, seed=42)
+    assert p1.assignment == p2.assignment and p1.hard_violations == p2.hard_violations and p1.soft_cost == p2.soft_cost
+
+    # Exact node permutation equivariance of predict_basin_logits
+    perm = torch.tensor([3, 0, 7, 1, 9, 2, 8, 4, 6, 5], dtype=torch.long)
+    Ah = inst.A_hard.unsqueeze(0)
+    Ac = inst.A_aff.unsqueeze(0)
+    Mf = inst.M_forb.unsqueeze(0)
+    U = inst.U.unsqueeze(0)
+    wt = inst.weights.unsqueeze(0) if inst.weights is not None else torch.ones((1, inst.n_nodes))
+    logits_ref = planner.predict_basin_logits(Ah, Ac, Mf, U, weights=wt, noise_std=0.0)
+    logits_perm = planner.predict_basin_logits(
+        Ah[:, perm][:, :, perm],
+        Ac[:, perm][:, :, perm],
+        Mf[:, perm, :],
+        U[:, perm, :],
+        weights=wt[:, perm],
+        noise_std=0.0,
+    )
+    assert torch.allclose(logits_perm, logits_ref[:, perm, :], atol=1e-5)
+
+    # Explicit weights, cap, and D_rack verification
+    A_hard = torch.zeros((4, 4))
+    A_aff = torch.zeros((4, 4))
+    A_aff[0, 1] = A_aff[1, 0] = 1.0
+    M_forb = torch.zeros((4, 3))
+    U_zero = torch.zeros((4, 3))
+    weights = torch.tensor([2.0, 2.0, 1.0, 1.0])
+    cap = torch.tensor([2.5, 2.5, 2.5])
+    D_rack = torch.tensor([[0.0, 1.0, 3.0], [1.0, 0.0, 1.0], [3.0, 1.0, 0.0]])
+    cap_inst = WeightedCSPInstance(A_hard, A_aff, M_forb, U_zero, weights=weights, cap=cap, D_rack=D_rack)
+
+    hv_over, _ = evaluate_discrete_assignment(cap_inst, [0, 0, 1, 2])
+    hv_ok, sc_near = evaluate_discrete_assignment(cap_inst, [0, 1, 2, 2])
+    hv_far, sc_far = evaluate_discrete_assignment(cap_inst, [0, 2, 1, 1])
+    assert hv_over > 1.0 and hv_ok == 0.0 and hv_far == 0.0
+    assert sc_far > sc_near and abs(sc_near - 1.0) < 1e-5 and abs(sc_far - 3.0) < 1e-5
+
+    sol_cap = solve_csp_physics_ired(cap_inst, n_replicas=32, n_steps=45, polish_passes=1, device="cpu", seed=42)
+    hv_chk, _ = evaluate_discrete_assignment(cap_inst, sol_cap.assignment)
+    assert sol_cap.feasible and hv_chk == 0.0, (sol_cap, hv_chk)
+
+
+def test_unified_core_text_path_and_empty_slots() -> None:
+    """Regression: K=0 empty slots return cleanly without IndexError; use_text_encoder=True works end-to-end."""
+    from ebt_jepa import NeuralEnergyCSPPlanner, UnifiedCognitiveCore, generate_weighted_csp
+    from ebt_jepa.slot_encoder import N_SLOTS, SUBJ_SPAN
+
+    class _MockHornSpanEncoder(ByteSpanVSAEncoder):
+        def __init__(self):
+            super().__init__(d_model=64, n_heads=4, n_enc_layers=1, n_dec_layers=1, d_ff=128)
+
+        def forward(self, byte_ids: torch.Tensor, word_mask: torch.Tensor) -> dict[str, torch.Tensor]:
+            B, L, _ = byte_ids.shape
+            sa = torch.full((B, N_SLOTS), -10.0)
+            sa[:, 0] = 10.0
+            sm = torch.full((B, N_SLOTS, 3), -10.0)
+            sm[:, :, SUBJ_SPAN] = 10.0
+            subj_l = torch.full((B, N_SLOTS, L), -10.0)
+            pred_l = torch.full((B, N_SLOTS, L), -10.0)
+            # Sentences look like "Task-00 is alpha-banned." -> word 0 = subj, words 1..2 = pred
+            subj_l[:, 0, 0] = 10.0
+            if L >= 3:
+                pred_l[:, 0, 1:3] = 10.0
+            elif L >= 2:
+                pred_l[:, 0, 1] = 10.0
+            return {
+                "sent_rule_logits": torch.full((B,), -10.0),
+                "slot_active_logits": sa,
+                "slot_subj_mode_logits": sm,
+                "slot_pol_logits": torch.full((B, N_SLOTS), -10.0),
+                "subj_logits": subj_l,
+                "pred_logits": pred_l,
+            }
+
+    core = UnifiedCognitiveCore(_MockHornSpanEncoder(), NeuralEnergyCSPPlanner(d_hid=48, n_init_layers=2), device="cpu")
+    core.memory.upsert_fact_str("Task-00", "is alpha-banned", 0)
+
+    # K=0 must return empty (N, 0) mask without IndexError on both vector and text paths
+    for use_txt in (False, True):
+        m_empty, cs_empty, _ = core.deduce_forbidden_matrix(["Task-00", "Task-01"], [], use_text_encoder=use_txt)
+        assert m_empty.shape == (2, 0) and cs_empty == [], (use_txt, m_empty.shape, cs_empty)
+
+    # use_text_encoder=True path must deduce Task-00 slot 0 ban and plan around it
+    nodes = [f"Task-{i:02d}" for i in range(4)]
+    preds = ["is alpha-banned", "is beta-banned"]
+    m_txt, cs_txt, _ = core.deduce_forbidden_matrix(nodes, preds, use_text_encoder=True)
+    assert m_txt.shape == (4, 2) and m_txt[0, 0].item() == 1.0 and m_txt.sum().item() == 1.0, m_txt
+    assert len(cs_txt) == 1 and cs_txt[0].node_name == "Task-00", cs_txt
+
+    inst = generate_weighted_csp(4, n_slots=2, avg_hard_deg=1.0, avg_aff_deg=1.0, forb_prob=0.0, seed=42)
+    torch.manual_seed(42)
+    res = core.plan_schedule(inst, slot_ban_predicates=preds, node_names=nodes, n_replicas=16, n_steps=24, use_text_encoder=True)
+    assert res.deduced_forbidden_mask[0, 0].item() == 1.0 and res.assignment[0] != 0, res
+
+
+def test_cli_utf8_and_demos(tmp_path: Path) -> None:
+    """Regression: CLI works on Windows without `-X utf8`, supports --fol-demo/--csp-demo, and refuses silent fallback."""
+    # 1. --demo without `-X utf8` (verifies UTF-8 stdout reconfiguration + Cyrillic preservation)
+    p_demo = subprocess.run(
+        [sys.executable, str(ROOT / "solve.py"), "--demo", "--json", "--device", "cpu"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=60,
+    )
+    rows = json.loads(p_demo.stdout)
+    assert [r["answer"] for r in rows] == ["True", "False", "Unknown"], rows
+    assert len(rows[0]["proof"]) == 2 and len(rows[1]["proof"]) == 2, rows
+
+    # 1b. Direct Cyrillic stdout proof output without `-X utf8`
+    p_cyr = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "solve.py"),
+            "--theory",
+            "FACT: Ксенон | открыл код | +",
+            "--question",
+            "QUERY: Ксенон | открыл код | +",
+            "--json",
+            "--device",
+            "cpu",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=60,
+    )
+    cyr_out = json.loads(p_cyr.stdout)
+    assert cyr_out["answer"] == "True", cyr_out
+
+    # 2. --fol-demo --json
+    p_fol = subprocess.run(
+        [sys.executable, str(ROOT / "solve.py"), "--fol-demo", "--json", "--device", "cpu"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=60,
+    )
+    fol_out = json.loads(p_fol.stdout)
+    assert [c["answer"] for c in fol_out["cases"]] == ["True", "Unknown", "True", "Unknown"], fol_out
+    assert fol_out["cases"][2]["parsed_args"] == ["zorv_9x", "ксенон_77"], fol_out
+
+    # 3. --csp-demo --seed 42 --json determinism
+    p_csp1 = subprocess.run(
+        [sys.executable, str(ROOT / "solve.py"), "--csp-demo", "--seed", "42", "--json", "--device", "cpu"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=60,
+    )
+    p_csp2 = subprocess.run(
+        [sys.executable, str(ROOT / "solve.py"), "--csp-demo", "--seed", "42", "--json", "--device", "cpu"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=60,
+    )
+    c1, c2 = json.loads(p_csp1.stdout), json.loads(p_csp2.stdout)
+    assert c1["feasible"] is True and c1["hard_violations"] == 0.0, c1
+    assert c1["assignment"] == c2["assignment"] and c1["soft_cost"] == c2["soft_cost"], (c1, c2)
+
+    # 4. --unified-demo refuses missing checkpoints unless --allow-random-weights is passed
+    miss_b1 = tmp_path / "missing_b1.pt"
+    miss_bb = tmp_path / "missing_bb.pt"
+    p_fail = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "solve.py"),
+            "--unified-demo",
+            "--brick1-ckpt",
+            str(miss_b1),
+            "--brick-b-ckpt",
+            str(miss_bb),
+            "--device",
+            "cpu",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert p_fail.returncode != 0, p_fail.stdout
+    assert "missing" in p_fail.stderr.lower() and "--allow-random-weights" in p_fail.stderr, p_fail.stderr
+
+    # 5. With --allow-random-weights it succeeds cleanly
+    p_ok = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "solve.py"),
+            "--unified-demo",
+            "--brick1-ckpt",
+            str(miss_b1),
+            "--brick-b-ckpt",
+            str(miss_bb),
+            "--allow-random-weights",
+            "--seed",
+            "42",
+            "--device",
+            "cpu",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=60,
+    )
+    u_out = json.loads(p_ok.stdout)
+    assert {"t1", "t2_after_live_edit", "t3_after_rollback"} <= set(u_out.keys()), u_out

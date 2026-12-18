@@ -284,11 +284,14 @@ def pack_stories_for_encoder(
     # For each sentence globally across the batch: (batch_idx, sent_idx_in_story, list of (tok_start, tok_end) per word)
     sent_meta: list[tuple[int, int, list[tuple[int, int]]]] = []
     story_sent_ranges: list[tuple[int, int]] = []
+    truncated = False
 
     for b_idx, sents in enumerate(batch_story_words):
         ids: list[int] = [cls_id]
         s_start = len(sent_meta)
         for s_idx, raw_words in enumerate(sents):
+            if len(raw_words) > max_words_per_sent:
+                truncated = True
             words = raw_words[:max_words_per_sent] if raw_words else ["."]
             enc = tokenizer(words, is_split_into_words=True, add_special_tokens=False)
             sub_ids = enc["input_ids"]
@@ -298,10 +301,13 @@ def pack_stories_for_encoder(
             # Respect max_seq_len (leaving room for trailing [SEP])
             avail = max_seq_len - 1 - base_pos
             if avail <= 0:
+                truncated = True
                 word_spans = [(max(0, len(ids) - 1), len(ids)) for _ in words]
                 sent_meta.append((b_idx, s_idx, word_spans))
                 continue
 
+            if len(sub_ids) > avail:
+                truncated = True
             sub_ids = sub_ids[:avail]
             w_ids = w_ids[:avail]
             ids.extend(sub_ids)
@@ -325,6 +331,8 @@ def pack_stories_for_encoder(
             sent_meta.append((b_idx, s_idx, spans))
             if len(ids) < max_seq_len:
                 ids.append(sep_id)
+            else:
+                truncated = True
         story_input_ids.append(ids)
         story_sent_ranges.append((s_start, len(sent_meta)))
 
@@ -369,6 +377,7 @@ def pack_stories_for_encoder(
         "story_sent_ranges": story_sent_ranges,
         "sent_word_counts": [len(m[2]) for m in sent_meta],
         "sent_words_flat": sent_words_flat,
+        "truncated": truncated,
     }
 
 
@@ -694,9 +703,16 @@ def extract_story_predictions(
     Runs ONE non-autoregressive forward pass over an entire story (`Premises + Conclusion`)
     and extracts sentence skeletons, active slots, and symmetric pairwise coreference
     probability matrices (`p_probs`, `c_probs`).
+
+    Returns both:
+      - `"truncated"`: True if any sentence word list or packed token sequence exceeded limits.
+      - `"parse_conf"`: legacy mean confidence `min(mean(quant_max), mean(imp_max), mean(role_max))`
+        retained for calibrated threshold compatibility.
+      - `"parse_conf_active_min"`: true weakest-link minimum over all sentence `quant`/`imp`
+        confidences and active slot `role` confidences.
     """
     if not sentences:
-        return {"M": 0}
+        return {"M": 0, "truncated": False, "parse_conf": 0.0, "parse_conf_active_min": 0.0}
 
     word_lists = [tokenize_words(s, max_words=64) or ["."] for s in sentences]
     packed = pack_stories_for_encoder(
@@ -798,14 +814,28 @@ def extract_story_predictions(
             if ar >= 3 and a3m_ids[s][k] == WS_ARG_CONST:
                 raw_const_spans[(s, k, 3)] = _span_str(out["a3_logits"][s, k], ws, "ent").lower()
 
-    qc = torch.softmax(out["quant_logits"].float(), dim=-1).max(dim=-1).values.mean().item()
-    ic = torch.softmax(out["imp_logits"].float(), dim=-1).max(dim=-1).values.mean().item()
-    rc = torch.softmax(out["role_logits"].float(), dim=-1).max(dim=-1).values.mean().item()
+    q_max = torch.softmax(out["quant_logits"].float(), dim=-1).max(dim=-1).values
+    i_max = torch.softmax(out["imp_logits"].float(), dim=-1).max(dim=-1).values
+    r_max_all = torch.softmax(out["role_logits"].float(), dim=-1).max(dim=-1).values
+    qc = q_max.mean().item()
+    ic = i_max.mean().item()
+    rc = r_max_all.mean().item()
     parse_conf = float(min(qc, ic, rc))
+
+    active_rc_vals = [float(r_max_all[s, k].item()) for s in range(M) for k in active_per_sent[s]]
+    parse_conf_active_min = float(
+        min(
+            float(q_max.min().item()),
+            float(i_max.min().item()),
+            min(active_rc_vals) if active_rc_vals else 0.0,
+        )
+    )
 
     return {
         "M": M,
+        "truncated": bool(packed.get("truncated", False)),
         "parse_conf": parse_conf,
+        "parse_conf_active_min": parse_conf_active_min,
         "quant_ids": quant_ids,
         "imp_ids": imp_ids,
         "lhs_ops": lhs_ops,

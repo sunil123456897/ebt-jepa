@@ -1,0 +1,3851 @@
+{
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5060",
+  "smoke": false,
+  "torch_version": "2.11.0.dev20260112+cu130",
+  "sections": {
+    "17A_brick_b_industrial_showdown": {
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "n_per_size": 50,
+      "sizes": [
+        12,
+        24,
+        32,
+        48
+      ],
+      "single_run_solvers": {
+        "ortools_cpsat_41ms": {
+          "ood_24_32_48": {
+            "n": 150,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 67.09,
+            "soft_ratio_vs_planted": 0.828,
+            "avg_ms": 47.99
+          },
+          "overall_12_to_48": {
+            "n": 200,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 55.88,
+            "soft_ratio_vs_planted": 0.818,
+            "avg_ms": 44.39
+          },
+          "by_n": {
+            "12": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 22.23,
+              "soft_ratio_vs_planted": 0.788,
+              "avg_ms": 33.57
+            },
+            "24": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 44.72,
+              "soft_ratio_vs_planted": 0.8,
+              "avg_ms": 45.89
+            },
+            "32": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 60.58,
+              "soft_ratio_vs_planted": 0.821,
+              "avg_ms": 48.13
+            },
+            "48": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 95.98,
+              "soft_ratio_vs_planted": 0.864,
+              "avg_ms": 49.95
+            }
+          }
+        },
+        "ortools_cpsat_250ms": {
+          "ood_24_32_48": {
+            "n": 150,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 62.06,
+            "soft_ratio_vs_planted": 0.767,
+            "avg_ms": 257.07
+          },
+          "overall_12_to_48": {
+            "n": 200,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 52.06,
+            "soft_ratio_vs_planted": 0.771,
+            "avg_ms": 203.02
+          },
+          "by_n": {
+            "12": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 22.07,
+              "soft_ratio_vs_planted": 0.783,
+              "avg_ms": 40.87
+            },
+            "24": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 41.48,
+              "soft_ratio_vs_planted": 0.742,
+              "avg_ms": 254.98
+            },
+            "32": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 56.25,
+              "soft_ratio_vs_planted": 0.763,
+              "avg_ms": 256.68
+            },
+            "48": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 88.44,
+              "soft_ratio_vs_planted": 0.796,
+              "avg_ms": 259.57
+            }
+          }
+        },
+        "scipy_highs_milp_41ms": {
+          "ood_24_32_48": {
+            "n": 150,
+            "feasible_pct": 99.3,
+            "avg_hard_viol": 0.16,
+            "feasible_soft_cost": 77.3,
+            "soft_ratio_vs_planted": 0.963,
+            "avg_ms": 49.87
+          },
+          "overall_12_to_48": {
+            "n": 200,
+            "feasible_pct": 99.5,
+            "avg_hard_viol": 0.12,
+            "feasible_soft_cost": 64.36,
+            "soft_ratio_vs_planted": 0.95,
+            "avg_ms": 48.81
+          },
+          "by_n": {
+            "12": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 25.79,
+              "soft_ratio_vs_planted": 0.913,
+              "avg_ms": 45.64
+            },
+            "24": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 53.52,
+              "soft_ratio_vs_planted": 0.958,
+              "avg_ms": 48.63
+            },
+            "32": {
+              "n": 50,
+              "feasible_pct": 98.0,
+              "avg_hard_viol": 0.49,
+              "feasible_soft_cost": 71.78,
+              "soft_ratio_vs_planted": 0.974,
+              "avg_ms": 49.69
+            },
+            "48": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 106.49,
+              "soft_ratio_vs_planted": 0.958,
+              "avg_ms": 51.29
+            }
+          }
+        },
+        "scipy_highs_milp_250ms": {
+          "ood_24_32_48": {
+            "n": 150,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 71.79,
+            "soft_ratio_vs_planted": 0.89,
+            "avg_ms": 259.26
+          },
+          "overall_12_to_48": {
+            "n": 200,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 59.49,
+            "soft_ratio_vs_planted": 0.868,
+            "avg_ms": 256.13
+          },
+          "by_n": {
+            "12": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 22.59,
+              "soft_ratio_vs_planted": 0.801,
+              "avg_ms": 246.73
+            },
+            "24": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 48.11,
+              "soft_ratio_vs_planted": 0.86,
+              "avg_ms": 255.81
+            },
+            "32": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 67.23,
+              "soft_ratio_vs_planted": 0.912,
+              "avg_ms": 260.17
+            },
+            "48": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 100.04,
+              "soft_ratio_vs_planted": 0.9,
+              "avg_ms": 261.82
+            }
+          }
+        },
+        "dsatur_bnb_41ms": {
+          "ood_24_32_48": {
+            "n": 150,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 62.27,
+            "soft_ratio_vs_planted": 0.771,
+            "avg_ms": 41.26
+          },
+          "overall_12_to_48": {
+            "n": 200,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 52.22,
+            "soft_ratio_vs_planted": 0.774,
+            "avg_ms": 31.85
+          },
+          "by_n": {
+            "12": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 22.07,
+              "soft_ratio_vs_planted": 0.783,
+              "avg_ms": 3.62
+            },
+            "24": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 42.11,
+              "soft_ratio_vs_planted": 0.753,
+              "avg_ms": 41.3
+            },
+            "32": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 57.03,
+              "soft_ratio_vs_planted": 0.772,
+              "avg_ms": 41.24
+            },
+            "48": {
+              "n": 50,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 87.66,
+              "soft_ratio_vs_planted": 0.789,
+              "avg_ms": 41.22
+            }
+          }
+        }
+      },
+      "multi_seed_solvers": {
+        "cpu_sa_41ms": {
+          "ood_24_32_48_mean_std": {
+            "feasible_pct": {
+              "mean": 99.1,
+              "std": 0.346
+            },
+            "avg_hard_viol": {
+              "mean": 0.01,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 62.973,
+              "std": 0.189
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.785,
+              "std": 0.003
+            },
+            "avg_ms": {
+              "mean": 41.467,
+              "std": 0.083
+            }
+          },
+          "overall_12_to_48_mean_std": {
+            "feasible_pct": {
+              "mean": 99.167,
+              "std": 0.289
+            },
+            "avg_hard_viol": {
+              "mean": 0.01,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 52.94,
+              "std": 0.147
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.792,
+              "std": 0.002
+            },
+            "avg_ms": {
+              "mean": 41.43,
+              "std": 0.066
+            }
+          },
+          "by_n_mean_std": {
+            "12": {
+              "feasible_pct": {
+                "mean": 99.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.003,
+                "std": 0.006
+              },
+              "feasible_soft_cost": {
+                "mean": 22.923,
+                "std": 0.145
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.813,
+                "std": 0.004
+              },
+              "avg_ms": {
+                "mean": 41.327,
+                "std": 0.038
+              }
+            },
+            "24": {
+              "feasible_pct": {
+                "mean": 99.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.007,
+                "std": 0.012
+              },
+              "feasible_soft_cost": {
+                "mean": 43.883,
+                "std": 0.332
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.787,
+                "std": 0.007
+              },
+              "avg_ms": {
+                "mean": 41.417,
+                "std": 0.032
+              }
+            },
+            "32": {
+              "feasible_pct": {
+                "mean": 99.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.007,
+                "std": 0.012
+              },
+              "feasible_soft_cost": {
+                "mean": 57.69,
+                "std": 0.115
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.782,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 41.42,
+                "std": 0.03
+              }
+            },
+            "48": {
+              "feasible_pct": {
+                "mean": 98.667,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.013,
+                "std": 0.012
+              },
+              "feasible_soft_cost": {
+                "mean": 87.503,
+                "std": 0.435
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.787,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 41.56,
+                "std": 0.225
+              }
+            }
+          },
+          "per_seed": {
+            "0": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 62.76,
+                "soft_ratio_vs_planted": 0.781,
+                "avg_ms": 41.44
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.5,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 52.78,
+                "soft_ratio_vs_planted": 0.79,
+                "avg_ms": 41.42
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 23.07,
+                  "soft_ratio_vs_planted": 0.817,
+                  "avg_ms": 41.37
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 43.52,
+                  "soft_ratio_vs_planted": 0.779,
+                  "avg_ms": 41.43
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 57.65,
+                  "soft_ratio_vs_planted": 0.781,
+                  "avg_ms": 41.45
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 87.01,
+                  "soft_ratio_vs_planted": 0.783,
+                  "avg_ms": 41.44
+                }
+              }
+            },
+            "1": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 98.7,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 63.12,
+                "soft_ratio_vs_planted": 0.787,
+                "avg_ms": 41.4
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.0,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 52.97,
+                "soft_ratio_vs_planted": 0.794,
+                "avg_ms": 41.37
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.92,
+                  "soft_ratio_vs_planted": 0.813,
+                  "avg_ms": 41.3
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 43.96,
+                  "soft_ratio_vs_planted": 0.79,
+                  "avg_ms": 41.38
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 57.82,
+                  "soft_ratio_vs_planted": 0.783,
+                  "avg_ms": 41.39
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 87.67,
+                  "soft_ratio_vs_planted": 0.789,
+                  "avg_ms": 41.42
+                }
+              }
+            },
+            "2": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 63.04,
+                "soft_ratio_vs_planted": 0.787,
+                "avg_ms": 41.56
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.0,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 53.07,
+                "soft_ratio_vs_planted": 0.793,
+                "avg_ms": 41.5
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.01,
+                  "feasible_soft_cost": 22.78,
+                  "soft_ratio_vs_planted": 0.81,
+                  "avg_ms": 41.31
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 44.17,
+                  "soft_ratio_vs_planted": 0.791,
+                  "avg_ms": 41.44
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 57.6,
+                  "soft_ratio_vs_planted": 0.781,
+                  "avg_ms": 41.42
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 87.83,
+                  "soft_ratio_vs_planted": 0.789,
+                  "avg_ms": 41.82
+                }
+              }
+            }
+          }
+        },
+        "gpu_gibbs_sa_fixed_41ms": {
+          "ood_24_32_48_mean_std": {
+            "feasible_pct": {
+              "mean": 99.1,
+              "std": 0.346
+            },
+            "avg_hard_viol": {
+              "mean": 0.01,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 63.493,
+              "std": 0.04
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.787,
+              "std": 0.002
+            },
+            "avg_ms": {
+              "mean": 43.813,
+              "std": 0.145
+            }
+          },
+          "overall_12_to_48_mean_std": {
+            "feasible_pct": {
+              "mean": 99.333,
+              "std": 0.289
+            },
+            "avg_hard_viol": {
+              "mean": 0.01,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 53.147,
+              "std": 0.012
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.789,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 42.687,
+              "std": 0.295
+            }
+          },
+          "by_n_mean_std": {
+            "12": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 22.383,
+                "std": 0.04
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.794,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 39.29,
+                "std": 1.15
+              }
+            },
+            "24": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 42.7,
+                "std": 0.17
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.764,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 43.567,
+                "std": 0.172
+              }
+            },
+            "32": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 57.313,
+                "std": 0.16
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.777,
+                "std": 0.002
+              },
+              "avg_ms": {
+                "mean": 44.14,
+                "std": 0.92
+              }
+            },
+            "48": {
+              "feasible_pct": {
+                "mean": 97.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.027,
+                "std": 0.012
+              },
+              "feasible_soft_cost": {
+                "mean": 91.207,
+                "std": 0.15
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.82,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 43.747,
+                "std": 0.374
+              }
+            }
+          },
+          "per_seed": {
+            "0": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 63.47,
+                "soft_ratio_vs_planted": 0.786,
+                "avg_ms": 43.72
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.5,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 53.14,
+                "soft_ratio_vs_planted": 0.788,
+                "avg_ms": 42.9
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.36,
+                  "soft_ratio_vs_planted": 0.793,
+                  "avg_ms": 40.45
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 42.53,
+                  "soft_ratio_vs_planted": 0.761,
+                  "avg_ms": 43.64
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 57.3,
+                  "soft_ratio_vs_planted": 0.777,
+                  "avg_ms": 43.85
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 91.13,
+                  "soft_ratio_vs_planted": 0.821,
+                  "avg_ms": 43.68
+                }
+              }
+            },
+            "1": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 98.7,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 63.54,
+                "soft_ratio_vs_planted": 0.789,
+                "avg_ms": 43.98
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.0,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 53.14,
+                "soft_ratio_vs_planted": 0.79,
+                "avg_ms": 42.81
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.36,
+                  "soft_ratio_vs_planted": 0.793,
+                  "avg_ms": 39.27
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 42.87,
+                  "soft_ratio_vs_planted": 0.767,
+                  "avg_ms": 43.37
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 57.48,
+                  "soft_ratio_vs_planted": 0.779,
+                  "avg_ms": 45.17
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 96.0,
+                  "avg_hard_viol": 0.04,
+                  "feasible_soft_cost": 91.38,
+                  "soft_ratio_vs_planted": 0.821,
+                  "avg_ms": 43.41
+                }
+              }
+            },
+            "2": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 63.47,
+                "soft_ratio_vs_planted": 0.786,
+                "avg_ms": 43.74
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.5,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 53.16,
+                "soft_ratio_vs_planted": 0.788,
+                "avg_ms": 42.35
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.43,
+                  "soft_ratio_vs_planted": 0.795,
+                  "avg_ms": 38.15
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 42.7,
+                  "soft_ratio_vs_planted": 0.764,
+                  "avg_ms": 43.69
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 57.16,
+                  "soft_ratio_vs_planted": 0.775,
+                  "avg_ms": 43.4
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 91.11,
+                  "soft_ratio_vs_planted": 0.819,
+                  "avg_ms": 44.15
+                }
+              }
+            }
+          }
+        },
+        "pure_physics_ired12": {
+          "ood_24_32_48_mean_std": {
+            "feasible_pct": {
+              "mean": 82.667,
+              "std": 1.35
+            },
+            "avg_hard_viol": {
+              "mean": 0.417,
+              "std": 0.042
+            },
+            "feasible_soft_cost": {
+              "mean": 64.103,
+              "std": 0.11
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.812,
+              "std": 0.002
+            },
+            "avg_ms": {
+              "mean": 4.507,
+              "std": 0.134
+            }
+          },
+          "overall_12_to_48_mean_std": {
+            "feasible_pct": {
+              "mean": 86.667,
+              "std": 1.041
+            },
+            "avg_hard_viol": {
+              "mean": 0.313,
+              "std": 0.031
+            },
+            "feasible_soft_cost": {
+              "mean": 52.287,
+              "std": 0.237
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.809,
+              "std": 0.002
+            },
+            "avg_ms": {
+              "mean": 4.533,
+              "std": 0.095
+            }
+          },
+          "by_n_mean_std": {
+            "12": {
+              "feasible_pct": {
+                "mean": 98.667,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 22.583,
+                "std": 0.068
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.801,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 4.623,
+                "std": 0.136
+              }
+            },
+            "24": {
+              "feasible_pct": {
+                "mean": 91.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.14,
+                "std": 0.026
+              },
+              "feasible_soft_cost": {
+                "mean": 44.433,
+                "std": 0.074
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.796,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 4.55,
+                "std": 0.217
+              }
+            },
+            "32": {
+              "feasible_pct": {
+                "mean": 82.667,
+                "std": 2.309
+              },
+              "avg_hard_viol": {
+                "mean": 0.25,
+                "std": 0.104
+              },
+              "feasible_soft_cost": {
+                "mean": 59.88,
+                "std": 0.279
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.811,
+                "std": 0.002
+              },
+              "avg_ms": {
+                "mean": 4.497,
+                "std": 0.096
+              }
+            },
+            "48": {
+              "feasible_pct": {
+                "mean": 74.0,
+                "std": 2.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.86,
+                "std": 0.056
+              },
+              "feasible_soft_cost": {
+                "mean": 93.097,
+                "std": 0.533
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.835,
+                "std": 0.004
+              },
+              "avg_ms": {
+                "mean": 4.477,
+                "std": 0.093
+              }
+            }
+          },
+          "per_seed": {
+            "0": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 81.3,
+                "avg_hard_viol": 0.43,
+                "feasible_soft_cost": 64.03,
+                "soft_ratio_vs_planted": 0.812,
+                "avg_ms": 4.45
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 85.5,
+                "avg_hard_viol": 0.32,
+                "feasible_soft_cost": 52.15,
+                "soft_ratio_vs_planted": 0.808,
+                "avg_ms": 4.53
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.56,
+                  "soft_ratio_vs_planted": 0.799,
+                  "avg_ms": 4.78
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 90.0,
+                  "avg_hard_viol": 0.17,
+                  "feasible_soft_cost": 44.49,
+                  "soft_ratio_vs_planted": 0.799,
+                  "avg_ms": 4.43
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 80.0,
+                  "avg_hard_viol": 0.32,
+                  "feasible_soft_cost": 59.65,
+                  "soft_ratio_vs_planted": 0.809,
+                  "avg_ms": 4.48
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 74.0,
+                  "avg_hard_viol": 0.81,
+                  "feasible_soft_cost": 92.52,
+                  "soft_ratio_vs_planted": 0.832,
+                  "avg_ms": 4.45
+                }
+              }
+            },
+            "1": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 82.7,
+                "avg_hard_viol": 0.45,
+                "feasible_soft_cost": 64.05,
+                "soft_ratio_vs_planted": 0.814,
+                "avg_ms": 4.66
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 87.0,
+                "avg_hard_viol": 0.34,
+                "feasible_soft_cost": 52.15,
+                "soft_ratio_vs_planted": 0.811,
+                "avg_ms": 4.63
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.66,
+                  "soft_ratio_vs_planted": 0.804,
+                  "avg_ms": 4.55
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 92.0,
+                  "avg_hard_viol": 0.13,
+                  "feasible_soft_cost": 44.46,
+                  "soft_ratio_vs_planted": 0.795,
+                  "avg_ms": 4.8
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 84.0,
+                  "avg_hard_viol": 0.3,
+                  "feasible_soft_cost": 60.19,
+                  "soft_ratio_vs_planted": 0.813,
+                  "avg_ms": 4.6
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 72.0,
+                  "avg_hard_viol": 0.92,
+                  "feasible_soft_cost": 93.57,
+                  "soft_ratio_vs_planted": 0.84,
+                  "avg_ms": 4.58
+                }
+              }
+            },
+            "2": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 84.0,
+                "avg_hard_viol": 0.37,
+                "feasible_soft_cost": 64.23,
+                "soft_ratio_vs_planted": 0.811,
+                "avg_ms": 4.41
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 87.5,
+                "avg_hard_viol": 0.28,
+                "feasible_soft_cost": 52.56,
+                "soft_ratio_vs_planted": 0.808,
+                "avg_ms": 4.44
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.53,
+                  "soft_ratio_vs_planted": 0.799,
+                  "avg_ms": 4.54
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 92.0,
+                  "avg_hard_viol": 0.12,
+                  "feasible_soft_cost": 44.35,
+                  "soft_ratio_vs_planted": 0.794,
+                  "avg_ms": 4.42
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 84.0,
+                  "avg_hard_viol": 0.13,
+                  "feasible_soft_cost": 59.8,
+                  "soft_ratio_vs_planted": 0.81,
+                  "avg_ms": 4.41
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 76.0,
+                  "avg_hard_viol": 0.85,
+                  "feasible_soft_cost": 93.2,
+                  "soft_ratio_vs_planted": 0.834,
+                  "avg_ms": 4.4
+                }
+              }
+            }
+          }
+        },
+        "brick_b_neural_ired12": {
+          "ood_24_32_48_mean_std": {
+            "feasible_pct": {
+              "mean": 92.9,
+              "std": 1.015
+            },
+            "avg_hard_viol": {
+              "mean": 0.077,
+              "std": 0.015
+            },
+            "feasible_soft_cost": {
+              "mean": 61.577,
+              "std": 0.414
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.774,
+              "std": 0.002
+            },
+            "avg_ms": {
+              "mean": 6.223,
+              "std": 0.129
+            }
+          },
+          "overall_12_to_48_mean_std": {
+            "feasible_pct": {
+              "mean": 94.167,
+              "std": 0.764
+            },
+            "avg_hard_viol": {
+              "mean": 0.057,
+              "std": 0.015
+            },
+            "feasible_soft_cost": {
+              "mean": 51.4,
+              "std": 0.384
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.78,
+              "std": 0.002
+            },
+            "avg_ms": {
+              "mean": 6.26,
+              "std": 0.056
+            }
+          },
+          "by_n_mean_std": {
+            "12": {
+              "feasible_pct": {
+                "mean": 98.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 22.463,
+                "std": 0.108
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.796,
+                "std": 0.004
+              },
+              "avg_ms": {
+                "mean": 6.373,
+                "std": 0.194
+              }
+            },
+            "24": {
+              "feasible_pct": {
+                "mean": 96.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.033,
+                "std": 0.015
+              },
+              "feasible_soft_cost": {
+                "mean": 43.37,
+                "std": 0.19
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.778,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 6.17,
+                "std": 0.05
+              }
+            },
+            "32": {
+              "feasible_pct": {
+                "mean": 93.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.057,
+                "std": 0.015
+              },
+              "feasible_soft_cost": {
+                "mean": 56.987,
+                "std": 0.22
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.772,
+                "std": 0.002
+              },
+              "avg_ms": {
+                "mean": 6.157,
+                "std": 0.095
+              }
+            },
+            "48": {
+              "feasible_pct": {
+                "mean": 89.333,
+                "std": 3.055
+              },
+              "avg_hard_viol": {
+                "mean": 0.133,
+                "std": 0.061
+              },
+              "feasible_soft_cost": {
+                "mean": 85.943,
+                "std": 0.331
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.772,
+                "std": 0.005
+              },
+              "avg_ms": {
+                "mean": 6.333,
+                "std": 0.378
+              }
+            }
+          },
+          "per_seed": {
+            "0": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 94.0,
+                "avg_hard_viol": 0.06,
+                "feasible_soft_cost": 61.9,
+                "soft_ratio_vs_planted": 0.776,
+                "avg_ms": 6.17
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 95.0,
+                "avg_hard_viol": 0.04,
+                "feasible_soft_cost": 51.75,
+                "soft_ratio_vs_planted": 0.782,
+                "avg_ms": 6.25
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.54,
+                  "soft_ratio_vs_planted": 0.799,
+                  "avg_ms": 6.5
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 96.0,
+                  "avg_hard_viol": 0.05,
+                  "feasible_soft_cost": 43.18,
+                  "soft_ratio_vs_planted": 0.776,
+                  "avg_ms": 6.17
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 94.0,
+                  "avg_hard_viol": 0.04,
+                  "feasible_soft_cost": 57.24,
+                  "soft_ratio_vs_planted": 0.774,
+                  "avg_ms": 6.19
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 92.0,
+                  "avg_hard_viol": 0.08,
+                  "feasible_soft_cost": 86.2,
+                  "soft_ratio_vs_planted": 0.777,
+                  "avg_ms": 6.13
+                }
+              }
+            },
+            "1": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 92.0,
+                "avg_hard_viol": 0.09,
+                "feasible_soft_cost": 61.11,
+                "soft_ratio_vs_planted": 0.772,
+                "avg_ms": 6.37
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 93.5,
+                "avg_hard_viol": 0.07,
+                "feasible_soft_cost": 50.99,
+                "soft_ratio_vs_planted": 0.779,
+                "avg_ms": 6.32
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.51,
+                  "soft_ratio_vs_planted": 0.797,
+                  "avg_ms": 6.15
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 96.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 43.37,
+                  "soft_ratio_vs_planted": 0.777,
+                  "avg_ms": 6.12
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 94.0,
+                  "avg_hard_viol": 0.06,
+                  "feasible_soft_cost": 56.85,
+                  "soft_ratio_vs_planted": 0.772,
+                  "avg_ms": 6.23
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 86.0,
+                  "avg_hard_viol": 0.2,
+                  "feasible_soft_cost": 85.57,
+                  "soft_ratio_vs_planted": 0.767,
+                  "avg_ms": 6.77
+                }
+              }
+            },
+            "2": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 92.7,
+                "avg_hard_viol": 0.08,
+                "feasible_soft_cost": 61.72,
+                "soft_ratio_vs_planted": 0.774,
+                "avg_ms": 6.13
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 94.0,
+                "avg_hard_viol": 0.06,
+                "feasible_soft_cost": 51.46,
+                "soft_ratio_vs_planted": 0.779,
+                "avg_ms": 6.21
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.34,
+                  "soft_ratio_vs_planted": 0.792,
+                  "avg_ms": 6.47
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 96.0,
+                  "avg_hard_viol": 0.03,
+                  "feasible_soft_cost": 43.56,
+                  "soft_ratio_vs_planted": 0.782,
+                  "avg_ms": 6.22
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 92.0,
+                  "avg_hard_viol": 0.07,
+                  "feasible_soft_cost": 56.87,
+                  "soft_ratio_vs_planted": 0.77,
+                  "avg_ms": 6.05
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 90.0,
+                  "avg_hard_viol": 0.12,
+                  "feasible_soft_cost": 86.06,
+                  "soft_ratio_vs_planted": 0.771,
+                  "avg_ms": 6.1
+                }
+              }
+            }
+          }
+        },
+        "pure_physics_ired45": {
+          "ood_24_32_48_mean_std": {
+            "feasible_pct": {
+              "mean": 98.433,
+              "std": 0.751
+            },
+            "avg_hard_viol": {
+              "mean": 0.007,
+              "std": 0.006
+            },
+            "feasible_soft_cost": {
+              "mean": 58.553,
+              "std": 0.291
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.733,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 15.097,
+              "std": 0.257
+            }
+          },
+          "overall_12_to_48_mean_std": {
+            "feasible_pct": {
+              "mean": 98.667,
+              "std": 0.764
+            },
+            "avg_hard_viol": {
+              "mean": 0.007,
+              "std": 0.006
+            },
+            "feasible_soft_cost": {
+              "mean": 49.383,
+              "std": 0.28
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.746,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 15.307,
+              "std": 0.215
+            }
+          },
+          "by_n_mean_std": {
+            "12": {
+              "feasible_pct": {
+                "mean": 99.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 22.12,
+                "std": 0.01
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.785,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 15.94,
+                "std": 0.121
+              }
+            },
+            "24": {
+              "feasible_pct": {
+                "mean": 99.333,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.003,
+                "std": 0.006
+              },
+              "feasible_soft_cost": {
+                "mean": 40.967,
+                "std": 0.038
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.733,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 14.937,
+                "std": 0.072
+              }
+            },
+            "32": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 53.897,
+                "std": 0.025
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.731,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 15.153,
+                "std": 0.321
+              }
+            },
+            "48": {
+              "feasible_pct": {
+                "mean": 96.0,
+                "std": 2.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.023,
+                "std": 0.015
+              },
+              "feasible_soft_cost": {
+                "mean": 81.6,
+                "std": 0.475
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.734,
+                "std": 0.005
+              },
+              "avg_ms": {
+                "mean": 15.193,
+                "std": 0.482
+              }
+            }
+          },
+          "per_seed": {
+            "0": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 98.0,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 58.25,
+                "soft_ratio_vs_planted": 0.732,
+                "avg_ms": 15.03
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 98.5,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 49.07,
+                "soft_ratio_vs_planted": 0.745,
+                "avg_ms": 15.23
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.11,
+                  "soft_ratio_vs_planted": 0.784,
+                  "avg_ms": 15.83
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 41.01,
+                  "soft_ratio_vs_planted": 0.734,
+                  "avg_ms": 15.02
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 53.92,
+                  "soft_ratio_vs_planted": 0.731,
+                  "avg_ms": 15.12
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 94.0,
+                  "avg_hard_viol": 0.04,
+                  "feasible_soft_cost": 81.19,
+                  "soft_ratio_vs_planted": 0.73,
+                  "avg_ms": 14.93
+                }
+              }
+            },
+            "1": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 98.0,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 58.58,
+                "soft_ratio_vs_planted": 0.732,
+                "avg_ms": 15.38
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 98.0,
+                "avg_hard_viol": 0.01,
+                "feasible_soft_cost": 49.47,
+                "soft_ratio_vs_planted": 0.745,
+                "avg_ms": 15.55
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.13,
+                  "soft_ratio_vs_planted": 0.785,
+                  "avg_ms": 16.07
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.01,
+                  "feasible_soft_cost": 40.94,
+                  "soft_ratio_vs_planted": 0.733,
+                  "avg_ms": 14.9
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 53.87,
+                  "soft_ratio_vs_planted": 0.73,
+                  "avg_ms": 15.49
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 96.0,
+                  "avg_hard_viol": 0.02,
+                  "feasible_soft_cost": 81.49,
+                  "soft_ratio_vs_planted": 0.733,
+                  "avg_ms": 15.75
+                }
+              }
+            },
+            "2": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 58.83,
+                "soft_ratio_vs_planted": 0.734,
+                "avg_ms": 14.88
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.5,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 49.61,
+                "soft_ratio_vs_planted": 0.747,
+                "avg_ms": 15.14
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.12,
+                  "soft_ratio_vs_planted": 0.785,
+                  "avg_ms": 15.92
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 40.95,
+                  "soft_ratio_vs_planted": 0.733,
+                  "avg_ms": 14.89
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 53.9,
+                  "soft_ratio_vs_planted": 0.731,
+                  "avg_ms": 14.85
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.01,
+                  "feasible_soft_cost": 82.12,
+                  "soft_ratio_vs_planted": 0.74,
+                  "avg_ms": 14.9
+                }
+              }
+            }
+          }
+        },
+        "brick_b_neural_ired45": {
+          "ood_24_32_48_mean_std": {
+            "feasible_pct": {
+              "mean": 99.533,
+              "std": 0.404
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 58.36,
+              "std": 0.017
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.727,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 16.827,
+              "std": 0.302
+            }
+          },
+          "overall_12_to_48_mean_std": {
+            "feasible_pct": {
+              "mean": 99.333,
+              "std": 0.577
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 49.367,
+              "std": 0.042
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.742,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 17.043,
+              "std": 0.275
+            }
+          },
+          "by_n_mean_std": {
+            "12": {
+              "feasible_pct": {
+                "mean": 98.667,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 22.137,
+                "std": 0.031
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.785,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 17.713,
+                "std": 0.215
+              }
+            },
+            "24": {
+              "feasible_pct": {
+                "mean": 98.667,
+                "std": 1.155
+              },
+              "avg_hard_viol": {
+                "mean": 0.007,
+                "std": 0.006
+              },
+              "feasible_soft_cost": {
+                "mean": 41.063,
+                "std": 0.068
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.735,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 16.59,
+                "std": 0.017
+              }
+            },
+            "32": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 53.623,
+                "std": 0.06
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.727,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 16.863,
+                "std": 0.301
+              }
+            },
+            "48": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 80.157,
+                "std": 0.242
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.722,
+                "std": 0.002
+              },
+              "avg_ms": {
+                "mean": 17.027,
+                "std": 0.609
+              }
+            }
+          },
+          "per_seed": {
+            "0": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 58.37,
+                "soft_ratio_vs_planted": 0.727,
+                "avg_ms": 16.71
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.0,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 49.4,
+                "soft_ratio_vs_planted": 0.741,
+                "avg_ms": 16.96
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.11,
+                  "soft_ratio_vs_planted": 0.784,
+                  "avg_ms": 17.73
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.01,
+                  "feasible_soft_cost": 41.01,
+                  "soft_ratio_vs_planted": 0.734,
+                  "avg_ms": 16.61
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 53.68,
+                  "soft_ratio_vs_planted": 0.727,
+                  "avg_ms": 16.83
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 80.07,
+                  "soft_ratio_vs_planted": 0.721,
+                  "avg_ms": 16.69
+                }
+              }
+            },
+            "1": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 99.3,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 58.34,
+                "soft_ratio_vs_planted": 0.727,
+                "avg_ms": 17.17
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 99.0,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 49.38,
+                "soft_ratio_vs_planted": 0.741,
+                "avg_ms": 17.35
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.13,
+                  "soft_ratio_vs_planted": 0.785,
+                  "avg_ms": 17.92
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 98.0,
+                  "avg_hard_viol": 0.01,
+                  "feasible_soft_cost": 41.14,
+                  "soft_ratio_vs_planted": 0.736,
+                  "avg_ms": 16.58
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 53.56,
+                  "soft_ratio_vs_planted": 0.726,
+                  "avg_ms": 17.18
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 79.97,
+                  "soft_ratio_vs_planted": 0.72,
+                  "avg_ms": 17.73
+                }
+              }
+            },
+            "2": {
+              "ood_24_32_48": {
+                "n": 150,
+                "feasible_pct": 100.0,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 58.37,
+                "soft_ratio_vs_planted": 0.728,
+                "avg_ms": 16.6
+              },
+              "overall_12_to_48": {
+                "n": 200,
+                "feasible_pct": 100.0,
+                "avg_hard_viol": 0.0,
+                "feasible_soft_cost": 49.32,
+                "soft_ratio_vs_planted": 0.743,
+                "avg_ms": 16.82
+              },
+              "by_n": {
+                "12": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 22.17,
+                  "soft_ratio_vs_planted": 0.786,
+                  "avg_ms": 17.49
+                },
+                "24": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 41.04,
+                  "soft_ratio_vs_planted": 0.735,
+                  "avg_ms": 16.58
+                },
+                "32": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 53.63,
+                  "soft_ratio_vs_planted": 0.727,
+                  "avg_ms": 16.58
+                },
+                "48": {
+                  "n": 50,
+                  "feasible_pct": 100.0,
+                  "avg_hard_viol": 0.0,
+                  "feasible_soft_cost": 80.43,
+                  "soft_ratio_vs_planted": 0.724,
+                  "avg_ms": 16.66
+                }
+              }
+            }
+          }
+        }
+      },
+      "solver_statuses": {
+        "ortools_cpsat_41ms": {
+          "12": {
+            "OPTIMAL": 29,
+            "FEASIBLE": 21
+          },
+          "24": {
+            "FEASIBLE": 50
+          },
+          "32": {
+            "FEASIBLE": 50
+          },
+          "48": {
+            "FEASIBLE": 50
+          }
+        },
+        "ortools_cpsat_250ms": {
+          "12": {
+            "OPTIMAL": 50
+          },
+          "24": {
+            "FEASIBLE": 50
+          },
+          "32": {
+            "FEASIBLE": 50
+          },
+          "48": {
+            "FEASIBLE": 50
+          }
+        },
+        "scipy_highs_milp_41ms": {
+          "12": {
+            "TIME_LIMIT_FEAS": 50
+          },
+          "24": {
+            "TIME_LIMIT_FEAS": 50
+          },
+          "32": {
+            "TIME_LIMIT_FEAS": 49,
+            "NO_SOL_1": 1
+          },
+          "48": {
+            "TIME_LIMIT_FEAS": 50
+          }
+        },
+        "scipy_highs_milp_250ms": {
+          "12": {
+            "OPTIMAL": 6,
+            "TIME_LIMIT_FEAS": 44
+          },
+          "24": {
+            "TIME_LIMIT_FEAS": 50
+          },
+          "32": {
+            "TIME_LIMIT_FEAS": 50
+          },
+          "48": {
+            "TIME_LIMIT_FEAS": 50
+          }
+        }
+      },
+      "optimality_gap_vs_cpsat250": {
+        "12": {
+          "n_cpsat250_optimal": 50,
+          "n_total": 50,
+          "brick_b_neural_ired45_seed0_gap_vs_cpsat250_pct": 0.48,
+          "pure_physics_ired45_seed0_gap_vs_cpsat250_pct": 0.17,
+          "gpu_gibbs_sa_fixed_41ms_seed0_gap_vs_cpsat250_pct": 1.25,
+          "ortools_cpsat_41ms_gap_vs_cpsat250_pct": 0.72,
+          "scipy_highs_milp_250ms_gap_vs_cpsat250_pct": 2.4
+        },
+        "24": {
+          "n_cpsat250_optimal": 0,
+          "n_total": 50,
+          "brick_b_neural_ired45_seed0_gap_vs_cpsat250_pct": -1.03,
+          "pure_physics_ired45_seed0_gap_vs_cpsat250_pct": -1.07,
+          "gpu_gibbs_sa_fixed_41ms_seed0_gap_vs_cpsat250_pct": 2.68,
+          "ortools_cpsat_41ms_gap_vs_cpsat250_pct": 7.82,
+          "scipy_highs_milp_250ms_gap_vs_cpsat250_pct": 16.14
+        },
+        "32": {
+          "n_cpsat250_optimal": 0,
+          "n_total": 50,
+          "brick_b_neural_ired45_seed0_gap_vs_cpsat250_pct": -4.51,
+          "pure_physics_ired45_seed0_gap_vs_cpsat250_pct": -4.05,
+          "gpu_gibbs_sa_fixed_41ms_seed0_gap_vs_cpsat250_pct": 2.02,
+          "ortools_cpsat_41ms_gap_vs_cpsat250_pct": 7.72,
+          "scipy_highs_milp_250ms_gap_vs_cpsat250_pct": 19.68
+        },
+        "48": {
+          "n_cpsat250_optimal": 0,
+          "n_total": 50,
+          "brick_b_neural_ired45_seed0_gap_vs_cpsat250_pct": -9.37,
+          "pure_physics_ired45_seed0_gap_vs_cpsat250_pct": -8.13,
+          "gpu_gibbs_sa_fixed_41ms_seed0_gap_vs_cpsat250_pct": 3.28,
+          "ortools_cpsat_41ms_gap_vs_cpsat250_pct": 8.58,
+          "scipy_highs_milp_250ms_gap_vs_cpsat250_pct": 13.21
+        }
+      },
+      "ood_significance": {
+        "per_seed": {
+          "0": {
+            "neural12_vs_physics12_feas": {
+              "a_only_wins": 20,
+              "b_only_wins": 1,
+              "p_value": 2.098e-05
+            },
+            "neural12_vs_physics12_better": {
+              "a_wins": 124,
+              "b_wins": 13,
+              "p_value": 0.0
+            },
+            "neural45_vs_physics45_feas": {
+              "a_only_wins": 3,
+              "b_only_wins": 1,
+              "p_value": 0.625
+            },
+            "neural45_vs_physics45_better": {
+              "a_wins": 59,
+              "b_wins": 36,
+              "p_value": 0.023488
+            },
+            "neural45_vs_cpsat41_better": {
+              "a_wins": 146,
+              "b_wins": 3,
+              "p_value": 0.0
+            },
+            "neural45_vs_cpsat250_better": {
+              "a_wins": 122,
+              "b_wins": 22,
+              "p_value": 0.0
+            },
+            "neural45_vs_highs41_better": {
+              "a_wins": 149,
+              "b_wins": 1,
+              "p_value": 0.0
+            },
+            "neural45_vs_highs250_better": {
+              "a_wins": 148,
+              "b_wins": 2,
+              "p_value": 0.0
+            },
+            "neural45_vs_gpu_gibbs_fixed_better": {
+              "a_wins": 134,
+              "b_wins": 16,
+              "p_value": 0.0
+            },
+            "neural45_vs_cpu_sa41_better": {
+              "a_wins": 139,
+              "b_wins": 10,
+              "p_value": 0.0
+            },
+            "neural45_vs_dsatur41_better": {
+              "a_wins": 123,
+              "b_wins": 23,
+              "p_value": 0.0
+            }
+          },
+          "1": {
+            "neural12_vs_physics12_feas": {
+              "a_only_wins": 14,
+              "b_only_wins": 0,
+              "p_value": 0.00012207
+            },
+            "neural12_vs_physics12_better": {
+              "a_wins": 118,
+              "b_wins": 10,
+              "p_value": 0.0
+            },
+            "neural45_vs_physics45_feas": {
+              "a_only_wins": 2,
+              "b_only_wins": 0,
+              "p_value": 0.5
+            },
+            "neural45_vs_physics45_better": {
+              "a_wins": 60,
+              "b_wins": 38,
+              "p_value": 0.03336003
+            },
+            "neural45_vs_cpsat41_better": {
+              "a_wins": 146,
+              "b_wins": 3,
+              "p_value": 0.0
+            },
+            "neural45_vs_cpsat250_better": {
+              "a_wins": 119,
+              "b_wins": 26,
+              "p_value": 0.0
+            },
+            "neural45_vs_highs41_better": {
+              "a_wins": 149,
+              "b_wins": 1,
+              "p_value": 0.0
+            },
+            "neural45_vs_highs250_better": {
+              "a_wins": 147,
+              "b_wins": 2,
+              "p_value": 0.0
+            },
+            "neural45_vs_gpu_gibbs_fixed_better": {
+              "a_wins": 142,
+              "b_wins": 7,
+              "p_value": 0.0
+            },
+            "neural45_vs_cpu_sa41_better": {
+              "a_wins": 141,
+              "b_wins": 9,
+              "p_value": 0.0
+            },
+            "neural45_vs_dsatur41_better": {
+              "a_wins": 124,
+              "b_wins": 21,
+              "p_value": 0.0
+            }
+          },
+          "2": {
+            "neural12_vs_physics12_feas": {
+              "a_only_wins": 17,
+              "b_only_wins": 4,
+              "p_value": 0.00719738
+            },
+            "neural12_vs_physics12_better": {
+              "a_wins": 112,
+              "b_wins": 20,
+              "p_value": 0.0
+            },
+            "neural45_vs_physics45_feas": {
+              "a_only_wins": 1,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            },
+            "neural45_vs_physics45_better": {
+              "a_wins": 59,
+              "b_wins": 38,
+              "p_value": 0.04172932
+            },
+            "neural45_vs_cpsat41_better": {
+              "a_wins": 146,
+              "b_wins": 3,
+              "p_value": 0.0
+            },
+            "neural45_vs_cpsat250_better": {
+              "a_wins": 125,
+              "b_wins": 19,
+              "p_value": 0.0
+            },
+            "neural45_vs_highs41_better": {
+              "a_wins": 150,
+              "b_wins": 0,
+              "p_value": 0.0
+            },
+            "neural45_vs_highs250_better": {
+              "a_wins": 148,
+              "b_wins": 2,
+              "p_value": 0.0
+            },
+            "neural45_vs_gpu_gibbs_fixed_better": {
+              "a_wins": 134,
+              "b_wins": 16,
+              "p_value": 0.0
+            },
+            "neural45_vs_cpu_sa41_better": {
+              "a_wins": 142,
+              "b_wins": 8,
+              "p_value": 0.0
+            },
+            "neural45_vs_dsatur41_better": {
+              "a_wins": 124,
+              "b_wins": 22,
+              "p_value": 0.0
+            }
+          }
+        },
+        "pooled_3seeds": {
+          "neural12_vs_physics12_feas": {
+            "a_only_wins": 51,
+            "b_only_wins": 5,
+            "p_value": 0.0
+          },
+          "neural12_vs_physics12_better": {
+            "a_wins": 354,
+            "b_wins": 43,
+            "p_value": 0.0
+          },
+          "neural45_vs_physics45_feas": {
+            "a_only_wins": 6,
+            "b_only_wins": 1,
+            "p_value": 0.125
+          },
+          "neural45_vs_physics45_better": {
+            "a_wins": 178,
+            "b_wins": 112,
+            "p_value": 0.00012706
+          }
+        }
+      },
+      "elapsed_s": 200.9
+    },
+    "17B_relfol_paraphrase_audit": {
+      "n_items": 180,
+      "z3_gold_template_verified": "180/180",
+      "z3_gold_template_failures": [],
+      "relfol_ood": {
+        "n": 180,
+        "overall_pct": 100.0,
+        "by_answer": {
+          "False": 100.0,
+          "True": 100.0,
+          "Unknown": 100.0
+        },
+        "avg_ms": 33.8,
+        "avg_tok": 0.0,
+        "by_category": {
+          "Binary_RoleSwap": 100.0,
+          "Existential_Witness": 100.0,
+          "MultiQuant_AllXY": 100.0,
+          "Negated_Universal_No": 100.0,
+          "Universal_2ary_Chain": 100.0,
+          "XOR_Disjunction_Refute": 100.0
+        }
+      },
+      "relfol_para": {
+        "n": 180,
+        "overall_pct": 33.3,
+        "by_answer": {
+          "False": 0.0,
+          "True": 0.0,
+          "Unknown": 100.0
+        },
+        "avg_ms": 45.0,
+        "avg_tok": 0.0,
+        "by_category": {
+          "Binary_RoleSwap": 33.3,
+          "Existential_Witness": 33.3,
+          "MultiQuant_AllXY": 33.3,
+          "Negated_Universal_No": 33.3,
+          "Universal_2ary_Chain": 33.3,
+          "XOR_Disjunction_Refute": 33.3
+        }
+      },
+      "overall_drop_pp": 66.7,
+      "drop_by_category_pp": {
+        "Binary_RoleSwap": 66.7,
+        "Existential_Witness": 66.7,
+        "MultiQuant_AllXY": 66.7,
+        "Negated_Universal_No": 66.7,
+        "Universal_2ary_Chain": 66.7,
+        "XOR_Disjunction_Refute": 66.7
+      },
+      "mcnemar_ood_vs_para": {
+        "a_only_wins": 120,
+        "b_only_wins": 0,
+        "p_value": 0.0
+      },
+      "sample_failure_traces_by_cat": {
+        "Binary_RoleSwap": {
+          "premises": [
+            "Vortx-31 is calibrated by Xylar-86.",
+            "Vortx-31 is characterized as krenous.",
+            "Whenever Vortx-31 is calibrated by Xylar-86, it holds that Vortx-31 is drelous."
+          ],
+          "question": "It is the case that Vortx-31 is drelous.",
+          "gold": "True",
+          "pred": "Unknown",
+          "decoded_premises_fol": [
+            "Calibrated_by(vortx_31, xylar_86)",
+            "Characterized_krenou(vortx_31)",
+            "∀x (Calibrated_by(vortx_31, vortx_31_xylar_86) → (Xylar_86(x, xylar_86) ∧ Drelou(x)))"
+          ],
+          "decoded_question_fol": "∃x Case(x, vortx_31)"
+        },
+        "Universal_2ary_Chain": {
+          "premises": [
+            "Xylar-82 is characterized as krenous, and the falmic vault-2 is calibrated by Xylar-82.",
+            "Whenever someone is krenous and the falmic vault-2 is calibrated by them, the tuvic vault-8 is intercepted by them.",
+            "Whenever the tuvic vault-8 is intercepted by an entity, that entity is drelal."
+          ],
+          "question": "It is the case that Xylar-82 is drelal.",
+          "gold": "True",
+          "pred": "Unknown",
+          "decoded_premises_fol": [
+            "(Characterized(xylar_82) ∧ Krenou_falmic(xylar_82) ∧ By(xylar_82))",
+            "∀x ((Krenou(x) ∧ Falmic(x, falmic_vault_2_calibrated)) → By_tuvic_vault_8_intercepted(x))",
+            "∀x ((Tuvic_vault_8(x) ∧ Intercepted_by(x)) → Drelal(x))"
+          ],
+          "decoded_question_fol": "Case(xylar_82, xylar_82)"
+        },
+        "XOR_Disjunction_Refute": {
+          "premises": [
+            "Whenever the falmic vault-1 is calibrated by someone, it is either the case that they are krenic or that they are drelal, but not both.",
+            "the falmic vault-1 is calibrated by Xylar-85.",
+            "It is not the case that Xylar-85 is krenic."
+          ],
+          "question": "It is the case that Xylar-85 is drelal.",
+          "gold": "True",
+          "pred": "Unknown",
+          "decoded_premises_fol": [
+            "∀x ∀y ((Falmic(x, y) ∧ Vault_1_calibrated_by(x, y)) → (Krenic(vault_1) ⊕ ¬Krenic(x)))",
+            "Calibrated_by(falmic_vault_1, vault_1_xylar_85)",
+            "∀x (Case(x, xylar_85) → Krenic(x))"
+          ],
+          "decoded_question_fol": "∃x Case(x, xylar_85)"
+        },
+        "Existential_Witness": {
+          "premises": [
+            "Xylar-68 is characterized as krenal, and the falmic vault-4 is calibrated by Xylar-68.",
+            "Whenever the falmic vault-4 is calibrated by someone, that individual is drelic.",
+            "Not a single drelic is pelmous."
+          ],
+          "question": "There exists a drelic that is someone by whom the falmic vault-4 is calibrated.",
+          "gold": "True",
+          "pred": "Unknown",
+          "decoded_premises_fol": [
+            "(Characterized(xylar_68) ∧ Krenal_falmic(xylar_68) ∧ Calibrated_xylar_68(xylar_68))",
+            "∀x ∀y ((Falmic(x, x) ∧ Calibrated_by(x, y)) → Drelic(y))",
+            "∃x (Single_drelic(x) ∧ ¬Pelmou(x))"
+          ],
+          "decoded_question_fol": "∃x (Exist_drelic(x) ∧ By(x, y) ∧ Falmic_vault_4_calibrated(y))"
+        },
+        "MultiQuant_AllXY": {
+          "premises": [
+            "Xylar-80 is characterized as krenal.",
+            "Vortx-34 is calibrated by Xylar-80.",
+            "Whenever someone is calibrated by a krenal, they are drelal."
+          ],
+          "question": "It is the case that Vortx-34 is drelal.",
+          "gold": "True",
+          "pred": "Unknown",
+          "decoded_premises_fol": [
+            "Characterized_krenal(xylar_80)",
+            "Calibrated_by(vortx_34_xylar_80, xylar_80)",
+            "∀x (Calibrated_by(x, krenal) → Krenal_drelal(x))"
+          ],
+          "decoded_question_fol": "∃x Case(x, vortx_34)"
+        },
+        "Negated_Universal_No": {
+          "premises": [
+            "Xylar-61 is characterized as krenal, and the falmic vault-2 is calibrated by Xylar-61.",
+            "Not a single krenal by whom the falmic vault-2 is calibrated can intercept the tuvic vault-8.",
+            "Whenever the tuvic vault-8 is intercepted by someone, that individual is drelic."
+          ],
+          "question": "It is not the case that the tuvic vault-8 is intercepted by Xylar-61.",
+          "gold": "True",
+          "pred": "Unknown",
+          "decoded_premises_fol": [
+            "(Characterized(xylar_61) ∧ Krenal_falmic(xylar_61))",
+            "∀x ((Single_krenal_by(x) ∧ By(x, falmic_vault_2)) → Intercept_tuvic_vault_8(x))",
+            "∀x ∀y ((Tuvic_vault_8(y) ∧ Intercepted_by(x, y)) → Drelic(y))"
+          ],
+          "decoded_question_fol": "∀x (Case(x) ∧ ¬Tuvic_intercepted_by(x, xylar_61))"
+        }
+      },
+      "elapsed_s": 15.0
+    },
+    "17C_brick_v_ram_deconfounded_porter": {
+      "ram_savings": {
+        "10000": {
+          "n_active_facts": 10000,
+          "memory_mb": 9.85,
+          "historical_mb_with_z_fhrr": 20.6,
+          "savings_pct": 52.2,
+          "bytes_per_active_fact": 1033.0,
+          "has_dead_z_fhrr_attr": false,
+          "compact_test": {
+            "removed_tombstones": 5000,
+            "active_after": 5000,
+            "before_mb": 9.85,
+            "after_mb": 4.93
+          }
+        },
+        "50000": {
+          "n_active_facts": 50000,
+          "memory_mb": 49.26,
+          "historical_mb_with_z_fhrr": 99.1,
+          "savings_pct": 50.3,
+          "bytes_per_active_fact": 1033.0,
+          "has_dead_z_fhrr_attr": false
+        }
+      },
+      "deconfounded_suite2": {
+        "n_facts": 10000,
+        "seeds": [
+          12345,
+          12346,
+          12347,
+          12348,
+          12349
+        ],
+        "summary": {
+          "brick1_plus_v": {
+            "n": 30,
+            "overall_pct": 90.0,
+            "by_category": {
+              "Alt_Support_Preserve": 100.0,
+              "Base_MultiHop": 100.0,
+              "Belief_Revision_Cascade": 100.0,
+              "Morph_Drift_Query": 40.0,
+              "OWA_Unknown": 100.0,
+              "Rule_Retract_Cascade": 100.0
+            }
+          },
+          "exact_symbolic": {
+            "n": 30,
+            "overall_pct": 83.3,
+            "by_category": {
+              "Alt_Support_Preserve": 100.0,
+              "Base_MultiHop": 100.0,
+              "Belief_Revision_Cascade": 100.0,
+              "Morph_Drift_Query": 0.0,
+              "OWA_Unknown": 100.0,
+              "Rule_Retract_Cascade": 100.0
+            }
+          },
+          "exact_symbolic_porter": {
+            "n": 30,
+            "overall_pct": 100.0,
+            "by_category": {
+              "Alt_Support_Preserve": 100.0,
+              "Base_MultiHop": 100.0,
+              "Belief_Revision_Cascade": 100.0,
+              "Morph_Drift_Query": 100.0,
+              "OWA_Unknown": 100.0,
+              "Rule_Retract_Cascade": 100.0
+            }
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 12345,
+            "chain_spec_idx": 0,
+            "morph_pair": [
+              "is glowing bright",
+              "is glow bright"
+            ],
+            "ingest_s": 17.84,
+            "acc_pct": {
+              "brick1_plus_v": 100.0,
+              "exact_symbolic": 83.3,
+              "exact_symbolic_porter": 100.0
+            },
+            "morph_ok": {
+              "brick1_plus_v": true,
+              "exact_symbolic": false,
+              "exact_symbolic_porter": true
+            }
+          },
+          {
+            "seed": 12346,
+            "chain_spec_idx": 1,
+            "morph_pair": [
+              "is vibrating fast",
+              "is vibrate fast"
+            ],
+            "ingest_s": 17.5,
+            "acc_pct": {
+              "brick1_plus_v": 83.3,
+              "exact_symbolic": 83.3,
+              "exact_symbolic_porter": 100.0
+            },
+            "morph_ok": {
+              "brick1_plus_v": false,
+              "exact_symbolic": false,
+              "exact_symbolic_porter": true
+            }
+          },
+          {
+            "seed": 12347,
+            "chain_spec_idx": 2,
+            "morph_pair": [
+              "is drifting upward",
+              "is drift upward"
+            ],
+            "ingest_s": 17.37,
+            "acc_pct": {
+              "brick1_plus_v": 83.3,
+              "exact_symbolic": 83.3,
+              "exact_symbolic_porter": 100.0
+            },
+            "morph_ok": {
+              "brick1_plus_v": false,
+              "exact_symbolic": false,
+              "exact_symbolic_porter": true
+            }
+          },
+          {
+            "seed": 12348,
+            "chain_spec_idx": 3,
+            "morph_pair": [
+              "is humming loudly",
+              "is hum loudly"
+            ],
+            "ingest_s": 17.23,
+            "acc_pct": {
+              "brick1_plus_v": 83.3,
+              "exact_symbolic": 83.3,
+              "exact_symbolic_porter": 100.0
+            },
+            "morph_ok": {
+              "brick1_plus_v": false,
+              "exact_symbolic": false,
+              "exact_symbolic_porter": true
+            }
+          },
+          {
+            "seed": 12349,
+            "chain_spec_idx": 4,
+            "morph_pair": [
+              "is sparking wildly",
+              "is spark wildly"
+            ],
+            "ingest_s": 17.27,
+            "acc_pct": {
+              "brick1_plus_v": 100.0,
+              "exact_symbolic": 83.3,
+              "exact_symbolic_porter": 100.0
+            },
+            "morph_ok": {
+              "brick1_plus_v": true,
+              "exact_symbolic": false,
+              "exact_symbolic_porter": true
+            }
+          }
+        ]
+      },
+      "unseen_morph_25_pairs": {
+        "summary": {
+          "brick1_plus_v": {
+            "drift_n": 25,
+            "drift_ok": 14,
+            "drift_pct": 56.0,
+            "neg_ctrl_unknown_pct": 100.0
+          },
+          "exact_symbolic": {
+            "drift_n": 25,
+            "drift_ok": 0,
+            "drift_pct": 0.0,
+            "neg_ctrl_unknown_pct": 100.0
+          },
+          "exact_symbolic_porter": {
+            "drift_n": 25,
+            "drift_ok": 25,
+            "drift_pct": 100.0,
+            "neg_ctrl_unknown_pct": 100.0
+          }
+        },
+        "mcnemar": {
+          "brick1_v_vs_exact": {
+            "a_only_wins": 14,
+            "b_only_wins": 0,
+            "p_value": 0.00012207
+          },
+          "brick1_v_vs_porter": {
+            "a_only_wins": 0,
+            "b_only_wins": 11,
+            "p_value": 0.00097656
+          },
+          "porter_vs_exact": {
+            "a_only_wins": 25,
+            "b_only_wins": 0,
+            "p_value": 6e-08
+          }
+        },
+        "details": [
+          {
+            "pair": [
+              "is walking quickly",
+              "is walk quickly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is heating rapidly",
+              "is heat rapidly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is cooling slowly",
+              "is cool slowly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is spinning briskly",
+              "is spin briskly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is dripping steadily",
+              "is drip steadily"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is freezing solid",
+              "is freeze solid"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is melting evenly",
+              "is melt evenly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is blinking softly",
+              "is blink softly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is pulsing sharply",
+              "is pulse sharply"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is flowing smoothly",
+              "is flow smoothly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is cracking cleanly",
+              "is crack cleanly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is boiling fiercely",
+              "is boil fiercely"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is bending slightly",
+              "is bend slightly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is burning dimly",
+              "is burn dimly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is shifting abruptly",
+              "is shift abruptly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is clicking lightly",
+              "is click lightly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is flickering faintly",
+              "is flicker faintly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is sinking gradually",
+              "is sink gradually"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is floating gently",
+              "is float gently"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is swelling visibly",
+              "is swell visibly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is fading swiftly",
+              "is fade swiftly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is rotating steadily",
+              "is rotate steadily"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is charging slowly",
+              "is charge slowly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is leaking quietly",
+              "is leak quietly"
+            ],
+            "brick1_plus_v": "True",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          },
+          {
+            "pair": [
+              "is rusting slowly",
+              "is rust slowly"
+            ],
+            "brick1_plus_v": "Unknown",
+            "exact_symbolic": "Unknown",
+            "exact_symbolic_porter": "True",
+            "neg_ctrl_gold_unknown": {
+              "brick1_plus_v": "Unknown",
+              "exact_symbolic": "Unknown",
+              "exact_symbolic_porter": "Unknown"
+            }
+          }
+        ]
+      },
+      "elapsed_s": 92.6
+    },
+    "17D_folio_z3_vs_vsa": {
+      "gold_fol_folio": {
+        "z3": {
+          "n": 203,
+          "overall_pct": 72.9,
+          "by_answer": {
+            "False": 56.5,
+            "True": 61.1,
+            "Unknown": 100.0
+          },
+          "avg_ms": 6.1,
+          "avg_tok": 0.0,
+          "timeouts": 0,
+          "base_inconsistent_count": 4,
+          "parse_ok_pct": 97.5
+        },
+        "vsa_soft": {
+          "n": 203,
+          "overall_pct": 68.0,
+          "by_answer": {
+            "False": 46.8,
+            "True": 56.9,
+            "Unknown": 98.6
+          },
+          "avg_ms": 45.9,
+          "avg_tok": 0.0,
+          "mode_arg_supported": true,
+          "tau_val60": -8.7,
+          "val60_acc_pct": 68.3,
+          "parse_ok_pct": 97.5,
+          "base_inconsistent_count": 4
+        },
+        "vsa_exact": {
+          "n": 203,
+          "overall_pct": 67.0,
+          "by_answer": {
+            "False": 45.2,
+            "True": 55.6,
+            "Unknown": 98.6
+          },
+          "avg_ms": 46.2,
+          "avg_tok": 0.0,
+          "mode_arg_supported": true,
+          "tau_val60": -8.7,
+          "val60_acc_pct": 66.7,
+          "parse_ok_pct": 97.5,
+          "base_inconsistent_count": 4
+        },
+        "agreement": {
+          "z3_vs_vsa_exact_pct": 93.1,
+          "z3_vs_vsa_soft_pct": 92.1,
+          "vsa_exact_vs_soft_pct": 99.0
+        },
+        "mcnemar": {
+          "z3_vs_vsa_exact": {
+            "a_only_wins": 12,
+            "b_only_wins": 0,
+            "p_value": 0.00048828
+          },
+          "z3_vs_vsa_soft": {
+            "a_only_wins": 12,
+            "b_only_wins": 2,
+            "p_value": 0.01293945
+          },
+          "vsa_exact_vs_soft": {
+            "a_only_wins": 0,
+            "b_only_wins": 2,
+            "p_value": 0.5
+          }
+        }
+      },
+      "qlora_3b_fol_folio": {
+        "z3": {
+          "n": 203,
+          "overall_pct": 62.1,
+          "by_answer": {
+            "False": 38.7,
+            "True": 50.0,
+            "Unknown": 95.7
+          },
+          "avg_ms": 5.2,
+          "avg_tok": 0.0,
+          "timeouts": 0,
+          "base_inconsistent_count": 4,
+          "parse_ok_pct": 99.0
+        },
+        "vsa_soft": {
+          "n": 203,
+          "overall_pct": 58.6,
+          "by_answer": {
+            "False": 35.5,
+            "True": 43.1,
+            "Unknown": 95.7
+          },
+          "avg_ms": 29.0,
+          "avg_tok": 0.0,
+          "mode_arg_supported": true,
+          "tau_val60": -8.7,
+          "val60_acc_pct": 56.7,
+          "parse_ok_pct": 99.0,
+          "base_inconsistent_count": 4
+        },
+        "vsa_exact": {
+          "n": 203,
+          "overall_pct": 58.6,
+          "by_answer": {
+            "False": 35.5,
+            "True": 43.1,
+            "Unknown": 95.7
+          },
+          "avg_ms": 28.1,
+          "avg_tok": 0.0,
+          "mode_arg_supported": true,
+          "tau_val60": -8.7,
+          "val60_acc_pct": 56.7,
+          "parse_ok_pct": 99.0,
+          "base_inconsistent_count": 4
+        },
+        "agreement": {
+          "z3_vs_vsa_exact_pct": 96.6,
+          "z3_vs_vsa_soft_pct": 96.6,
+          "vsa_exact_vs_soft_pct": 100.0
+        },
+        "mcnemar": {
+          "z3_vs_vsa_exact": {
+            "a_only_wins": 7,
+            "b_only_wins": 0,
+            "p_value": 0.015625
+          },
+          "z3_vs_vsa_soft": {
+            "a_only_wins": 7,
+            "b_only_wins": 0,
+            "p_value": 0.015625
+          },
+          "vsa_exact_vs_soft": {
+            "a_only_wins": 0,
+            "b_only_wins": 0,
+            "p_value": 1.0
+          }
+        }
+      },
+      "adversarial_10": [
+        {
+          "case": "quant_swap_invalid",
+          "gold": "Unknown",
+          "z3": "Unknown",
+          "vsa_soft": "Unknown",
+          "vsa_exact": "Unknown",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "quant_swap_valid",
+          "gold": "True",
+          "z3": "True",
+          "vsa_soft": "True",
+          "vsa_exact": "True",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "quant_duality",
+          "gold": "True",
+          "z3": "True",
+          "vsa_soft": "Unknown",
+          "vsa_exact": "Unknown",
+          "ok_z3": true,
+          "ok_soft": false,
+          "ok_exact": false
+        },
+        {
+          "case": "neq_no_collapse",
+          "gold": "Unknown",
+          "z3": "Unknown",
+          "vsa_soft": "Unknown",
+          "vsa_exact": "Unknown",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "neq_eq_inconsistent_guard",
+          "gold": "Unknown",
+          "z3": "Unknown",
+          "vsa_soft": "Unknown",
+          "vsa_exact": "Unknown",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "modus_tollens",
+          "gold": "False",
+          "z3": "False",
+          "vsa_soft": "False",
+          "vsa_exact": "False",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "xor_elimination",
+          "gold": "False",
+          "z3": "False",
+          "vsa_soft": "False",
+          "vsa_exact": "False",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "cyrillic_role_swap",
+          "gold": "Unknown",
+          "z3": "Unknown",
+          "vsa_soft": "Unknown",
+          "vsa_exact": "Unknown",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "cyrillic_identity",
+          "gold": "True",
+          "z3": "True",
+          "vsa_soft": "True",
+          "vsa_exact": "True",
+          "ok_z3": true,
+          "ok_soft": true,
+          "ok_exact": true
+        },
+        {
+          "case": "parser_soundness_junk_neq_cyrillic",
+          "gold": "PASS",
+          "junk_is_none": true,
+          "neq_ast": "FolLit(pred='__eq__', args=('a', 'b'), pol=1)",
+          "cyr_ast": "FolLit(pred='mentors', args=('zorv_9x', 'ксенон_77'), pol=0)",
+          "ok_parser": true
+        }
+      ],
+      "elapsed_s": 42.5
+    },
+    "17E_dual_process_hooks_breakdown": {
+      "system1_class_used": "System1NLIClassifier",
+      "single_pass_verified": true,
+      "global_max_hook_calls": {
+        "brick1_rel": 1,
+        "brick1_horn": 1,
+        "whole_story": 1,
+        "system1": 1
+      },
+      "thresholds": {
+        "tau_rel_complete": 0.99,
+        "tau_rel_vsa": -8.7,
+        "tau_horn_complete": 0.995,
+        "tau_horn_conf": 0.96,
+        "tau_horn_vsa": -9.5,
+        "tau_horn_complete_vsa": -9.2,
+        "tau_horn_margin": 1.5,
+        "tau_ws_conf": 0.92,
+        "tau_ws_vsa": -8.7,
+        "tau_ws_margin": 1.0,
+        "theta_ws_pred": 0.5,
+        "theta_ws_const": 0.5
+      },
+      "benchmarks": {
+        "folio_val_60": {
+          "system1_only": {
+            "n": 60,
+            "overall_pct": 63.3,
+            "by_answer": {
+              "False": 60.0,
+              "True": 65.0,
+              "Unknown": 65.0
+            },
+            "avg_ms": 16.1,
+            "avg_tok": 0.0,
+            "by_category": {
+              "all": 63.3
+            },
+            "routes": {
+              "S1_LatentEnergy": 60
+            },
+            "s2_fired_count": 0,
+            "s2_fired_precision_pct": null
+          },
+          "system2_only": {
+            "n": 60,
+            "overall_pct": 50.0,
+            "by_answer": {
+              "False": 20.0,
+              "True": 30.0,
+              "Unknown": 100.0
+            },
+            "avg_ms": 85.3,
+            "avg_tok": 0.0,
+            "by_category": {
+              "all": 50.0
+            },
+            "routes": {
+              "S2_Abstain_Unknown": 50,
+              "S2_WholeStory_Proved": 6,
+              "S2_Horn_Proved": 4
+            },
+            "s2_fired_count": 10,
+            "s2_fired_precision_pct": 100.0
+          },
+          "dual": {
+            "n": 60,
+            "overall_pct": 68.3,
+            "by_answer": {
+              "False": 65.0,
+              "True": 75.0,
+              "Unknown": 65.0
+            },
+            "avg_ms": 96.5,
+            "avg_tok": 0.0,
+            "by_category": {
+              "all": 68.3
+            },
+            "routes": {
+              "S1_LatentEnergy_Fallback": 50,
+              "S2_WholeStory_Proved": 6,
+              "S2_Horn_Proved": 4
+            },
+            "s2_fired_count": 10,
+            "s2_fired_precision_pct": 100.0
+          },
+          "dual_minus_max_single_pp": 5.0,
+          "max_hook_calls_per_episode": {
+            "system1_only": {
+              "brick1_rel": 0,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 1
+            },
+            "system2_only": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 0
+            },
+            "dual": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 1
+            }
+          },
+          "mcnemar_dual_vs_s1": {
+            "a_only_wins": 3,
+            "b_only_wins": 0,
+            "p_value": 0.25
+          },
+          "mcnemar_dual_vs_s2": {
+            "a_only_wins": 18,
+            "b_only_wins": 7,
+            "p_value": 0.04328525
+          }
+        },
+        "folio_203": {
+          "system1_only": {
+            "n": 203,
+            "overall_pct": 70.0,
+            "by_answer": {
+              "False": 67.7,
+              "True": 68.1,
+              "Unknown": 73.9
+            },
+            "avg_ms": 15.4,
+            "avg_tok": 0.0,
+            "by_category": {
+              "all": 70.0
+            },
+            "routes": {
+              "S1_LatentEnergy": 203
+            },
+            "s2_fired_count": 0,
+            "s2_fired_precision_pct": null
+          },
+          "system2_only": {
+            "n": 203,
+            "overall_pct": 38.4,
+            "by_answer": {
+              "False": 9.7,
+              "True": 13.9,
+              "Unknown": 89.9
+            },
+            "avg_ms": 75.6,
+            "avg_tok": 0.0,
+            "by_category": {
+              "all": 38.4
+            },
+            "routes": {
+              "S2_Abstain_Unknown": 163,
+              "S2_WholeStory_Proved": 18,
+              "S2_RelFOL_Complete": 9,
+              "S2_Horn_Proved": 12,
+              "S2_Horn_Complete": 1
+            },
+            "s2_fired_count": 40,
+            "s2_fired_precision_pct": 52.5
+          },
+          "dual": {
+            "n": 203,
+            "overall_pct": 66.0,
+            "by_answer": {
+              "False": 61.3,
+              "True": 66.7,
+              "Unknown": 69.6
+            },
+            "avg_ms": 89.4,
+            "avg_tok": 0.0,
+            "by_category": {
+              "all": 66.0
+            },
+            "routes": {
+              "S1_LatentEnergy_Fallback": 163,
+              "S2_WholeStory_Proved": 18,
+              "S2_RelFOL_Complete": 9,
+              "S2_Horn_Proved": 12,
+              "S2_Horn_Complete": 1
+            },
+            "s2_fired_count": 40,
+            "s2_fired_precision_pct": 52.5
+          },
+          "dual_minus_max_single_pp": -4.0,
+          "max_hook_calls_per_episode": {
+            "system1_only": {
+              "brick1_rel": 0,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 1
+            },
+            "system2_only": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 0
+            },
+            "dual": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 1
+            }
+          },
+          "mcnemar_dual_vs_s1": {
+            "a_only_wins": 5,
+            "b_only_wins": 13,
+            "p_value": 0.09625244
+          },
+          "mcnemar_dual_vs_s2": {
+            "a_only_wins": 70,
+            "b_only_wins": 14,
+            "p_value": 0.0
+          }
+        },
+        "relfol_ood_180": {
+          "system1_only": {
+            "n": 180,
+            "overall_pct": 54.4,
+            "by_answer": {
+              "False": 66.7,
+              "True": 46.7,
+              "Unknown": 50.0
+            },
+            "avg_ms": 14.9,
+            "avg_tok": 0.0,
+            "by_category": {
+              "Binary_RoleSwap": 60.0,
+              "Existential_Witness": 36.7,
+              "MultiQuant_AllXY": 46.7,
+              "Negated_Universal_No": 90.0,
+              "Universal_2ary_Chain": 63.3,
+              "XOR_Disjunction_Refute": 30.0
+            },
+            "routes": {
+              "S1_LatentEnergy": 180
+            },
+            "s2_fired_count": 0,
+            "s2_fired_precision_pct": null
+          },
+          "system2_only": {
+            "n": 180,
+            "overall_pct": 100.0,
+            "by_answer": {
+              "False": 100.0,
+              "True": 100.0,
+              "Unknown": 100.0
+            },
+            "avg_ms": 20.8,
+            "avg_tok": 0.0,
+            "by_category": {
+              "Binary_RoleSwap": 100.0,
+              "Existential_Witness": 100.0,
+              "MultiQuant_AllXY": 100.0,
+              "Negated_Universal_No": 100.0,
+              "Universal_2ary_Chain": 100.0,
+              "XOR_Disjunction_Refute": 100.0
+            },
+            "routes": {
+              "S2_RelFOL_Complete": 180
+            },
+            "s2_fired_count": 180,
+            "s2_fired_precision_pct": 100.0
+          },
+          "dual": {
+            "n": 180,
+            "overall_pct": 100.0,
+            "by_answer": {
+              "False": 100.0,
+              "True": 100.0,
+              "Unknown": 100.0
+            },
+            "avg_ms": 20.9,
+            "avg_tok": 0.0,
+            "by_category": {
+              "Binary_RoleSwap": 100.0,
+              "Existential_Witness": 100.0,
+              "MultiQuant_AllXY": 100.0,
+              "Negated_Universal_No": 100.0,
+              "Universal_2ary_Chain": 100.0,
+              "XOR_Disjunction_Refute": 100.0
+            },
+            "routes": {
+              "S2_RelFOL_Complete": 180
+            },
+            "s2_fired_count": 180,
+            "s2_fired_precision_pct": 100.0
+          },
+          "dual_minus_max_single_pp": 0.0,
+          "max_hook_calls_per_episode": {
+            "system1_only": {
+              "brick1_rel": 0,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 1
+            },
+            "system2_only": {
+              "brick1_rel": 1,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 0
+            },
+            "dual": {
+              "brick1_rel": 1,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 0
+            }
+          },
+          "mcnemar_dual_vs_s1": {
+            "a_only_wins": 82,
+            "b_only_wins": 0,
+            "p_value": 0.0
+          },
+          "mcnemar_dual_vs_s2": {
+            "a_only_wins": 0,
+            "b_only_wins": 0,
+            "p_value": 1.0
+          }
+        },
+        "relfol_para_180": {
+          "system1_only": {
+            "n": 180,
+            "overall_pct": 72.8,
+            "by_answer": {
+              "False": 83.3,
+              "True": 90.0,
+              "Unknown": 45.0
+            },
+            "avg_ms": 15.3,
+            "avg_tok": 0.0,
+            "by_category": {
+              "Binary_RoleSwap": 66.7,
+              "Existential_Witness": 93.3,
+              "MultiQuant_AllXY": 66.7,
+              "Negated_Universal_No": 63.3,
+              "Universal_2ary_Chain": 93.3,
+              "XOR_Disjunction_Refute": 53.3
+            },
+            "routes": {
+              "S1_LatentEnergy": 180
+            },
+            "s2_fired_count": 0,
+            "s2_fired_precision_pct": null
+          },
+          "system2_only": {
+            "n": 180,
+            "overall_pct": 40.6,
+            "by_answer": {
+              "False": 13.3,
+              "True": 13.3,
+              "Unknown": 95.0
+            },
+            "avg_ms": 54.0,
+            "avg_tok": 0.0,
+            "by_category": {
+              "Binary_RoleSwap": 73.3,
+              "Existential_Witness": 40.0,
+              "MultiQuant_AllXY": 33.3,
+              "Negated_Universal_No": 30.0,
+              "Universal_2ary_Chain": 33.3,
+              "XOR_Disjunction_Refute": 33.3
+            },
+            "routes": {
+              "S2_WholeStory_Proved": 23,
+              "S2_Abstain_Unknown": 138,
+              "S2_RelFOL_Complete": 10,
+              "S2_Horn_Complete": 4,
+              "S2_Horn_Proved": 5
+            },
+            "s2_fired_count": 42,
+            "s2_fired_precision_pct": 50.0
+          },
+          "dual": {
+            "n": 180,
+            "overall_pct": 63.9,
+            "by_answer": {
+              "False": 65.0,
+              "True": 78.3,
+              "Unknown": 48.3
+            },
+            "avg_ms": 68.1,
+            "avg_tok": 0.0,
+            "by_category": {
+              "Binary_RoleSwap": 70.0,
+              "Existential_Witness": 86.7,
+              "MultiQuant_AllXY": 43.3,
+              "Negated_Universal_No": 36.7,
+              "Universal_2ary_Chain": 93.3,
+              "XOR_Disjunction_Refute": 53.3
+            },
+            "routes": {
+              "S2_WholeStory_Proved": 23,
+              "S1_LatentEnergy_Fallback": 138,
+              "S2_RelFOL_Complete": 10,
+              "S2_Horn_Complete": 4,
+              "S2_Horn_Proved": 5
+            },
+            "s2_fired_count": 42,
+            "s2_fired_precision_pct": 50.0
+          },
+          "dual_minus_max_single_pp": -8.9,
+          "max_hook_calls_per_episode": {
+            "system1_only": {
+              "brick1_rel": 0,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 1
+            },
+            "system2_only": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 0
+            },
+            "dual": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 1
+            }
+          },
+          "mcnemar_dual_vs_s1": {
+            "a_only_wins": 4,
+            "b_only_wins": 20,
+            "p_value": 0.00154388
+          },
+          "mcnemar_dual_vs_s2": {
+            "a_only_wins": 70,
+            "b_only_wins": 28,
+            "p_value": 2.64e-05
+          }
+        },
+        "proofwriter_510": {
+          "system1_only": {
+            "n": 510,
+            "overall_pct": 41.2,
+            "by_answer": {
+              "False": 31.8,
+              "True": 25.9,
+              "Unknown": 65.9
+            },
+            "avg_ms": 15.5,
+            "avg_tok": 0.0,
+            "by_category": {
+              "BirdsElec_OOD": 58.2,
+              "NatLang": 14.7,
+              "Standard": 48.2
+            },
+            "routes": {
+              "S1_LatentEnergy": 510
+            },
+            "s2_fired_count": 0,
+            "s2_fired_precision_pct": null
+          },
+          "system2_only": {
+            "n": 510,
+            "overall_pct": 75.1,
+            "by_answer": {
+              "False": 71.2,
+              "True": 74.1,
+              "Unknown": 80.0
+            },
+            "avg_ms": 48.4,
+            "avg_tok": 0.0,
+            "by_category": {
+              "BirdsElec_OOD": 63.3,
+              "NatLang": 54.4,
+              "Standard": 89.5
+            },
+            "routes": {
+              "S2_Horn_Complete": 201,
+              "S2_Horn_Proved": 136,
+              "S2_RelFOL_Complete": 15,
+              "S2_Abstain_Unknown": 123,
+              "S2_WholeStory_Proved": 35
+            },
+            "s2_fired_count": 387,
+            "s2_fired_precision_pct": 81.1
+          },
+          "dual": {
+            "n": 510,
+            "overall_pct": 71.8,
+            "by_answer": {
+              "False": 73.5,
+              "True": 74.1,
+              "Unknown": 67.6
+            },
+            "avg_ms": 52.9,
+            "avg_tok": 0.0,
+            "by_category": {
+              "BirdsElec_OOD": 63.3,
+              "NatLang": 56.6,
+              "Standard": 82.2
+            },
+            "routes": {
+              "S2_Horn_Complete": 201,
+              "S2_Horn_Proved": 136,
+              "S2_RelFOL_Complete": 15,
+              "S1_LatentEnergy_Fallback": 123,
+              "S2_WholeStory_Proved": 35
+            },
+            "s2_fired_count": 387,
+            "s2_fired_precision_pct": 81.1
+          },
+          "dual_minus_max_single_pp": -3.3,
+          "max_hook_calls_per_episode": {
+            "system1_only": {
+              "brick1_rel": 0,
+              "brick1_horn": 0,
+              "whole_story": 0,
+              "system1": 1
+            },
+            "system2_only": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 0
+            },
+            "dual": {
+              "brick1_rel": 1,
+              "brick1_horn": 1,
+              "whole_story": 1,
+              "system1": 1
+            }
+          },
+          "mcnemar_dual_vs_s1": {
+            "a_only_wins": 214,
+            "b_only_wins": 58,
+            "p_value": 0.0
+          },
+          "mcnemar_dual_vs_s2": {
+            "a_only_wins": 4,
+            "b_only_wins": 21,
+            "p_value": 0.00091052
+          }
+        }
+      },
+      "elapsed_s": 155.4
+    }
+  },
+  "total_elapsed_s": 507.0
+}

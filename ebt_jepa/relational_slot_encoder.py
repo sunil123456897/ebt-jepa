@@ -299,23 +299,19 @@ class RelationalFOLSpanEncoder(nn.Module):
 
 
 @torch.no_grad()
-def decode_relational_batch_to_fol(
-    encoder: RelationalFOLSpanEncoder,
-    sentences: list[str],
+def decode_relational_from_outputs(
+    out: dict[str, torch.Tensor],
+    word_lists: list[list[str]],
     *,
-    device: str | torch.device = "cpu",
     span_threshold: float = 0.45,
 ) -> list[str]:
     """
-    Single parallel non-autoregressive pass converting raw English sentences directly into
-    100%-parseable 2-ary FOL strings (`0` tokens generated, `0%` LLM!).
+    Decode a precomputed `RelationalFOLSpanEncoder.forward` output dict into
+    100%-parseable 2-ary FOL strings without running the encoder a second time.
     """
-    if not sentences:
+    if not word_lists:
         return []
-    word_lists = [tokenize_words(s, max_words=encoder.max_words) for s in sentences]
-    byte_ids, word_mask = encode_word_bytes_batch(word_lists, max_word_bytes=22, device=device)
-    out = encoder(byte_ids, word_mask)
-
+    n_slots = int(out["slot_role_logits"].shape[1])
     quants = out["quant_logits"].argmax(dim=-1).cpu().tolist()
     imps = out["imp_logits"].argmax(dim=-1).cpu().tolist()
     lhs_ops = out["lhs_op_logits"].argmax(dim=-1).cpu().tolist()
@@ -344,7 +340,7 @@ def decode_relational_batch_to_fol(
     fols: list[str] = []
     for bi, ws in enumerate(word_lists):
         slots: list[RelationalSlotSpec] = []
-        for k in range(encoder.n_slots):
+        for k in range(n_slots):
             role = int(roles[bi][k])
             if role == ROLE_INACTIVE:
                 continue
@@ -389,3 +385,25 @@ def decode_relational_batch_to_fol(
             )
         )
     return fols
+
+
+@torch.no_grad()
+def decode_relational_batch_to_fol(
+    encoder: RelationalFOLSpanEncoder,
+    sentences: list[str],
+    *,
+    device: str | torch.device = "cpu",
+    span_threshold: float = 0.45,
+) -> list[str]:
+    """
+    Single parallel non-autoregressive pass converting raw English sentences directly into
+    100%-parseable 2-ary FOL strings (`0` tokens generated, `0%` LLM!).
+    """
+    if not sentences:
+        return []
+    word_lists = [tokenize_words(s, max_words=encoder.max_words) for s in sentences]
+    byte_ids, word_mask = encode_word_bytes_batch(
+        word_lists, max_word_bytes=getattr(encoder, "max_word_bytes", 22), device=device
+    )
+    out = encoder(byte_ids, word_mask)
+    return decode_relational_from_outputs(out, word_lists, span_threshold=span_threshold)

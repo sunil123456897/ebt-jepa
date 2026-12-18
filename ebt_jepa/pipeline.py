@@ -9,6 +9,7 @@ End-to-End Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoner (`ebt_jepa/pipeline.p
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import torch
@@ -59,6 +60,21 @@ Sentence: All quiet things are kind.
 RULE: X | is quiet | + => X | is kind | +"""
 
 
+def _hf_dtype_kwargs(dtype: torch.dtype) -> dict[str, torch.dtype]:
+    """Return `dtype` for transformers>=4.56, or legacy `torch_dtype` for older versions."""
+    try:
+        import transformers
+
+        parts = transformers.__version__.split(".")
+        m_maj = re.match(r"(\d+)", parts[0]) if len(parts) > 0 else None
+        m_min = re.match(r"(\d+)", parts[1]) if len(parts) > 1 else None
+        if m_maj and m_min and (int(m_maj.group(1)), int(m_min.group(1))) >= (4, 56):
+            return {"dtype": dtype}
+    except ImportError:
+        pass
+    return {"torch_dtype": dtype}
+
+
 class EBTJEPAReasoner:
     """
     Unified Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoner (`True / False / Unknown`).
@@ -95,7 +111,11 @@ class EBTJEPAReasoner:
         self.n_commit_waves = int(n_commit_waves)
         self.n_gd = int(n_gd)
         self.n_restarts = int(n_restarts)
-        self.planner = HopfieldHornDAGPlanner(beta_start=4.0, beta_end=4.0, use_pairwise_bridge=True)
+        self.planner: HopfieldHornDAGPlanner | None = (
+            HopfieldHornDAGPlanner(beta_start=4.0, beta_end=4.0, use_pairwise_bridge=True)
+            if backend == "hopfield_gd"
+            else None
+        )
 
         self._qwen_emb = None
         self._qwen_tok = None
@@ -106,11 +126,12 @@ class EBTJEPAReasoner:
             self.byte_jl = None
             from transformers import AutoModel, AutoTokenizer
 
+            is_cuda = torch.device(self.device).type == "cuda"
             self._qwen_tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-Embedding-0.6B", padding_side="left")
             self._qwen_emb = AutoModel.from_pretrained(
                 "Qwen/Qwen3-Embedding-0.6B",
-                dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
                 device_map=self.device,
+                **_hf_dtype_kwargs(torch.bfloat16 if is_cuda else torch.float32),
             )
             self._qwen_emb.eval()
             d_emb = int(self._qwen_emb.config.hidden_size)
@@ -147,6 +168,8 @@ class EBTJEPAReasoner:
                 max_waves=self.max_waves,
                 cos_threshold=self.cos_threshold,
             )
+        if self.planner is None:
+            self.planner = HopfieldHornDAGPlanner(beta_start=4.0, beta_end=4.0, use_pairwise_bridge=True)
         return solve_single_goal_auto_depth(
             self.planner,
             prob,
@@ -212,7 +235,12 @@ class EBTJEPAReasoner:
             }
 
         eq, enq = res_q["energy_per_step"], res_nq["energy_per_step"]
-        if eq <= self.tau and eq <= enq:
+        contradiction = False
+        # 1e-4 absorbs fp32 cosine jitter (~1.2e-6 per ULP at energy scale -10.0) on exact ties.
+        if eq <= self.tau and enq <= self.tau and abs(eq - enq) <= 1e-4:
+            verdict, win = "Unknown", res_q
+            contradiction = True
+        elif eq <= self.tau and eq <= enq:
             verdict, win = "True", res_q
         elif enq <= self.tau and enq < eq:
             verdict, win = "False", res_nq
@@ -229,6 +257,7 @@ class EBTJEPAReasoner:
         )
         return {
             "answer": verdict,
+            "contradiction": contradiction,
             "backend": self.backend,
             "energy_q": round(eq, 3),
             "energy_not_q": round(enq, 3),
@@ -254,10 +283,11 @@ class EBTJEPAReasoner:
         tok = AutoTokenizer.from_pretrained(parser_model, padding_side="left")
         if tok.pad_token is None:
             tok.pad_token = tok.eos_token
+        is_cuda = torch.device(self.device).type == "cuda"
         mdl = AutoModelForCausalLM.from_pretrained(
             parser_model,
-            dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
             device_map=self.device,
+            **_hf_dtype_kwargs(torch.bfloat16 if is_cuda else torch.float32),
         )
         mdl.eval()
 
@@ -276,7 +306,7 @@ class EBTJEPAReasoner:
         in_len = inp["input_ids"].shape[1]
         parsed = [tok.decode(row[in_len:], skip_special_tokens=True).strip() for row in gen]
         del mdl, tok
-        if self.device == "cuda":
+        if is_cuda:
             torch.cuda.empty_cache()
 
         raw_f, raw_r = [], []

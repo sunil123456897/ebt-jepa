@@ -72,11 +72,37 @@ class FolQuant:
 
 _TOKEN_RE = re.compile(
     r"\s*(?:"
-    r"(∀|∃|¬|∧|∨|⊕|→|↔|->|<->|!=|<=|>=|=|\(|\)|,)"
-    r"|([A-Za-z_][A-Za-z0-9_\-']*)"
+    r"(∀|∃|¬|∧|∨|⊕|→|↔|->|<->|≠|!=|<=|>=|=|\(|\)|,|\.)"
+    r"|([A-Za-z_\u0400-\u04FF][A-Za-z0-9_\-\u0400-\u04FF']*)"
     r"|([0-9]+(?:\.[0-9]+)?)"
     r")"
 )
+
+_SKOLEM_FN_RE = re.compile(r"^(__sk\d+)\(([^()]*)\)__$")
+
+
+def _is_param_skolem(arg: str) -> bool:
+    return _SKOLEM_FN_RE.match(arg) is not None
+
+
+def _subst_skolem_term(arg: str, env: dict[str, str], *, flatten: bool = False) -> str:
+    m = _SKOLEM_FN_RE.match(arg)
+    if not m:
+        return env.get(arg, arg)
+    sk_base, raw_vars = m.group(1), m.group(2)
+    parts = [v for v in raw_vars.split(",") if v]
+    mapped = [env.get(v, v) for v in parts]
+    # Flatten once all Skolem dependencies are bound (or unconditionally during grounding).
+    if flatten or (parts and all(v in env for v in parts)):
+        return f"{sk_base}_{'_'.join(mapped)}__"
+    return f"{sk_base}({','.join(mapped)})__"
+
+
+def _term_free_vars(arg: str, uvars_set: set[str]) -> set[str]:
+    m = _SKOLEM_FN_RE.match(arg)
+    if m:
+        return {v for v in m.group(2).split(",") if v in uvars_set}
+    return {arg} if arg in uvars_set else set()
 
 
 def split_camel_case(s: str) -> str:
@@ -93,6 +119,7 @@ def _normalize_fol_text(s: str) -> str:
     s = s.strip()
     s = s.replace("<->", "↔").replace("<=>", "↔").replace("⇔", "↔")
     s = s.replace("->", "→").replace("=>", "→")
+    s = s.replace("!=", "≠")
     s = s.replace("~", "¬").replace("!", "¬")
     s = s.replace("&", "∧").replace("&&", "∧")
     s = s.replace("||", "∨").replace("|", "∨")
@@ -115,6 +142,8 @@ class _FolParser:
 
     def parse(self) -> Any:
         node = self._parse_iff()
+        if self.pos != len(self.toks):
+            raise ValueError(f"Trailing tokens: {self.toks[self.pos:]}")
         return node
 
     def _parse_iff(self) -> Any:
@@ -184,7 +213,7 @@ class _FolParser:
             self.pop()
             rhs = self.pop()
             return FolLit(pred="__eq__", args=(name.lower(), rhs.lower()), pol=0)
-        if self.peek() == "!=":
+        if self.peek() in ("!=", "≠"):
             self.pop()
             rhs = self.pop()
             return FolLit(pred="__eq__", args=(name.lower(), rhs.lower()), pol=1)
@@ -231,7 +260,7 @@ def parse_fol_ast(formula: str) -> Any | None:
 
 def _subst_ast(node: Any, env: dict[str, str]) -> Any:
     if isinstance(node, FolLit):
-        return FolLit(node.pred, tuple(env.get(a, a) for a in node.args), node.pol)
+        return FolLit(node.pred, tuple(_subst_skolem_term(a, env) for a in node.args), node.pol)
     if isinstance(node, FolNot):
         return FolNot(_subst_ast(node.child, env))
     if isinstance(node, FolBin):
@@ -315,9 +344,12 @@ def _skolemize_and_drop_univ(
                 body = _subst_ast(node.body, {v: v2})
                 return _skolemize_and_drop_univ(body, univ_vars + [v2], sk_counter)
             return _skolemize_and_drop_univ(node.body, univ_vars + [v], sk_counter)
-        # EXISTS: replace with a fresh Skolem constant
+        # EXISTS: replace with a fresh Skolem constant (0-ary) or parameterized Skolem term (inside ∀)
         sk_counter[0] += 1
-        sk_name = f"__sk{sk_counter[0]}__"
+        if univ_vars:
+            sk_name = f"__sk{sk_counter[0]}({','.join(univ_vars)})__"
+        else:
+            sk_name = f"__sk{sk_counter[0]}__"
         body = _subst_ast(node.body, {v: sk_name})
         return _skolemize_and_drop_univ(body, univ_vars, sk_counter)
     return node, list(univ_vars)
@@ -353,7 +385,7 @@ def _distribute_or_to_cnf(node: Any, *, max_clauses: int = 16) -> list[list[FolL
 def _collect_constants(node: Any, bound: set[str], out: set[str]) -> None:
     if isinstance(node, FolLit):
         for a in node.args:
-            if a not in bound:
+            if a not in bound and not _is_param_skolem(a):
                 out.add(a)
     elif isinstance(node, FolNot):
         _collect_constants(node.child, bound, out)
@@ -397,14 +429,18 @@ def compile_fol_clauses(
         nnf = _to_nnf(a)
         qf, uvars = _skolemize_and_drop_univ(nnf, [], sk_counter)
         _collect_constants(qf, set(uvars), constants)
+        uvars_set = set(uvars)
         for cl in _distribute_or_to_cnf(qf, max_clauses=16):
             # Capture ground equalities `a = b` (unit positive __eq__ without universal vars)
             if len(cl) == 1 and cl[0].pred == "__eq__" and cl[0].pol == 0 and len(cl[0].args) == 2:
                 u, v = cl[0].args
-                if u not in uvars and v not in uvars:
+                if u not in uvars_set and v not in uvars_set and not _is_param_skolem(u) and not _is_param_skolem(v):
                     eq_pairs.append((u, v))
                     continue
-            used_v = [v for v in uvars if any(v in lit.args for lit in cl)]
+            used_v = [
+                v for v in uvars
+                if any(v in _term_free_vars(arg, uvars_set) for lit in cl for arg in lit.args)
+            ]
             clause_specs.append((used_v, cl))
 
     # Build canonical entity alias map from ground equalities `a = b`
@@ -430,7 +466,8 @@ def compile_fol_clauses(
 
     if not constants:
         constants.add("__c0__")
-    ent_list = sorted(constants)[: int(max_entities)]
+    # Put real constants ahead of __sk* (ASCII '_' < 'a') so Skolem witnesses never evict entities.
+    ent_list = sorted(constants, key=lambda c: (c.startswith("__sk"), c))[: int(max_entities)]
 
     axioms: list[RelAtom] = [REL_TRUE]
     seen_ax: set[RelAtom] = {REL_TRUE}
@@ -482,7 +519,10 @@ def compile_fol_clauses(
             glits = []
             trivially_true = False
             for lit in cl:
-                g_args = tuple(alias_map.get(env.get(arg, arg), env.get(arg, arg)) for arg in lit.args)
+                g_args = tuple(
+                    alias_map.get(t, t)
+                    for t in (_subst_skolem_term(arg, env, flatten=True) for arg in lit.args)
+                )
                 # Evaluate ground equality/inequality literals `a = b` / `a != b` directly
                 if lit.pred == "__eq__" and len(g_args) == 2:
                     eq_hold = g_args[0] == g_args[1]
@@ -524,18 +564,12 @@ def compile_fol_clauses(
     return axioms, rules, disjunctions, ent_list
 
 
-@torch.no_grad()
-def _build_relational_vsa_space(
+def _index_relational_atoms(
     axioms: list[RelAtom],
     rules: list[tuple[RelAtom, RelAtom, RelAtom]],
     disjunctions: list[tuple[RelAtom, ...]],
     extra_atoms: list[RelAtom],
-    proj: FHRRAtomProjector,
-    vec_fn,
-    *,
-    cleanup_beta: float = 24.0,
-) -> tuple[torch.Tensor, dict[RelAtom, int], dict[int, int]]:
-    dev = next(proj.buffers()).device
+) -> tuple[list[RelAtom], dict[RelAtom, int], dict[int, int]]:
     raw_all: list[RelAtom] = list(axioms) + list(extra_atoms)
     for p, q, c in rules:
         raw_all.extend([p, q, c])
@@ -550,6 +584,22 @@ def _build_relational_vsa_space(
     uniq = list(dict.fromkeys(paired))
     a2i = {a: i for i, a in enumerate(uniq)}
     neg_map = {a2i[a]: a2i[neg_rel(a)] for a in uniq if a != REL_TRUE}
+    return uniq, a2i, neg_map
+
+
+@torch.no_grad()
+def _build_relational_vsa_space(
+    axioms: list[RelAtom],
+    rules: list[tuple[RelAtom, RelAtom, RelAtom]],
+    disjunctions: list[tuple[RelAtom, ...]],
+    extra_atoms: list[RelAtom],
+    proj: FHRRAtomProjector,
+    vec_fn,
+    *,
+    cleanup_beta: float = 24.0,
+) -> tuple[torch.Tensor, dict[RelAtom, int], dict[int, int]]:
+    dev = next(proj.buffers()).device
+    uniq, a2i, neg_map = _index_relational_atoms(axioms, rules, disjunctions, extra_atoms)
 
     all_strs = sorted({a[0] for a in uniq} | {a[1] for a in uniq} | {a[2] for a in uniq})
     svecs = vec_fn(all_strs)
@@ -587,17 +637,27 @@ def _check_unsat_vsa(
     contra_cos_threshold: float = 0.95,
     enable_disj_split: bool = True,
     max_split_depth: int = 2,
+    mode: str = "soft_vsa",
 ) -> float:
     """
     Tests whether `(axioms, rules, disjunctions)` derives a contradiction in 2-ary FHRR VSA space
-    via Unit Propagation + active 2-level DPLL Case-Splitting (only splitting unsatisfied disjunctions).
+    (or exact identity space when `mode="exact"`) via Unit Propagation + active 2-level DPLL
+    Case-Splitting (only splitting unsatisfied disjunctions).
     Returns `energy = -9.95 * contra_cos` (<= tau means UNSAT / refuted!).
     """
     from .hopfield_dag import _cosine_closure_ids, _max_contradiction_cos
 
-    Z, a2i, neg_map = _build_relational_vsa_space(axioms, rules, disjunctions, [], proj, vec_fn)
-    # Precompute similarity matrix ONCE on CPU (small N <= 400 -> eliminates all CUDA sync overhead!)
-    S_mat = torch.matmul(Z, Z.T).cpu()
+    if mode not in ("soft_vsa", "exact"):
+        raise ValueError(f"Unsupported mode {mode!r}; expected 'soft_vsa' or 'exact'")
+
+    if mode == "exact":
+        uniq, a2i, neg_map = _index_relational_atoms(axioms, rules, disjunctions, [])
+        S_mat = torch.eye(len(uniq), dtype=torch.float32)
+        Z = S_mat
+    else:
+        Z, a2i, neg_map = _build_relational_vsa_space(axioms, rules, disjunctions, [], proj, vec_fn)
+        # Precompute similarity matrix ONCE on CPU (small N <= 400 -> eliminates all CUDA sync overhead!)
+        S_mat = torch.matmul(Z, Z.T).cpu()
     ax_ids = [a2i[a] for a in axioms]
     r_ids = [(a2i[p], a2i[q], a2i[c]) for p, q, c in rules]
     d_ids = [tuple(a2i[a] for a in d) for d in disjunctions]
@@ -659,6 +719,7 @@ def score_relational_fol_vsa(
     cos_threshold: float = 0.88,
     contra_cos_threshold: float = 0.96,
     enable_disj_split: bool = True,
+    mode: str = "soft_vsa",
 ) -> tuple[float, float, dict[str, Any]]:
     """
     Universal Refutation-Based 2-ary Soft VSA FOL Reasoner:
@@ -668,8 +729,13 @@ def score_relational_fol_vsa(
         (Handles arbitrary `∀`, `∃`, `∧`, `∨`, `⊕`, `→`, `↔`, and `P(x, y)` uniformly by classical
         First-Order Refutation Completeness!)
       - **Refutation (`False`):** tests whether `T U {Conclusion}` is UNSAT in 2-ary VSA space!
+      - `mode`: `"soft_vsa"` (default, Bochner/FHRR phase-bound embeddings) or `"exact"` (identity
+        similarity matrix `torch.eye(len(uniq))`, skipping FHRR RFF noise).
       - Returns `(energy_true, energy_false, meta)`.
     """
+    if mode not in ("soft_vsa", "exact"):
+        raise ValueError(f"Unsupported mode {mode!r}; expected 'soft_vsa' or 'exact'")
+
     c_ast = parse_fol_ast(conclusion_formula)
     if c_ast is None:
         return 0.0, 0.0, {"parse_ok": False, "base_inconsistent": False}
@@ -685,13 +751,18 @@ def score_relational_fol_vsa(
         cos_threshold=cos_threshold,
         contra_cos_threshold=contra_cos_threshold,
         enable_disj_split=enable_disj_split,
+        mode=mode,
     )
     if e_base <= -9.95 * float(contra_cos_threshold):
         # Fallback to direct atomic forward-chaining only (no refutation explosion on noisy base!)
         lit_nnf = _to_nnf(c_ast)
         if isinstance(lit_nnf, FolLit):
             ga = lit_nnf.to_rel_atom()
-            Z, a2i, neg_map = _build_relational_vsa_space(base_ax, base_r, base_d, [ga], proj, vec_fn)
+            if mode == "exact":
+                uniq, a2i, neg_map = _index_relational_atoms(base_ax, base_r, base_d, [ga])
+                Z = torch.eye(len(uniq), dtype=torch.float32)
+            else:
+                Z, a2i, neg_map = _build_relational_vsa_space(base_ax, base_r, base_d, [ga], proj, vec_fn)
             ax_ids = [a2i[a] for a in base_ax]
             r_ids = [(a2i[p], a2i[q], a2i[c]) for p, q, c in base_r]
             rq = solve_disjunctive_cosine_fc(
@@ -729,6 +800,7 @@ def score_relational_fol_vsa(
         cos_threshold=cos_threshold,
         contra_cos_threshold=contra_cos_threshold,
         enable_disj_split=enable_disj_split,
+        mode=mode,
     )
 
     # 3. Refutation (`False`): T U {Conclusion} |- CONTRADICTION
@@ -742,6 +814,7 @@ def score_relational_fol_vsa(
         cos_threshold=cos_threshold,
         contra_cos_threshold=contra_cos_threshold,
         enable_disj_split=enable_disj_split,
+        mode=mode,
     )
     return float(e_true), float(e_false), {
         "parse_ok": True,

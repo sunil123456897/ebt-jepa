@@ -1,314 +1,273 @@
 # EBT-JEPA -> Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoning
 
-Fast, zero-weight-core neuro-symbolic Horn-DAG reasoning over continuous Vector-Symbolic Algebra (VSA) spaces (`0` learned graph parameters, `0` gradient steps in the default solver, `<3.5 ms/task` System-2 with full traced DAG proofs and honest open-world `Unknown` refusal).
+`v1.0.0` - Research codebase for continuous Vector-Symbolic Algebra (VSA / Bochner-FHRR), dynamically editable episodic memory, neural-guided energy-based CSP solving, and zero-token non-autoregressive reasoning pipelines. All benchmark figures below trace directly to immutable JSON logs in [`results/`](results/), including the independent **Phase 17 Expert Verification & Falsification Suite** ([`results/phase17_expert_audit_results.json`](results/phase17_expert_audit_results.json)).
 
-> **Naming & Via Negativa Note:** The repository keeps its historical name `ebt-jepa` from Phases 1–6 (where synthetic-world JEPA encoders and Riemannian Hopfield-IRED gradient descent were developed). In the production `ebt_jepa/` package (Phases 7–8A), **no JEPA encoder or trained graph weights are used**, and a strict Via Negativa ablation on `ProofWriter-510` proved that replacing the 113 ms/task Riemannian Hopfield-IRED GD loop with pure **Soft VSA Cosine Forward-Chaining (`cosine_fc`)** over **Episodic Hopfield Cleanup + Bochner/FHRR phase-binding** is **`33–36x` faster (`3.3–3.5 ms/task`) AND `+0.7–0.8 pp` more accurate** (`1.5B: 67.8% vs 67.1%`, `3B: 73.3% vs 72.5%`). The legacy Riemannian GD planner remains available via `backend="hopfield_gd"` for ablations.
+## Executive Overview
 
-## Core Architecture
+### What Genuinely Holds Up Under Expert Audit
+- **Brick B (`ebt_jepa/ebm_csp.py`, `0.34M` GNN + fast `bmm` RMS-momentum IRED):** On OOD `N=24, 32, 48` coupled bin-packing + hard graph coloring + quadratic rack-distance CSP (`150` OOD instances/seed across 3 seeds), `brick_b_neural_ired45` achieves **`99.5% +/- 0.4%` feasibility**, **`58.36 +/- 0.02` soft cost** (`0.727x` planted), and **`16.8 +/- 0.3 ms`**, beating OR-Tools CP-SAT (`250 ms`), SciPy HiGHS MILP (`250 ms`), DSATUR Branch-and-Bound (`41 ms`), CPU Simulated Annealing (`41 ms`), and fixed GPU Gibbs SA (`41 ms`) on every size `N >= 24` (`seed 0` paired wins: `122:22` to `149:1`, all `p = 0.0`). Caveat: OR-Tools and HiGHS ran with `1` CPU worker using a linearized `d_uv` distance encoding.
+- **IntraWordByteJL + Bochner-FHRR Phase-Binding & Phase 8A Via Negativa:** Random Fourier Feature phase-binding orthogonalizes negation and role swaps (`raw Qwen3-Emb cos(Q, NOT Q) = +0.8608 -> -0.0404` in Phase 7). On `ProofWriter-510`, replacing Riemannian Hopfield-IRED gradient descent (`113.4-116.9 ms`) with pure Soft VSA Cosine Forward-Chaining (`cosine_fc`, `3.25-3.45 ms`) is **`33-36x` faster** and **`+0.7-0.8 pp` more accurate** (`1.5B: 67.8% vs 67.1%`; `3B: 73.3% vs 72.5%`), matching or edging exact symbolic chaining on identical parses (`1.5B: 67.8% vs 66.5%, p = 0.0156`; `3B: 73.3% vs 72.9%, p = 0.50`).
+- **Brick 1 (`ByteSpanVSAEncoder`) Zero Memorization & Brick V (`EditableVSAMemory`) Footprint:** On `ProofWriter Standard` (`n = 276`), replacing all entities/predicates with unseen crypto-tokens yields **`100.0%` (`+0.0 pp` delta)** for both Phase 11 models. After removing dead write-only `_Z_fhrr` in `v1.0.0`, `EditableVSAMemory` stores `10,000` active facts in **`9.85 MB`** (`52.2%` smaller than historical `20.6 MB`) and `50,000` active facts in **`49.26 MB`** (`50.3%` smaller than historical `99.1 MB`), with `compact()` reclaiming tombstone buffers (`9.85 -> 4.93 MB` after deleting `5,000` facts).
+
+### What Expert Falsification Honestly Exposed
+- **`RelFOL-OOD-180` was lexically OOD only:** Rewriting the same 180 problems with unseen English syntax (`RelFOL-Para-180`, gold templates `180/180` verified by `Z3`) collapses Phase 15 `Brick 1 v2` from **`100.0% -> 33.3%`** (`-66.7 pp`, McNemar `120:0, p = 0.0`), falling back to all-`Unknown` (`True = 0.0%`, `False = 0.0%`, `Unknown = 100.0%`).
+- **Exact `Z3` strictly beats 2-ary VSA on clean FOL strings:** On `FOLIO-203` Gold FOL, `Z3` (`500 ms` timeout, `0` timeouts) hits **`72.9%` in `6.1 ms`** vs `vsa_soft` **`68.0%` (`45.9 ms`, `12:2, p = 0.0129`)** and `vsa_exact` **`67.0%` (`46.2 ms`, `12:0, p = 0.000488`)**. On saved `QLoRA 3B` FOL parses, `Z3` hits **`62.1%` in `5.2 ms`** vs `58.6%` (`28.1-29.0 ms`, `7:0, p = 0.0156`).
+- **Zero-weight NLTK `PorterStemmer` beats ByteJL on regular English morphology:** On a de-confounded, zero-pseudo-replication 25-pair unseen morph-drift suite (`neg_ctrl_unknown_pct = 100.0%` for all three), `exact_symbolic_porter` scores **`25/25` (`100.0%`)** vs `brick1_plus_v` **`14/25` (`56.0%`, `0:11, p = 0.000977`)** and raw `exact_symbolic` **`0/25` (`0.0%`)**.
+- **`System1NLIClassifier` & `DualProcessVSACore` reality check:** Formerly named `System1LatentEnergy`, System 1 is a standard 3-class supervised `ModernBERT-base` (`149.6M`) NLI classifier trained with cross-entropy that returns negated logits `[-logit_T, -logit_F, -logit_U]`. `DualProcessVSACore` is a 4-model (`~338M`) confidence-gated router that helps on `FOLIO val=60` (`+5.0 pp`), ties on `RelFOL-OOD-180` (`+0.0 pp`), and **hurts vs the best single specialist** on all three held-out/perturbed tests: `FOLIO-203` (**`-4.0 pp`**), `RelFOL-Para-180` (**`-8.9 pp`**), and `ProofWriter-510` (**`-3.3 pp`**).
+
+> **Naming & Via Negativa Note:** The repository keeps its historical name `ebt-jepa` from Phases 1-6 (synthetic-world JEPA encoders and Riemannian Hopfield-IRED GD). In the production `ebt_jepa/` package, no JEPA encoder is used, and the default Horn-DAG solver is zero-weight `cosine_fc` (`backend="hopfield_gd"` remains for legacy ablations).
+
+## Phase 17: Independent Expert Audit & Industrial-Solver Benchmarks
+
+Full run on `NVIDIA GeForce RTX 5060` (`torch 2.11.0.dev20260112+cu130`, `total_elapsed_s = 507.0s`) via [`experiments/phase17_expert_audit_suite.py`](experiments/phase17_expert_audit_suite.py), saved to [`results/phase17_expert_audit_results.json`](results/phase17_expert_audit_results.json).
+
+### 17A - Brick B vs Industrial Solvers & 3-Seed Physics Ablation (`N in {12, 24, 32, 48}`, `50`/size, `seeds = [0, 1, 2]`)
+
+OOD aggregate (`N = 24, 32, 48`; `n = 150` per seed; multi-seed values report `mean +/- std`):
+
+| Solver | `OOD Feas %` | `OOD Soft Cost` | `Ratio vs Planted` | `OOD Avg ms` | `N=48 Feas %` | `N=48 Soft` | `N=48 ms` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `ortools_cpsat_41ms` *(1 CPU worker)* | 100.0 | 67.09 | 0.828 | 47.99 | 100.0 | 95.98 | 49.95 |
+| `ortools_cpsat_250ms` *(1 CPU worker)* | 100.0 | 62.06 | 0.767 | 257.07 | 100.0 | 88.44 | 259.57 |
+| `scipy_highs_milp_41ms` *(1 CPU worker)* | 99.3 | 77.30 | 0.963 | 49.87 | 100.0 | 106.49 | 51.29 |
+| `scipy_highs_milp_250ms` *(1 CPU worker)* | 100.0 | 71.79 | 0.890 | 259.26 | 100.0 | 100.04 | 261.82 |
+| `dsatur_bnb_41ms` | 100.0 | 62.27 | 0.771 | 41.26 | 100.0 | 87.66 | 41.22 |
+| `cpu_sa_41ms` *(3 seeds)* | 99.1 +/- 0.3 | 62.97 +/- 0.19 | 0.785 | 41.5 +/- 0.1 | 98.7 | 87.50 | 41.6 |
+| `gpu_gibbs_sa_fixed_41ms` *(3 seeds, Gumbel-max)* | 99.1 +/- 0.3 | 63.49 +/- 0.04 | 0.787 | 43.8 +/- 0.1 | 97.3 | 91.21 | 43.7 |
+| `pure_physics_ired12` *(fast `bmm`, 3 seeds)* | 82.7 +/- 1.4 | 64.10 +/- 0.11 | 0.812 | 4.5 +/- 0.1 | 74.0 | 93.10 | 4.5 |
+| `brick_b_neural_ired12` *(0.34M GNN, 3 seeds)* | 92.9 +/- 1.0 | 61.58 +/- 0.41 | 0.774 | 6.2 +/- 0.1 | 89.3 | 85.94 | 6.3 |
+| `pure_physics_ired45` *(fast `bmm`, 3 seeds)* | 98.4 +/- 0.8 | 58.55 +/- 0.29 | 0.733 | 15.1 +/- 0.3 | 96.0 | 81.60 | 15.2 |
+| **`brick_b_neural_ired45` *(0.34M GNN, 3 seeds)*** | **99.5 +/- 0.4** | **58.36 +/- 0.02** | **0.727** | **16.8 +/- 0.3** | **100.0** | **80.16** | **17.0** |
+
+- **Gap vs `ortools_cpsat_250ms`** (`OPTIMAL` on `50/50` at `N=12`; `FEASIBLE` only, `0/50 OPTIMAL`, at `N=24, 32, 48`): `brick_b_neural_ired45` (`seed 0`) is `+0.48%` at `N=12` (`pure_physics_ired45`: `+0.17%`), and lower cost than CP-SAT 250ms by **`-1.03%` (`N=24`)**, **`-4.51%` (`N=32`)**, and **`-9.37%` (`N=48`)** (`pure_physics_ired45`: `-1.07% / -4.05% / -8.13%`).
+- **Paired OOD significance:** Unifying `bmm` cut `pure_physics_ired45` from `50.13 ms` (Phase 13 `einsum`) to `15.10 ms` (`3.3x`). Pooled across 3 seeds (`n = 450` OOD): `neural12 vs physics12` feas **`51:5` (`p = 0.0`)**, better **`354:43` (`p = 0.0`)**; `neural45 vs physics45` feas `6:1` (`p = 0.125`), better **`178:112` (`p = 0.000127`)**. On `seed 0` (`n = 150` OOD), `brick_b_neural_ired45` beats every baseline (`cpsat41 146:3`, `cpsat250 122:22`, `highs41 149:1`, `highs250 148:2`, `gpu_gibbs_fixed 134:16`, `cpu_sa41 139:10`, `dsatur41 123:23`, all `p = 0.0`). Caveat: CP-SAT and HiGHS used `1` CPU worker with linearized `d_uv` distance encoding; GPU solvers ran on RTX 5060.
+
+### 17B - `RelFOL-Para-180` Syntactic Paraphrase Perturbation (`n = 180`, Gold Templates `180/180` Verified by `Z3`)
+
+- `Brick 1 v2` on `RelFOL-OOD-180` (template-matched, lexical OOD only): **`100.0%`** across all 6 categories (`33.8 ms`).
+- `Brick 1 v2` on `RelFOL-Para-180` (passive voice, `"Whenever..."`, `"Not a single..."`, `"It is the case that..."`): **`33.3%`** across all 6 categories (`45.0 ms`; **`-66.7 pp` drop**, McNemar **`120:0, p = 0.0`**). Answer breakdown: `True = 0.0%`, `False = 0.0%`, `Unknown = 100.0%`. Failure traces confirm severe slot corruption (e.g., `"It is the case that Vortx-31 is drelous."` -> `∃x Case(x, vortx_31)`).
+
+### 17C - Brick V RAM Savings, De-confounded 5-Spec Suite & 25-Pair `PorterStemmer` Audit
+
+- **Memory footprint after `_Z_fhrr` removal (`has_dead_z_fhrr_attr = false`, `1,033 B/active fact`):**
+  - `N = 10,000`: **`9.85 MB`** (vs historical `20.6 MB`, **`52.2%` savings**). `compact()` after `5,000` tombstones: **`9.85 -> 4.93 MB`** (`removed_tombstones = 5000`, `active_after = 5000`).
+  - `N = 50,000`: **`49.26 MB`** (vs historical `99.1 MB`, **`50.3%` savings**).
+- **De-confounded Suite 2 (`N = 10,000` raw text, `seeds = [12345..12349]`, all 5 `CHAIN_SPECS`, `n = 30` queries):**
+  - `brick1_plus_v`: **`90.0%`** (`Morph_Drift_Query = 40.0%`, specs 0 and 4 pass only).
+  - `exact_symbolic`: **`83.3%`** (`Morph_Drift_Query = 0.0%`).
+  - `exact_symbolic_porter`: **`100.0%`** (`Morph_Drift_Query = 100.0%`).
+- **Disjoint 25-pair unseen morph-drift suite (`n = 25`, zero pseudo-replication, `neg_ctrl_unknown_pct = 100.0%` for all 3):**
+  - `brick1_plus_v`: **`14/25` (`56.0%`)**
+  - `exact_symbolic`: **`0/25` (`0.0%`)** (`brick1_v_vs_exact`: `14:0, p = 0.00012207`)
+  - `exact_symbolic_porter`: **`25/25` (`100.0%`)** (`brick1_v_vs_porter`: **`0:11, p = 0.00097656`**; `porter_vs_exact`: `25:0, p = 6e-08`)
+
+### 17D - Exact `Z3` Theorem Prover vs 2-ary VSA (`FOLIO-203`, `timeout = 500 ms`, `contra_cos_threshold = 0.98`)
+
+Both `gold_fol_folio` and `qlora_3b_fol_folio` ran with `tau_val60 = -8.7` (in `results/phase17_expert_audit_results.json`) and `contra_cos_threshold = 0.98` (matching `results/phase10_relational_folio_results.json` and `experiments/phase17_expert_audit_suite.py`; `cos_threshold = 0.88`).
+
+| Split (`n = 203`) | Solver | Overall | `True / False / Unknown` | `Avg ms` | `Timeouts` | `Base Incons` | `Parse OK %` | Agree w/ `Z3` | McNemar vs `Z3` |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| Gold FOL | `Z3` | **72.9%** | `61.1 / 56.5 / 100.0%` | **6.1** | 0 | 4 | 97.5 | - | - |
+| Gold FOL | `vsa_soft` | 68.0% | `56.9 / 46.8 / 98.6%` | 45.9 | - | 4 | 97.5 | 92.1% | `12:2 (p = 0.0129)` |
+| Gold FOL | `vsa_exact` | 67.0% | `55.6 / 45.2 / 98.6%` | 46.2 | - | 4 | 97.5 | 93.1% | `12:0 (p = 0.000488)` |
+| `QLoRA 3B` FOL | `Z3` | **62.1%** | `50.0 / 38.7 / 95.7%` | **5.2** | 0 | 4 | 99.0 | - | - |
+| `QLoRA 3B` FOL | `vsa_soft` | 58.6% | `43.1 / 35.5 / 95.7%` | 29.0 | - | 4 | 99.0 | 96.6% | `7:0 (p = 0.0156)` |
+| `QLoRA 3B` FOL | `vsa_exact` | 58.6% | `43.1 / 35.5 / 95.7%` | 28.1 | - | 4 | 99.0 | 96.6% | `7:0 (p = 0.0156)` |
+
+- **Adversarial soundness suite (9 entailment cases + 1 parser test):** `Z3` **`9/9`**, `vsa_soft` **`8/9`**, `vsa_exact` **`8/9`**, parser soundness **`PASS`** (`junk_is_none = true`, `a != b` -> `FolLit(pred='__eq__', args=('a', 'b'), pol=1)`, Cyrillic `FolLit(pred='mentors', args=('zorv_9x', 'ксенон_77'), pol=0)`). Lone VSA miss: `quant_duality` (`∀x ∃y R(x,y) |- ∀x ¬∀y ¬R(x,y)` returns `Unknown` under single-round Herbrand grounding). Note: `vsa_exact vs vsa_soft` on Gold FOL is `0:2 (p = 0.5)` and `0:0 (p = 1.0)` on QLoRA FOL, showing FHRR soft noise is not the primary accuracy bottleneck.
+
+### 17E - Single-Pass Forward-Hook Verification & Per-Benchmark `DualProcessVSACore` Breakdown
+
+Verified with PyTorch `register_forward_hook`: **`single_pass_verified = true`**, `global_max_hook_calls = {'brick1_rel': 1, 'brick1_horn': 1, 'whole_story': 1, 'system1': 1}`. System 1 class: `System1NLIClassifier`.
+
+| Benchmark (`n`) | `System 1 Only` (`ms`) | `System 2 Only` (`ms`) | `Dual S2->S1` (`ms`) | `Dual - Max Single` | `S2 Fired` (`Prec %`) | McNemar `Dual vs S1` / `Dual vs S2` |
+|---|---:|---:|---:|---:|---:|---|
+| `folio_val_60` (`60`) | 63.3% (16.1) | 50.0% (85.3) | **68.3%** (96.5) | **`+5.0 pp`** | 10 (100.0%) | `3:0 (p=0.25)` / `18:7 (p=0.043)` |
+| `folio_203` (`203`) | **70.0%** (15.4) | 38.4% (75.6) | 66.0% (89.4) | **`-4.0 pp`** | 40 (52.5%) | `5:13 (p=0.096)` / `70:14 (p=0.0)` |
+| `relfol_ood_180` (`180`) | 54.4% (14.9) | **100.0%** (20.8) | **100.0%** (20.9) | `+0.0 pp` | 180 (100.0%) | `82:0 (p=0.0)` / `0:0 (p=1.0)` |
+| `relfol_para_180` (`180`) | **72.8%** (15.3) | 40.6% (54.0) | 63.9% (68.1) | **`-8.9 pp`** | 42 (50.0%) | `4:20 (p=0.0015)` / `70:28 (p=2.64e-05)` |
+| `proofwriter_510` (`510`) | 41.2% (15.5) | **75.1%** (48.4) | 71.8% (52.9) | **`-3.3 pp`** | 387 (81.1%) | `214:58 (p=0.0)` / `4:21 (p=0.00091)` |
+
+Routing cuts single-pass `Dual` latency vs Phase 16B on `relfol_ood_180` (`24.9 -> 20.9 ms`) and `proofwriter_510` (`56.8 -> 52.9 ms`), while weighted 3-benchmark average (`FOLIO-203` + `RelFOL-OOD-180` + `ProofWriter-510`, `893` Qs) drops `57.3 -> 54.7 ms`. On `folio_203` and `relfol_para_180`, System 2 gates fire at only `50.0-52.5%` precision; on `proofwriter_510`, System 1 fallback degrades `Standard` from `89.5%` to `82.2%`.
+
+## v1.0.0 Engineering & Soundness Fixes
+
+1. **`ebt_jepa/relational_fol.py`:** Parameterized Skolemization (`__sk{k}(v1,...)__` substituted during grounding so `∀x ∃y Loves(x, y)` no longer proves `∃y ∀x Loves(x, y)`), real-first constant sorting before `[:max_entities]`, `!=` -> `≠` normalization before `!` -> `¬`, Cyrillic (`\u0400-\u04FF`) and `.` tokenization, trailing-token rejection in `_FolParser.parse`, and `mode="soft_vsa" | "exact"` in `_check_unsat_vsa` and `score_relational_fol_vsa`.
+2. **`ebt_jepa/hopfield_dag.py` & `ebt_jepa/grounding.py` & `ebt_jepa/fhrr.py`:** Consistency Guard now executes before `up_cos >= 0.96` (`method="base_inconsistent_guard"`); non-`direct_fc` methods clear `steps=[]` and `depth=0`; `HopfieldHornDAGPlanner.plan` accepts `seed`; `parse_atom` flips polarity (`pol = 1 - pol`) for double negation and strips `cannot `; duplicate-premise rules emit `TRUE_ATOM` instead of being dropped; `numpy` removed from `hopfield_dag.py` and `fhrr.py` (Bochner/FHRR RFF docstring corrected).
+3. **`ebt_jepa/vsa_memory.py` & `ebt_jepa/unified_core.py`:** Removed write-only `_Z_fhrr` (~50% RAM cut), fixed `retract_rule_vec` to match premises without replacement (`used: set[int]`), rejected empty `premises=[]` in `insert_rule_vec`, removed raw-query self-anchoring in `query_vec` unless anchors are empty, added public `active_entity_mask(...)` and `compact()`, and guarded `N == 0 or K == 0` in `deduce_forbidden_matrix`.
+4. **`ebt_jepa/ebm_csp.py`:** Unified `_physics_ired_unroll(...)` (`bmm`/`matmul`, zero `einsum`), added `seed` (`torch.Generator`) to `forward_unroll`, `solve`, and `solve_csp_physics_ired`, guarded `std < 1e-6` / NaN scaling, and corrected docstrings (RMS-normalized heavy-ball momentum + weight decay, `init_net`-only GNN with deprecated `d_step` no-op, L1 capacity check vs L2 smooth barrier gradient).
+5. **`ebt_jepa/slot_encoder.py`, `relational_slot_encoder.py`, `whole_story_fol_encoder.py`, `dual_process.py`, `__init__.py`:** Extracted single-pass `decode_vector_slots_from_outputs` and `decode_relational_from_outputs`, removed dead `w2v` block, added `_MORPH_EXCEPTIONS` in `_norm_morph_word`, exposed `truncated` and `parse_conf_active_min` alongside legacy `parse_conf`, renamed `System1NLIClassifier` (alias `System1LatentEnergy`), eliminated double forward passes and `(max_words, max_word_bytes)` mismatch in `DualProcessVSACore`, and removed unused imports.
+6. **`ebt_jepa/pipeline.py`:** Fixed `torch.device(self.device).type == "cuda"`, lazy-initialized `self.planner` only for `backend="hopfield_gd"`, added `_hf_dtype_kwargs(dtype)` for `transformers <4.56` (`torch_dtype`) and `>=4.56` (`dtype`), and added simultaneous contradiction guard (`eq <= tau and enq <= tau and abs(eq - enq) <= 1e-4` -> `answer="Unknown", contradiction=True, proof=[]`; widened from `1e-6` to `1e-4` for fp32 rounding near `-10.0`).
+7. **Packaging, CLI, CI & Tests:** Zero `numpy` imports remain in `ebt_jepa/`; `pyproject.toml` (`v1.0.0`) requires only `torch>=2.2` with extras `qwen`, `audit`, `dev` and `[project.scripts] ebt-jepa = "ebt_jepa.cli:main"`; CLI moved to `ebt_jepa/cli.py` with thin `solve.py` wrapper, UTF-8 `stdout`/`stderr` reconfiguration on Windows without `-X utf8`, `--fol-demo`, `--csp-demo`, `--seed`, and explicit `--allow-random-weights` guard on `--unified-demo`; `.github/workflows/ci.yml` runs bare `pytest -v`, `ebt-jepa --demo --json --device cpu`, and `python solve.py --demo --json --device cpu`; `pythonpath = ["."]` enables bare `pytest -v` (**`25 passed`**, exit `0` on CPU).
+
+## Core Architecture (Horn-DAG & Phase-Binding)
 
 ```text
 Free-form Text (System-1)        Continuous VSA Geometry             Soft VSA System-2 (<3.5 ms/task)
 -------------------------        -----------------------             --------------------------------
 1-sentence local parser     -->  Slot Embeddings (Byte-JL or    -->  Cosine Forward-Chaining (S^{D-1})
-(Qwen2.5-1.5B / 3B or            Qwen3-Embedding-0.6B)               - Soft cosine unification (cos >= 0.88)
- canonical FACT/RULE)                  |                             - Full topological DAG proof trace
-                                 1-Step Episodic Hopfield Cleanup    - Forbidden-state barriers
+(Qwen2.5-1.5B / 3B,              Qwen3-Embedding-0.6B)               - Soft cosine unification (cos >= 0.88)
+ ByteSpanVSAEncoder,                   |                             - Full topological DAG proof trace
+ or canonical FACT/RULE)         1-Step Episodic Hopfield Cleanup    - Forbidden-state barriers
                                  (mean-shift snap on episode vocab)  - Atomic Q AND implicative (P => Q)
                                        |                             - Calibrated OWA True / False / Unknown
                                  Bochner / FHRR Phase-Binding        (Optional: backend="hopfield_gd" legacy)
-                                 cos(Q, NOT Q): +0.861 -> -0.040
-                                 cos(Role-Swap): +0.56  -> ~0.00
+                                 cos(Q, NOT Q): +0.8608 -> -0.0404
 ```
 
-## Phase 16 — Dual-Process 0%-AR-LLM Cognitive Core: Whole-Story Coreference VSA (`System 2`) + Non-AR Latent Energy (`System 1`, `0` tokens)
+## Phase 16 - Dual-Process 0%-AR-LLM Router (`System 2` + `System 1`, `0` tokens)
 
-Phase 16 closes the final open frontier of the repository — **human-written Wikipedia `FOLIO-203` WITHOUT any autoregressive LLM (`0` generated tokens)** — in two honest, verified stages:
+All numbers below come directly from [`results/phase16b_dual_process_results.json`](results/phase16b_dual_process_results.json) and [`results/phase16_whole_story_non_ar_folio_results.json`](results/phase16_whole_story_non_ar_folio_results.json), alongside Phase 17E single-pass re-measurements.
 
-1. **Phase 16A — Whole-Story Cross-Sentence Coreference FOL Encoder ([`ebt_jepa/whole_story_fol_encoder.py`](ebt_jepa/whole_story_fol_encoder.py), [`experiments/phase16_whole_story_non_ar_folio.py`](experiments/phase16_whole_story_non_ar_folio.py)):**
-   - Encodes an entire reasoning story (`Premises + Conclusion`) in a single bidirectional `answerdotai/ModernBERT-base` pass (`155.9M` params, `0` tokens), decodes Schema v2 slots (`K = 8`, arity `1..3`, nested `LHS_SUB`/`RHS_SUB` -> `96.5%` FOLIO val coverage, `65.0%` val oracle), and unifies cross-sentence paraphrases & entity aliases via a symmetric pairwise coreference head + zero-weight `IntraWordByteJL` lexical anchors + average-linkage clustering into orthogonal canonical symbols (`max_off_cos = 0.498`).
-   - **Verified Coreference Gain & Honest Boundary:** Cross-sentence coreference lifted `VAL-60` by **`+10.0 pp`** over raw spans even with frozen `Qwen3-Embedding-0.6B` (`46.7%` vs `36.7%`), lifted `FOLIO-203` to **`41.4%` / `40.9%`** vs `36.0%` raw-span ablation (`17:7`, `p = 0.064`) and `36.5%` Phase 15, and achieved **`100.0%` (`6/6`) firing precision on `VAL-60`** when self-gated by `ParseConf >= 0.92`. At the same time, two independent runs honestly exposed the structural ceiling of parallel fixed-slot serialization from `318` Wikipedia stories (`exact_n_slots = 59.3%`, `pF1 = 46.1%`), motivating epistemic escalation to a Non-AR System 1.
-2. **Phase 16B — Unified 0%-AR-LLM Dual-Process Core ([`ebt_jepa/dual_process.py`](ebt_jepa/dual_process.py), [`experiments/phase16b_dual_process_vsa_system1.py`](experiments/phase16b_dual_process_vsa_system1.py)):**
-   - Pairs our formal **System 2 VSA Suite** (`Brick 1 v2` `16.69M` + `Brick 1` `16.08M` + `WholeStoryFOLEncoder` `155.9M` -> `Bochner/FHRR` `DPLL-2` & `Cosine-FC`) with **System 1 (`System1LatentEnergy`, `ModernBERT-base` `149.6M`, `0` tokens, `14.6 ms/story`)** trained strictly on balanced `all-nli` (`90,000` pairs -> `88.2%` dev) + `FOLIO clean_train` (`929` rows / `318` stories with `25%` balanced short-proof `all-nli` replay; `0` overlap with `FOLIO val/test`, `0` exposure to `RelFOL-OOD` or `ProofWriter`).
-   - **Dataset-Agnostic Epistemic Routing:** One single `DualProcessVSACore` runs across all three benchmarks using weakest-link `ParseConf` gates (`tau_rel_complete = 0.990`, `tau_horn_complete = 0.995`, `tau_ws_conf = 0.920`, calibrated strictly on validation splits).
+1. **Phase 16A - `WholeStoryFOLEncoder` ([`ebt_jepa/whole_story_fol_encoder.py`](ebt_jepa/whole_story_fol_encoder.py)):** Single bidirectional `answerdotai/ModernBERT-base` pass (`155,911,748` params, `995.0s` train, `3,984.0 MB` peak VRAM, `0` tokens). On `val_calibration` (`n = 60`, `theta_pred = 0.4`, `theta_const = 0.6`, `tau = -8.7`), accuracy is **`45.0%`** (`False 15.0 / True 35.0 / Unknown 85.0`, `67.9 ms`). On official `FOLIO-203`, coreference hits **`40.9%`** (`65.9 ms`, `parse_ok = 100.0%`, `False 16.1 / True 18.1 / Unknown 87.0`) vs raw-span ablation **`36.0%`** (`71.3 ms`, `17:7, p = 0.0639`). On `RelFOL-OOD-180`, it reaches **`86.1%`** (`41.7 ms`, `True = 98.3%`, `False = 98.3%`, **`Unknown = 61.7%`**; `Binary_RoleSwap 93.3%`, `Existential_Witness 66.7%`, `MultiQuant_AllXY 100.0%`, `Negated_Universal_No 100.0%`, `Universal_2ary_Chain 66.7%`, `XOR_Disjunction_Refute 90.0%`). Caveat: while `load_clean_splits()` asserts zero exact story-premise overlap between `clean_train`, `val=60`, and `test=203`, `val=60` shares Wikipedia FOLIO domain concepts and was used for checkpoint and threshold selection.
+2. **Phase 16B - `DualProcessVSACore` ([`ebt_jepa/dual_process.py`](ebt_jepa/dual_process.py)):** Pairs the 3 System 2 encoders (`16.69M` + `16.08M` + `155.9M`) with **`System1NLIClassifier`** (formerly `System1LatentEnergy`, `ModernBERT-base` `149,607,172` params, `90,000` `all-nli` pairs -> `88.2%` dev, `929` `FOLIO clean_train` rows -> `63.3%` `val=60`, `396.1s`, `5,404.8 MB` peak VRAM). Note: thresholds in `DualProcessThresholds` (`tau_rel_complete = 0.99`, `tau_rel_vsa = -8.7`, `tau_horn_complete = 0.995`, `tau_horn_conf = 0.96`, `tau_horn_vsa = -9.5`, `tau_horn_complete_vsa = -9.2`, `tau_horn_margin = 1.5`, `tau_ws_conf = 0.92`, `tau_ws_vsa = -8.7`, `tau_ws_margin = 1.0`, `theta_ws_pred = 0.5`, `theta_ws_const = 0.5`) are **hardcoded** dataclass defaults in `ebt_jepa/dual_process.py` (not auto-calibrated by `phase16b_dual_process_vsa_system1.py`).
 
-All numbers below come directly from [`results/phase16b_dual_process_results.json`](results/phase16b_dual_process_results.json) (and [`results/phase16_whole_story_non_ar_folio_results.json`](results/phase16_whole_story_non_ar_folio_results.json)).
+### Logged Comparison Across Original 3 Benchmarks (`893` Total Questions, `0` Generated Tokens for Phase 16B/17E)
 
-### Three-Row Honest Comparison Across All 3 Benchmarks (`893` Total Questions, `0%` AR-LLM, `0` Generated Tokens)
-
-| System (`0` generated tokens for Phase 16B) | `FOLIO-203` *(Human)* | `RelFOL-OOD-180` *(Crypto OOD)* | `ProofWriter-510` *(Std/Nat/Birds)* | **3-Bench Macro** | **Pooled-893** | Avg `ms` | `tok` |
+| System (`0` tok for S1 / S2 / Dual) | `FOLIO-203` *(Human)* | `RelFOL-OOD-180` *(Lex OOD)* | `ProofWriter-510` *(Std/Nat/Birds)* | **3-Bench Macro** | **Pooled-893** | `Avg ms` *(16B / 17E)* | `tok` |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| *(AR-LLM Reference)* `Qwen2.5-3B CoT (4-shot / 2-shot)` | 62.1% | 72.2% | 51.0% | 61.8% | — | `574–3,358` | `59–109` |
-| *(AR-LLM Reference)* `Phase 10 QLoRA Qwen3B + 2-ary VSA` | 58.6% | — | — | — | — | 827.1 | 53.5 |
-| **`System 1 Only` (`ModernBERT-base 149.6M` Latent Energy)** | **70.0%** *(T 68.1 / F 67.7 / U 73.9)* | 54.4% *(XOR 30%, ∃x 37%)* | 41.2% *(Nat 14.7%, Std 48.2%)* | 55.2% | 50.4% *(450/893)* | **14.6** | **0.0** |
-| **`System 2 Only` (Formal Neuro-Symbolic VSA Suite)** | 38.4% *(val60=50.0%, S2 prec 100%)* | **100.0%** *(180/180)* | **75.1%** *(Std 89.5%, Birds 63.3%)* | 71.2% | 71.8% *(641/893)* | 52.3 | **0.0** |
-| **`DUAL System 2 -> System 1` (`DualProcessVSACore`)** | **66.0%** *(val60=68.3%, +3.9pp vs 3B CoT)* | **100.0%** *(180/180, 24.9 ms)* | **71.8%** *(Std 82.2%, Nat 56.6%)* | **79.3%** | **76.1%** *(680/893)* | **57.3** | **0.0** |
+| *(AR-LLM ref)* `Qwen2.5-3B CoT` *(4-shot / 2-shot)* | 62.1% | 72.2% | 51.0% | 61.8% | - | `475.4-666.7` | `50.0-59.4` |
+| *(AR-LLM ref)* `Phase 10 QLoRA 3B + 2-ary VSA` | 58.6% | - | - | - | - | `827.1` | `53.5` |
+| `System 1 Only` (`System1NLIClassifier`, `149.6M`) | **70.0%** *(T 68.1 / F 67.7 / U 73.9)* | 54.4% *(XOR 30.0%, ∃x 36.7%)* | 41.2% *(Nat 14.7%, Std 48.2%)* | 55.2% | 50.4% *(450/893)* | `14.6 / 15.4` | 0.0 |
+| `System 2 Only` (Formal VSA Suite) | 38.4% *(val60 50.0%, prec 100.0%)* | **100.0%** *(180/180)* | **75.1%** *(Std 89.5%, Birds 63.3%)* | 71.2% | 71.8% *(641/893)* | `52.3 / 49.0` | 0.0 |
+| `Dual S2 -> S1` (`DualProcessVSACore`, `~338M`) | 66.0% *(val60 68.3%, prec 52.5%)* | **100.0%** *(180/180)* | 71.8% *(Std 82.2%, Nat 56.6%)* | **79.3%** | **76.1%** *(680/893)* | `57.3 / 54.7` | 0.0 |
 
-> **Key Statistical & Honest Trade-off Takeaways:**
-> - **Pooled across all `893` questions (`FOLIO-203` + `RelFOL-OOD-180` + `ProofWriter-510`), `Dual System 2 -> System 1` beats EVERY single component AND the 3B AR-LLM:** **`301:71` (`p = 8.10e-35`)** over System 1 Only (**`+24.1 pp` Macro**), **`74:35` (`p = 2.38e-4`)** over System 2 Only (**`+8.1 pp` Macro**), and **`+17.5 pp` Macro** over `Qwen2.5-3B CoT` (`79.3%` vs `61.8%`) with **`0` generated tokens** and `57.3 ms` average latency!
-> - **Per-benchmark honesty:** Pure `System 1` (`14.6 ms`, `0` tok) achieved an extraordinary **`70.0%`** on human `FOLIO-203` (`+7.9 pp` over `3B 4-shot CoT`, `+11.4 pp` over Phase 10 QLoRA, perfectly balanced `T=68.1 / F=67.7 / U=73.9%`), slightly edging Dual (`66.0%`, `5:13, p = 0.096`) because System 2's fired precision on unseen test Wikipedia prose was `52.5%` (`21/40`, vs `100.0%` `10/10` on `val=60`). Conversely, pure `System 1` collapsed to `54.4%` on unseen crypto-vocab `RelFOL-OOD-180` (`Dual: 100.0%, 82:0, p < 1e-6`) and `41.2%` on multi-hop `ProofWriter-510` (`Dual: 71.8%, 214:58, p < 1e-6`, where System 2's formal `Standard` accuracy hit `89.5%` vs Dual `82.2%`, `4:21`, as `123` unproved items fell back to 0-shot System 1).
+Reference `Qwen2.5-3B CoT` sources: `ProofWriter-510` = `475.4 ms / 50.0 tok` ([`phase8a_fair_audit_results.json`](results/phase8a_fair_audit_results.json)); `FOLIO-203` = `574.1 ms / 59.4 tok` ([`phase9_disjunctive_boundary_results.json`](results/phase9_disjunctive_boundary_results.json)); `RelFOL-OOD-180` = `666.7 ms / 59.3 tok` ([`phase15_brick1_v2_relational_fol_results.json`](results/phase15_brick1_v2_relational_fol_results.json)).
 
-## Phase 15 — Brick 1 v2: Standalone 0%-LLM `16.69M` `RelationalFOLSpanEncoder` (`P(x, y)`, `∀ / ∃ / ∀x∀y / ∨ / ⊕ / ¬`, `0` tokens)
+Note on `FOLIO-203`: `Dual` trails `System 1 Only` (`66.0% vs 70.0%`, `5:13, p = 0.09625`). Note on `ProofWriter-510`: `Dual` trails `System 2 Only` (`71.8% vs 75.1%`, `4:21, p = 0.00091`). Note on `RelFOL-Para-180` (added in Phase 17E): `Dual` trails `System 1 Only` (`63.9% vs 72.8%`, `4:20, p = 0.00154`).
 
-[`ebt_jepa/relational_slot_encoder.py`](ebt_jepa/relational_slot_encoder.py) upgrades Brick 1 from unary Horn clauses to full **2-ary Relational First-Order Logic** in a single parallel non-autoregressive pass (`16,693,405` params = `16.69M`, `0%` LLM, `0` BPE, `0` generated tokens, `100.0%` syntactically valid FOL output feeding `score_relational_fol_vsa`). Trained strictly from scratch (`706.6 MB` peak VRAM, `462.5s`) on `24,000` synthetic 2-ary FOL sentences (`65%` Lexical OOD) + `1,605` span-aligned clean `FOLIO train` pairs (`x5` with `45%` on-the-fly Lexical OOD span replacement; `0` story overlap with `val=60` and `test=203`).
+## Phase 15 - Brick 1 v2: `16.69M` `RelationalFOLSpanEncoder` (`0` tokens)
 
-All numbers below come directly from [`results/phase15_brick1_v2_relational_fol_results.json`](results/phase15_brick1_v2_relational_fol_results.json) produced by [`experiments/phase15_brick1_v2_relational_fol.py`](experiments/phase15_brick1_v2_relational_fol.py).
+From [`results/phase15_brick1_v2_relational_fol_results.json`](results/phase15_brick1_v2_relational_fol_results.json) (`16,693,405` params, `706.6 MB` peak VRAM, `462.5s` train):
 
-### Benchmark A — `RelFOL-OOD-180` (`60T / 60F / 60U`, 100% Unseen Crypto-Vocab, 2-ary + Quantifiers + XOR)
+- **`RelFOL-OOD-180` (lexical OOD only; see Phase 17B for syntactic collapse to `33.3%`):** `Brick 1 v2` **`100.0%`** (`40.2 ms`, `0.0 tok`) vs `Qwen2.5-3B CoT (2-shot)` **`72.2%`** (`666.7 ms`, `59.3 tok`; `50:0, p = 0.0`).
+- **Official `FOLIO-203`:** `ByteJL` **`35.0%`** (`48.4 ms`, `T 4.2 / F 1.6 / U 97.1%`, `parse_ok 100.0%`), `Qwen3-Emb cleanup` **`36.5%`** (`78.9 ms`, `T 12.5 / F 3.2 / U 91.3%`, `parse_ok 100.0%`), vs Phase 10 `QLoRA 3B` `58.6%` (`827.1 ms`, `53.5 tok`) and Gold FOL `Z3` `72.9%` (`6.1 ms`, Phase 17D) / 2-ary VSA `71.9%` (`47.7 ms`, Phase 10) / `68.0%` (`45.9 ms`, Phase 17D).
 
-| System (`test n = 180`, 100% unseen `Xylar-42`, `krenic`, `drelal`) | Params / LLM? | Overall | `True / False / Unknown` | `RoleSwap` | `2-ary Chain` | `XOR` | `∃x` | `∀x∀y` | `No/None` | `ms/task` | `tok/task` | McNemar |
-|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `Qwen2.5-3B-Instruct (2-shot CoT, NF4)` | 3,000M (Yes) | 72.2% | `86.7 / 53.3 / 76.7%` | 90.0% | 60.0% | 70.0% | 83.3% | 70.0% | 60.0% | 666.7 *(batched)* | 59.3 | — |
-| **`Brick 1 v2 (0% LLM, ByteJL) + 2-ary VSA`** | **16.69M (0% LLM)** | **100.0%** | **`100 / 100 / 100%`** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **40.2** | **0.0** | **`50:0` (`p < 1e-6`)** |
+## Phase 14 - Unified 0%-LLM Cognitive Core (`16.42M`: Bricks 1 + V + B)
 
-### Benchmark B — Official Human-Written `FOLIO-203` (`test n = 203`, Honest Reality Check)
+From [`results/phase14_unified_zero_llm_core_results.json`](results/phase14_unified_zero_llm_core_results.json) (`16,419,399` params = `16,083,590` Brick 1 + `335,809` Brick B). Note: historical RAM figure `19.62 MB` predates `v1.0.0` removal of `_Z_fhrr` (now `9.85 MB` @ 10K in Phase 17C).
 
-| System (`FOLIO-203`, `val=60` calibrated in `[-9.95, -7.50]`) | Parser Params | `LLM?` | Overall | `True / False / Unknown` | `parse_ok` | `ms/task` | `tok/task` |
-|---|---:|---|---:|---|---:|---:|---:|
-| `Phase 8B: 1-sent unary Qwen3B + Hopfield GD` | 3,000M | Yes | 36.0% | `4.2 / 4.8 / 97.1%` | — | 922.2 | 75.2 |
-| **`Phase 15: Brick 1 v2 (ByteJL, 0 emb weights)`** | **16.69M** | **No (0%)** | **35.0%** | `4.2 / 1.6 / 97.1%` | **100.0%** | **48.4** | **0.0** |
-| **`Phase 15: Brick 1 v2 (Qwen3-Emb-0.6B cleanup)`** | **16.69M** | **No LLM gen** | **36.5%** | `12.5 / 3.2 / 91.3%` | **100.0%** | **78.9** | **0.0** |
-| `Phase 10: Whole-Story QLoRA Qwen3B + 2-ary VSA` | 3,000M | Yes | **58.6%** | `43.1 / 35.5 / 95.7%` | 100.0% | 827.1 | 53.5 |
-| `[Upper Bound] Gold FOL + 2-ary VSA (ByteJL)` | 0M | No | **71.9%** | `59.7 / 56.5 / 98.6%` | 100.0% | 47.7 | 0.0 |
+### Suite 1 - `n = 40` T1/T2 Checkpoints (`N_tasks in {8, 12}` + `40` distractors)
 
-> **Honest Diagnosis of the Human `FOLIO-203` Frontier (`36.5%` vs `100.0%` on `RelFOL-OOD-180`):** On clean unseen `FOLIO` sentences (`All eels are fish`, `Everything displayed in the collection is either a plant or an animal`), `16.69M` `Brick 1 v2` produces exact Gold-matching 2-ary + XOR FOL (`∀x (Displayed_in(x, collection) → (Plant(x) ⊕ Animal(x)))`). However, isolated 1-sentence span extraction from `318` train stories cannot keep spans consistent across long Wikipedia paragraphs (`regularly drink coffee` splitting into `Regularly(x) ∧ Drink(x)` vs `Regularly_drink(x)` across sentences) or parse 3-level nested subordinate prose — clearly isolating the exact next requirement for open-domain human FOL: **whole-story cross-sentence entity/predicate alignment** (or a compact pretrained encoder backbone fine-tuned as a non-AR span pointer).
+| System | `Policy Exact` *(F1)* | `E2E Feas` *(T1 / T2)* | `Feas Soft Cost` | `ms/cycle` | `tok` | McNemar vs Unified |
+|---|---:|---:|---:|---:|---:|---|
+| `Qwen2.5-3B-Instruct (1-shot CoT)` | 0.0% *(0.239)* | 0.0% *(0% / 0%)* | - | 5,886.2 | 82.0 | `40:0 (p = 0.0)` |
+| `Ablation: No Brick B (Greedy)` | 100.0% *(1.0)* | 0.0% *(0% / 0%)* | - | 177.3 | 0.0 | `40:0 (p = 0.0)` |
+| `Ablation: No Bricks 1+V (Blind EBM)` | 0.0% *(0.0)* | 5.0% *(5% / 5%)* | 17.92 | 16.4 | 0.0 | `38:0 (p = 0.0)` |
+| `Ablation: Frozen Memory (No T2 Edit)` | 50.0% *(0.786)* | 70.0% *(100% / 40%)* | 17.94 | 190.0 | 0.0 | `12:0 (p = 0.00049)` |
+| **`Unified 0%-LLM Core (Bricks 1+V+B)`** | **100.0%** *(1.0)* | **100.0%** *(100% / 100%)* | **17.12** *(T1 17.28 / T2 16.95)* | **194.2** | **0.0** | `Rollback = 100.0%` |
 
-## Phase 14 — Unified 0%-LLM Cognitive Core (`16.42M` total: Bricks 1 + V + B, `0` tokens)
+### Suite 2 - OOD Scale Stress Test (`N_tasks = 24, 32` inside `10,000`-fact memory, `n = 40`)
 
-[`ebt_jepa/unified_core.py`](ebt_jepa/unified_core.py) stitches all three independently verified zero-LLM bricks into a single end-to-end cognitive agent (**`UnifiedCognitiveCore`**, `16,419,399` params = `16.08M` Brick 1 + `0` Brick V + `0.34M` Brick B, `0%` LLM, `0` BPE, `0` autoregressive token generation):
-
-```text
-Raw English Stream (facts, 2-hop policy rules, live belief revisions & rule retractions)
-   │
-   ▼  [Brick 1: 16.08M ByteSpanVSAEncoder — single parallel pass, 0 tokens]
-Continuous Byte-JL + Bochner/FHRR Vectors on S^{D-1}
-   │
-   ▼  [Brick V: EditableVSAMemory — 10,000+ facts (19.6 MB), instant edits, 0.12 ms rollback]
-Cone-Scoped Multi-Hop Soft VSA Policy Deduction (exact DAG proof traces)
-   │
-   ▼  [Brick B: 0.34M NeuralEnergyCSPPlanner — Self-Play Amortized GNN + RMS-Nesterov IRED]
-Verified Global Schedule (0 hard conflicts, 0 capacity overflows, 0 policy violations)
-```
-
-All numbers below come directly from [`results/phase14_unified_zero_llm_core_results.json`](results/phase14_unified_zero_llm_core_results.json) produced by [`experiments/phase14_unified_zero_llm_core.py`](experiments/phase14_unified_zero_llm_core.py).
-
-### Suite 1 — Head-to-Head vs `Qwen2.5-3B-Instruct (NF4)` & Component Necessity Ablations (`n = 40` T1/T2 checkpoints, `N_tasks in {8, 12}` + `40` distractors)
-
-| System | Params / LLM? | `Policy Exact` *(F1)* | `E2E Feas` *(T1 / T2)* | `Feas Soft Cost` | `ms/cycle` | `tok` | McNemar vs Unified (`n=40`) |
-|---|---|---:|---:|---:|---:|---:|---|
-| `Qwen2.5-3B-Instruct (1-shot CoT)` | 3,000M (Yes) | 0.0% *(0.239)* | 0.0% *(0% / 0%)* | — | 5,886.2 | 82.0 | **`40:0` (`p < 1e-6`)** |
-| `Ablation A: Bricks 1+V ONLY (No Brick B EBM)` | 16.08M (No) | 100.0% *(1.000)* | 0.0% *(0% / 0%)* | — | 177.3 | 0.0 | **`40:0` (`p < 1e-6`)** |
-| `Ablation B: Brick B ONLY (No Bricks 1+V)` | 0.34M (No) | 0.0% *(0.000)* | 5.0% *(5% / 5%)* | 17.92 | 16.4 | 0.0 | **`38:0` (`p < 1e-6`)** |
-| `Ablation C: Frozen Memory (No Live T2 Edits)` | 16.42M (No) | 50.0% *(0.786)* | 70.0% *(100% / 40%)* | 17.94 | 190.0 | 0.0 | **`12:0` (`p = 0.00049`)** |
-| **`Unified 0%-LLM Core (Bricks 1 + V + B)`** | **16.42M (0% LLM)** | **100.0%** *(1.000)* | **100.0%** *(100% / 100%)* | **17.12** *(T1 17.28 -> T2 16.95)* | **194.2** | **0.0** | **`Rollback = 100.0%`** |
-
-### Suite 2 — OOD Scale Stress Test (`OOD N_tasks = 24, 32` inside `10,000`-Fact Memory, `n = 40` checkpoints, `0%` LLM)
-
-| Scale (`10,000` background facts in Brick V, `19.62 MB` RAM) | `Policy Exact` | `E2E Feas` *(T1 / T2)* | `Soft Cost` | `Total ms` *(Deduct + EBM)* | Live Text Edit / Rollback |
+| Scale *(historical RAM `19.62 MB` pre-`_Z_fhrr`-removal)* | `Policy Exact` | `E2E Feas` *(T1 / T2)* | `Soft Cost` | `Avg Total ms` | Pooled Breakdown & Edits |
 |---|---:|---:|---:|---:|---|
-| **`OOD N_tasks = 24` (`n = 20` checks)** | **100.0%** | **100.0%** *(100% / 100%)* | **37.88** | `524.5 ms` *(506.9 + 17.3)* | `25.0 ms` edit / `0.12 ms` rollback |
-| **`OOD N_tasks = 32` (`n = 20` checks)** | **100.0%** | **100.0%** *(100% / 100%)* | **50.01** | `691.8 ms` *(674.0 + 17.5)* | **`100.0%` exact rollback** |
+| `OOD N_tasks = 24` (`n = 20`) | **100.0%** | **100.0%** *(100% / 100%)* | 37.88 | `524.5` *(T1 487.4 / T2 561.7)* | Pooled `n = 40`: `608.2 ms` total |
+| `OOD N_tasks = 32` (`n = 20`) | **100.0%** | **100.0%** *(100% / 100%)* | 50.01 | `691.8` *(T1 639.3 / T2 744.3)* | `590.5 ms` deduct / `17.4 ms` EBM; `24.99 ms` edit / `0.123 ms` rollback (`100.0%`) |
 
-## Phase 13 — Brick B: Self-Play Amortized GNN + RMS-Nesterov IRED-EBM on Weighted Global CSP (`ID N = 12` -> Zero-Shot `OOD N = 24, 32, 48`)
+## Phase 13 - Brick B: Historical Log & Audit Caveats
 
-[`ebt_jepa/ebm_csp.py`](ebt_jepa/ebm_csp.py) introduces **`NeuralEnergyCSPPlanner`** (`335,809` params = **`0.34M`**, `51.9 MB` peak train VRAM, `0%` LLM, `0` human labels) for global combinatorial + continuous-constraint satisfaction (**Weighted Datacenter Resource-Scheduling CSP**: hard conflict edges `c_u != c_v` + hard forbidden slots + NP-hard continuous per-server bin-packing capacities `sum w_u <= cap_c` + quadratic rack-distance communication costs `A_comm[u,v] * |c_u - c_v| / (K - 1)`), where **BOTH** autoregressive LLMs (`AR / CoT`) **AND** deterministic Horn forward-chaining (`Cosine-FC`) are physically blind (`0.0%` feasible).
+From [`results/phase13_brick_b_neural_ired_csp_results.json`](results/phase13_brick_b_neural_ired_csp_results.json) (`335,809` params, `51.9 MB` peak train VRAM, `25.1s` train on `N in {10, 12, 14}`). Historical OOD (`n = 150`, `N = 24, 32, 48`): `neural_amort_ired45_raw` `100.0%` (`58.38`, `40.93 ms`), `pure_physics_ired45_raw` `98.7%` (`58.53`, `50.13 ms`), `neural_amort_ired12_raw` `92.7%` (`61.89`, `13.98 ms`), `pure_physics_ired12_raw` `80.7%` (`63.78`, `10.77 ms`), `classical_dsatur_bnb_25ms` `100.0%` (`62.66`, `25.25 ms`), `gpu_parallel_gibbs_sa` `100.0%` (`63.76`, `124.68 ms`), `classical_sa_cpu_25ms` `98.0%` (`64.00`, `25.50 ms`), `classical_min_conflicts_25ms` `65.3%` (`68.61`, `28.84 ms`), `ar_transformer_bon32` `0.0%` (`97.54 ms`), `ar_transformer_greedy` `0.0%` (`77.29 ms`), `cosine_fc_horn_only` `0.0%` (`0.14 ms`). Natural-language subset (`n = 45`): `Brick B` `100.0%` (`20.90`, `40.78 ms`) vs `Qwen2.5-3B` `0.0%` (`17,780.28 ms`, `160.0 tok`, `45:0`).
 
-**Architecture & Via Negativa Finding:** Direct 24-step BPTT through low-temperature `softmax(z / 0.06)` suffered `1/tau` gradient explosion; replacing BPTT with **100% label-free Self-Play Expert Iteration** (distilling self-discovered Physics-IRED basins strictly on small graphs `N in {10, 12, 14}` into a 4-layer size-invariant, node-equivariant GNN in `25.1s`) + **Split-Portfolio RMS-Nesterov Free-Energy Annealing** (`M/2 = 32` GNN-warm-started + `M/2 = 32` random-exploration GPU replicas, **`0` discrete polish steps / pure continuous `argmax`**) transfers zero-shot up to **`3.4x` larger unseen graphs (`OOD N = 48`)** and connects directly to Brick V via `derive_forbidden_mask_from_memory`.
+**Historical Caveats (all fixed/re-measured in Phase 17A):**
+1. CPU classical baselines had a **`25 ms` budget** while GPU `Brick B-45` ran **`41 ms`**.
+2. `AR-CSP-Transformer` used absolute learned `pos_emb` (`nn.Embedding(max_n, d_model)`), handicapping zero-shot `N > 14` transfer.
+3. `Qwen2.5-3B` NL-CSP generation hit a hard **`max_new_tokens=160`** truncation cap (`avg_tok_per_task = 160.0`).
+4. `pure_physics_ired45_raw` (`50.13 ms`) suffered an **`einsum` timing artifact** relative to the GNN path (`40.93 ms`).
 
-All numbers below come directly from [`results/phase13_brick_b_neural_ired_csp_results.json`](results/phase13_brick_b_neural_ired_csp_results.json) produced by [`experiments/phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py).
+## Phase 12 - Brick V: Historical Log & Audit Caveats
 
-### Main Benchmark — Zero-Shot OOD Size Transfer (`N = 24, 32, 48`, `n = 150` OOD / `n = 200` total)
+From [`results/phase12_brick_v_editable_vsa_memory_results.json`](results/phase12_brick_v_editable_vsa_memory_results.json). Suite 1 (`n = 108` across `N = 50, 200, 10,000`): `brick1_plus_brick_v_zero_llm` **`91.7%`** (`Morph_Drift_Query = 50.0%`, `13.34 ms`), `exact_symbolic_datalog` **`83.3%`** (`0.0%` morph, `0.12 ms`, `9:0, p = 0.0039`), `qwen3b_rag_oraclerules_top12_cot` `63.9%` (`2,727.37 ms`, `50.1 tok`, `33:3`), `qwen3b_rag_fullkb_top16_cot` `34.3%` (`2,414.74 ms`, `44.4 tok`), `qwen3b_fullctx_cot_2shot` `29.2%` (`n = 72`, `3,542.06 ms`, `48.8 tok`), `qwen3b_fullctx_direct_2shot` `13.9%` (`n = 72`, `1,055.52 ms`, `2.0 tok`). Suite 2 (`100 -> 50,000` active facts + `500` rules, historical pre-`_Z_fhrr`-removal RAM): `100.0%` accuracy at `50,001` facts (`7.69 ms`, `0.062 ms` rollback, `99.08 MB` vs `17,578.1 MB` est. KV cache, `177x` smaller); raw English `10,009` sents (`19.15s`, `6.89 ms` edit, `14.48 ms` query, `19.64 MB`). Suite 3 real `ProofWriter` in `10,000`-haystack (`n = 100`): **`99.0%`** (`Standard = 98.5%`, `BirdsElec_OOD = 100.0%`, `17.75 ms`, `3.29` avg cone facts, `7/7` counterfactual checks).
 
-| System (`raw continuous argmax`, `0` discrete polish) | Params | `OOD Feas (n=150)` | `OOD Soft Cost` *(ratio vs planted)* | `ID N=12` | `OOD N=24` | `OOD N=32` | `OOD N=48` | `OOD ms` | Paired Wins vs Brick B-45 (`OOD n=150`) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `Cosine-FC (Horn Forward-Chaining)` | 0M | 0.0% | — | 0.0% | 0.0% | 0.0% | 0.0% | 0.1 | `150:0` (`p < 1e-6`) |
-| `AR-CSP-Transformer Greedy` *(same 900 train)* | 0.51M | 0.0% | — | 0.0% | 0.0% | 0.0% | 0.0% | 77.3 | `150:0` (`p < 1e-6`) |
-| `AR-CSP-Transformer BoN-32` *(same 900 train)* | 0.51M | 0.0% | — | 8.0% *(23.22)* | 0.0% | 0.0% | 0.0% | 97.5 | `150:0` (`p < 1e-6`) |
-| `Classical Min-Conflicts (25 ms cap)` | 0M | 65.3% | 68.61 *(0.935)* | 98% *(24.62)* | 86% *(52.12)* | 74% *(70.40)* | 36% *(104.31)* | 28.8 | `150:0` (`p < 1e-6`) |
-| `Classical SA — CPU Incremental (25 ms cap)` | 0M | 98.0% | 64.00 *(0.801)* | 100% *(23.49)* | 100% *(44.73)* | 98% *(58.93)* | 96% *(89.24)* | 25.5 | `143:6` (`p < 1e-6`) |
-| `GPU-Parallel Discrete Gibbs SA (M=64, CUDA)` | 0M | 100.0% | 63.76 *(0.788)* | 100% *(22.60)* | 100% *(43.03)* | 100% *(57.43)* | 100% *(90.82)* | 124.7 | `137:11` (`p < 1e-6`) |
-| `Classical DSATUR Branch-and-Bound (25 ms)` | 0M | 100.0% | 62.66 *(0.777)* | **100% *(22.07)*** | 100% *(42.64)* | 100% *(57.43)* | 100% *(87.92)* | 25.3 | `127:18` (`p < 1e-6`) |
-| `Pure Physics RMS-IRED-12 (0 params, fast)` | 0M | 80.7% | 63.78 *(0.809)* | 100% *(22.62)* | 88% *(44.11)* | 82% *(60.03)* | 72% *(92.10)* | 10.8 | *(vs Brick B-12: `117:33`, `p<1e-6`)* |
-| **`Brick B: Amortized GNN + IRED-12 (fast)`** | **0.34M** | **92.7%** | **61.89** *(0.776)* | 98% *(22.39)* | 94% *(43.40)* | 94% *(56.99)* | 90% *(86.33)* | **14.0** | `+12.0 pp` feas (`21:3`, `p=0.00028`) |
-| `Pure Physics RMS-IRED-45 (0 params, deep)` | 0M | 98.7% | 58.53 *(0.733)* | 98% *(22.06)* | 100% *(41.14)* | 100% *(53.81)* | 96% *(81.54)* | 50.1 | **`87:58` (`p = 0.0197`)** |
-| **`Brick B: Amortized GNN + IRED-45 (deep)`** | **0.34M** | **100.0%** | **58.38** *(0.729)* | **100% *(22.23)*** | **100% *(41.06)*** | **100% *(53.83)*** | **100% *(80.24)*** | **40.9** | — |
+**Historical Caveats (resolved in Phase 17C):** Suite 1 repeated only **`5` `CHAIN_SPECS`** across scales, and Suite 2 raw-text `seed % 5 == 0` selected only `CHAIN_SPECS[0]`. See Phase 17C for de-confounded 5-spec results, the disjoint 25-pair `PorterStemmer` comparison (`25/25 vs 14/25`), and v1.0.0 halved RAM (`9.85 MB` @ 10K, `49.26 MB` @ 50K).
 
-### Natural-Language CSP Subset vs `Qwen2.5-3B-Instruct (NF4)` (`n = 45`: `N = 8, 12, 16`)
-- **`Qwen2.5-3B-Instruct` (1-shot CoT, `apply_chat_template`):** **`0.0%` feasible** (`0/45`; `avg_hv = 13.5 / 29.6 / 42.4`), `17,780 ms/task`, `160.0 tok/task`.
-- **`Brick B: Amortized GNN + IRED-45` (`0.34M`, `0%` LLM):** **`100.0%` feasible (`45/45`)**, `soft = 20.90` (`0.762x` planted), **`40.8 ms/task`** (`436x` faster, `0` tokens, McNemar **`45:0`, `p < 1e-6`**).
+## Phase 11 - Brick 1 (`ByteSpanVSAEncoder`) on `ProofWriter-510`
 
-> **Honest Note on Where Continuous EBM Wins vs Classical Solvers:** On small `N = 12` instances, exact `DSATUR` Branch-and-Bound finishes in `3.7 ms` (`soft = 22.07`), and on pure unweighted 4-coloring without continuous capacities, `DSATUR` MRV remains faster up to `N = 48`. Continuous Free-Energy IRED dominates when **NP-hard continuous bin-packing capacities + hard conflicts + quadratic coupling** interact at `N >= 24`, where discrete single-flip moves hit 2-swap overflow walls and Branch-and-Bound hits its exponential tree wall (`OOD N = 48`: **`80.24`** vs `DSATUR = 87.92`, `SA-CPU = 89.24`, `GPU-Gibbs-SA = 90.82`).
+From [`results/phase11_brick1_zero_llm_results.json`](results/phase11_brick1_zero_llm_results.json) (`16,083,590` params, `0%` LLM, `0` tokens):
 
-## Phase 12 — Brick V: Editable Scalable VSA Memory (`100 -> 50,000` Dynamic Facts, `0%` LLM, `<8–15 ms/query`)
+| System (`test n = 510`) | Overall | `Standard` | `Random-OOD-Swap` *(n=276)* | `BirdsElec_OOD` | `NatLang` | `Unknown` | `ms/task` | `tok/task` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Qwen2.5-3B CoT (4-shot, NF4)` | 51.0% | 47.1% | - | 63.3% | 50.0% | 27.1% | 475.4 | 50.0 |
+| `Qwen2.5-3B + Soft VSA Cosine-FC` | 73.3% | 92.4% | - | 100.0% | 15.4% | 97.6% | 1,469.1 | 108.9 |
+| **`Brick1 ZeroShot` (Std-only + Lexical OOD)** | **76.9%** | **100.0%** | **100.0%** *(+0.0 pp)* | **100.0%** | 13.2% | **100.0%** | **20.0** | **0.0** |
+| **`Brick1 MultiStyle` (Std+NatLang + Lexical OOD)** | **82.4%** | **100.0%** | **100.0%** *(+0.0 pp)* | 63.3% | **60.3%** | **100.0%** | **20.3** | **0.0** |
 
-[`ebt_jepa/vsa_memory.py`](ebt_jepa/vsa_memory.py) introduces **`EditableVSAMemory`**: a zero-retraining, dynamically editable Bochner/FHRR Vector-Symbolic episodic memory that pairs directly with Brick 1 (`ByteSpanVSAEncoder`) for end-to-end 0%-LLM text ingestion, instant belief revision (`upsert` / `delete` / `retract_rule` / exact `O(delta)` `rollback`), and cone-scoped multi-hop Soft VSA reasoning across `10,000–50,000+` active facts and `500+` Horn rules.
+`Brick1 ZeroShot` beats `Qwen2.5-3B 4-shot CoT` (`195:63, p = 0.0`, `186x` smaller, `24x` faster); `Brick1 MultiStyle` beats it (`207:47, p = 0.0`). Caveat: mixing `NatLang` prose lowered `BirdsElec_OOD` from `100.0%` to `63.3%`.
 
-Rather than crushing 10,000 facts into a single noisy superposition vector (`SNR = sqrt(256/10000) = 0.16`) or running softmax Hopfield cleanup over 10,000 distractors (partition-function dilution), `EditableVSAMemory` performs vectorized **backward rule-cone + entity-frontier + existential-witness extraction** (`<0.5 ms` at 50K facts) followed by **gated local-cone Hopfield cleanup** (`max_cos >= 0.85`, preserving `100%` OWA `Unknown` refusal while unifying morphological drift) and localized `solve_single_goal_cosine_fc`.
+## Phase 8A, 9 & 10 - `ProofWriter-510` & `FOLIO-203`
 
-All numbers below come directly from [`results/phase12_brick_v_editable_vsa_memory_results.json`](results/phase12_brick_v_editable_vsa_memory_results.json) produced by [`experiments/phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py).
+From [`results/phase8a_fair_audit_results.json`](results/phase8a_fair_audit_results.json), [`results/phase9_disjunctive_boundary_results.json`](results/phase9_disjunctive_boundary_results.json), and [`results/phase10_relational_folio_results.json`](results/phase10_relational_folio_results.json).
 
-### Suite 1 — Head-to-Head vs `Qwen2.5-3B-Instruct (NF4)` & `Exact Symbolic Datalog` (`N = 50, 200, 10,000` facts)
+- **Phase 8A (`ProofWriter-510`, `170T / 170F / 170U`, `228` unique theories):**
+  - `1.5B Cosine-FC`: **`67.8%`** (`Sys2 = 3.25 ms`, `107.3` per-theory amort / `234.3` unamort tok) vs `1.5B Hopfield-GD` `67.1%` (`116.9 ms`), `1.5B Symbolic` `66.5%` (`7:0, p = 0.0156`), `1.5B CoT 4-shot` `48.4%` (`189:90, p = 0.0`).
+  - `3B Cosine-FC`: **`73.3%`** (`Sys2 = 3.45 ms`, `108.9` per-theory amort / `240.5` unamort tok, `Standard 92.4%`, `BirdsElec_OOD 100.0%`, `NatLang 15.4%`, `Unknown 97.6%`) vs `3B Hopfield-GD` `72.5%` (`113.4 ms`), `3B Symbolic` `72.9%` (`2:0, p = 0.50`), `3B CoT 4-shot` `51.0%` (`188:74, p = 0.0`, `475.4 ms`, `50.0 tok`).
+- **Phase 9 (`FOLIO-203` isolation & `NatLang-136`):** `88.2%` of `FOLIO-203` uses binary/n-ary predicates (`50.2%` `∃`, `33.5%` `XOR`, `27.1%` `OR`, only `24/203` unary). `Phase 9A` unary disjunctive VSA lifted `FOLIO-203` from `36.0%` (`Phase 8B`) to `42.4%` (`1,912.5 ms`, `174.7` unamort tok); `Gold unary (n=24)` hit `75.0%`. `Phase 9C` asymmetric short-attractor cleanup lifted `NatLang-136` `38.2% -> 44.1%` (`8:0, p = 0.007812`, `0` extra tok, `5.3 ms`).
+- **Phase 10 (`FOLIO-203`, `QLoRA 3B` + 2-ary VSA):** **`"label-free"` clarification:** training used **zero `True/False/Unknown` entailment labels**, while being **supervised on human `(English -> Gold FOL)` translation pairs** from `FOLIO clean_train` (`318` stories). `3b_qlora_vsa_bytejl` hit **`58.6%`** (`Unknown = 95.7%`, `827.1 ms`, `Sys2 = 27.6 ms`, `53.5` per-story amort / `124.5` unamort tok, `contra_cos_threshold = 0.98`, `tau = -8.725`) vs `Qwen2.5-3B CoT 4-shot` `62.1%` (`574.1 ms`, `59.4 tok`, `56:63, p = 0.5825`). `3b_qlora_vsa_qwen3emb` hit `56.2%` (`tau = -7.593`). Gold FOL 2-ary VSA hit `71.9%` (`bytejl`, `47.7 ms`, `tau = -8.725`) and `70.4%` (`qwen3emb`, `48.6 ms`, `tau = -8.375`). In Phase 17D, exact **`Z3` strictly outperforms 2-ary VSA** on both Gold (`72.9% vs 68.0%`, `6.1 ms`) and QLoRA (`62.1% vs 58.6%`, `5.2 ms`).
 
-Six balanced dynamic-memory categories (`n = 108` total queries across `N = 50, 200, 10,000`; `Qwen2.5-3B` evaluated with its native `apply_chat_template` 2-shot Instruct prompts):
+## Historical Research Ledger (Phases 1-17)
 
-| System | LLM? | Overall | `N=50` | `N=200` | `N=10,000` | `Base_3Hop` | `Belief_Rev` | `Alt_Support` | `Rule_Retract` | `Morph_Drift` | `OWA_Unk` | `ms/query` | `tok/q` | Paired McNemar vs Brick 1+V |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `Qwen2.5-3B Full-Ctx Direct (2-shot)` | Yes (3B) | 13.9% *(n=72)* | 13.9% | 13.9% | OOM/N/A | 0.0% | 50.0% | 0.0% | 0.0% | 0.0% | 33.3% | 1,056 | 2.0 | `56:0` (`p < 1e-6`) |
-| `Qwen2.5-3B Full-Ctx CoT (2-shot)` | Yes (3B) | 29.2% *(n=72)* | 25.0% | 33.3% | OOM/N/A | 0.0% | 66.7% | 0.0% | 33.3% | 0.0% | 75.0% | 3,542 | 48.8 | `45:0` (`p < 1e-6`) |
-| `Qwen2.5-3B RAG Full-KB Top-16 CoT` | Yes (3B) | 34.3% *(n=108)* | 27.8% | 38.9% | 36.1% | 5.6% | 100.0% | 0.0% | 38.9% | 0.0% | 61.1% | 2,415 | 44.4 | `62:0` (`p < 1e-6`) |
-| `Qwen2.5-3B RAG Oracle-Rules Top-12 CoT` | Yes (3B) | 63.9% *(n=108)* | 63.9% | 61.1% | 66.7% | 50.0% | 77.8% | 50.0% | 66.7% | 44.4% | 94.4% | 2,727 | 50.1 | `33:3` (`p = 2.3e-7`) |
-| `Exact Symbolic Datalog (exact string)` | No (0M) | 83.3% *(n=108)* | 83.3% | 83.3% | 83.3% | 100.0% | 100.0% | 100.0% | 100.0% | **0.0%** | 100.0% | 0.12 | 0.0 | `9:0` (`p = 0.0039`) |
-| **`Brick 1 (16.1M) + Brick V (0% LLM)`** | **No (0%)** | **91.7%** *(n=108)* | **91.7%** | **91.7%** | **91.7%** | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **50.0%** | **100.0%** | **13.3** | **0.0** | — |
+Every value below matches its cited JSON log verbatim:
 
-### Suite 2 & Suite 3 — `100 -> 50,000` Scaling Curve & Real `ProofWriter` 10K-Haystack (`0%` LLM)
-
-| Benchmark (`EditableVSAMemory` on RTX 5060) | Active Facts | Rules | Accuracy | Near-Twin / Rollback | Edit Latency | Query Latency | Extracted Cone | Memory (RAM) vs `Qwen3B` KV |
-|---|---:|---:|---:|---|---:|---:|---:|---|
-| Vector Scale `N = 100` (`Node-00000..`) | 101 | 500 | **100.0%** | `True / True (0.07 ms)` | `2.13 ms` | `8.12 ms` | `1.0f / 2.3r` | `1.2 MB` *(vs ~35 MB)* |
-| Vector Scale `N = 1,000` | 1,001 | 500 | **100.0%** | `True / True (0.06 ms)` | `2.23 ms` | `7.58 ms` | `1.0f / 2.3r` | `3.0 MB` *(vs ~352 MB)* |
-| Vector Scale `N = 10,000` | 10,001 | 500 | **100.0%** | `True / True (0.07 ms)` | `2.34 ms` | `7.51 ms` | `1.0f / 2.3r` | `20.6 MB` *(vs ~3,516 MB)* |
-| **Vector Scale `N = 50,000`** | **50,001** | **500** | **100.0%** | **`True / True (0.06 ms)`** | **`2.24 ms`** | **`7.69 ms`** | **`1.0f / 2.3r`** | **`99.1 MB`** *(vs ~17,578 MB, **177x smaller**)* |
-| **Raw English Text `10,009` sents (`Brick 1 -> Brick V`)** | **10,001** | **8** | **100.0%** | `522.7 sents/s` *(19.2s)* | **`6.89 ms`** | **`14.48 ms`** | `1.0f / 2.3r` | **`19.6 MB`** (`0` tokens) |
-| **Real `ProofWriter` in `10,000`-Haystack (`n = 100`)** | **10,000+** | real | **99.0%** | `Std=98.5%, BirdsElec=100%` | `7/7` CF ok | **`17.75 ms`** | **`3.29 / 10,000`** | **`99.97%` distractor rejection** |
-
-> **Honest Boundary on `Morph_Drift_Query` (`50.0%` vs `0.0%` Exact Symbolic):** Zero-weight `IntraWordByteJL` byte n-grams unify longer stem-preserving drifts (`is glowing bright` vs `is glow bright`: `cos = 0.918`; `is sparking wildly` vs `is spark wildly`: `cos = 0.916`), while shorter `-ing` drops (`humming loudly` vs `hum loudly`, `cos < 0.88`) abstain cleanly to `Unknown` rather than hallucinating.
-
-## Phase 11 — Brick 1: Standalone 0%-LLM `ByteSpanVSAEncoder` (16.1M params, `0` tokens, `20 ms/task`)
-
-To move beyond an external add-on over pretrained LLMs, [`ebt_jepa/slot_encoder.py`](ebt_jepa/slot_encoder.py) introduces **`ByteSpanVSAEncoder`** (`16.08M` parameters trained from scratch, `0` pretrained LLM weights, `0` BPE, `0` autoregressive token generation): an intra-word Byte-CNN + 6-layer Bidirectional Transformer + 2-layer parallel Slot-Pointer Decoder that maps raw sentences directly into continuous `IntraWordByteJL` + `Bochner/FHRR` vectors on `S^{D-1}` and grounds universal `X` variables purely in vector space.
-
-To prevent template memorization on `ProofWriter Standard`, training uses **65% on-the-fly Lexical OOD Replacement** (swapping content nouns/adjectives/verbs for unseen random pseudo-words & multi-word noun phrases while preserving English syntax) and evaluates on three strict OOD stress tests (`results/phase11_brick1_zero_llm_results.json`, [`experiments/phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py)):
-
-| System (`ProofWriter-510`, `test n = 510`) | Params | `LLM?` | Overall | `Standard` | `Random-OOD-Swap` *(n=276)* | `BirdsElec_OOD` *(0-shot)* | `NatLang` | `Unknown` | `ms/task` | `tok/task` |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Qwen2.5-3B CoT (4-shot, NF4)` | 3,000M | Yes | 51.0% | 47.1% | — | 63.3% | 50.0% | 27.1% | 475 | 50.0 |
-| `Qwen2.5-3B + Soft VSA Cosine-FC` | 3,000M | Yes | 73.3% | 92.4% | — | 100.0% | 15.4% | 97.6% | 1469 | 108.9 |
-| **`Brick1 ZeroShot` (Std-only train + Lexical OOD)** | **16.1M** | **No (0%)** | **76.9%** | **100.0%** | **100.0%** *(+0.0 pp)* | **100.0%** | 13.2% | **100.0%** | **20** | **0.0** |
-| **`Brick1 MultiStyle` (Std+NatLang + Lexical OOD)** | **16.1M** | **No (0%)** | **82.4%** | **100.0%** | **100.0%** *(+0.0 pp)* | 63.3% | **60.3%** | **100.0%** | **20** | **0.0** |
-
-#### Strict Anti-Memorization & OOD Findings (Phase 11)
-1. **Zero vocabulary memorization (`100.0%` on `Random Crypto-Entity/Pred Swap`):** replacing every entity, animal, and adjective in `Standard` (`n = 276`) with unseen OOD crypto-tokens (`Zorv-9X`, `Ксенон-77`, `blorfic`, `kraxen`) produces **`100.0%` accuracy (`delta = +0.0 pp`)** for BOTH models.
-2. **True Zero-Shot domain transfer (`100.0%` on `BirdsElec_OOD`):** `Brick1 ZeroShot` (trained with `0` `birds-electricity` examples and `0` `NatLang` examples) solves **`98/98 = 100.0%`** of `BirdsElec_OOD` (`the light bulb`, `runs through the circuit`, `has the switch`) and hits **`D5 = 88.2%`**, beating `Qwen2.5-3B 4-shot CoT (51.0%)` by **`+25.9 pp`** (`195:63`, McNemar `p < 1e-6`) while being **`186x` smaller** and **`24x` faster**.
-3. **Standalone Multi-Style superiority (`82.4%` overall, `60.3%` on `NatLang`):** adding 0-LLM `NatLang` train spans lifts `NatLang_Prose` from `13.2%` to **`60.3%`** (**`+10.3 pp` over `Qwen2.5-3B 4-shot CoT`** at `50.0%`, **`+44.9 pp` over `Qwen2.5-3B + VSA`** at `15.4%`) and overall `ProofWriter-510` to **`82.4%`** (**`+31.4 pp` over `3B 4-shot CoT`**, `207:47`, `p < 1e-6`; **`+9.1 pp` over `3B + VSA`**) with **`Unknown = 100.0%`**, `0` generated tokens, and `20 ms/task`.
-4. **Honest trade-off observed:** mixing 50% single-word-predicate `NatLang` prose caused `Brick1 MultiStyle` to occasionally drop the noun `"battery"` (suffix `-ry` resembling `NatLang` names `Harry`/`Gary`) in `"The circuit has the battery."`, lowering `BirdsElec_OOD` from `100.0%` to `63.3%` — a clean target for future multi-domain balancing without peeking at test.
-
-## Phase 8A Fair Audit: `ProofWriter-510` (`test n = 510`, Symmetric 4-Shot Baselines & Honest Costs)
-
-Strictly balanced real `tasksource/proofwriter` test set: **`170 True / 170 False / 170 Unknown`** across `228` unique theories (`2.24` questions/theory, `0` theory overlap with `val = 60`), **`102` per depth `D0 / D1 / D2 / D3 / D5`**, spanning `Standard (n=276: 62T/62F/152U)`, `BirdsElec_OOD (n=98: 49T/49F/0U)`, and `NatLang_Prose (n=136: 59T/59F/18U)`.
-
-All numbers below come directly from [`results/phase8a_fair_audit_results.json`](results/phase8a_fair_audit_results.json) produced by [`experiments/phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py). Threshold `tau` is calibrated strictly on `val (n=60)` via max-margin midpoint of the Neyman-Pearson plateau (`val Unknown recall >= 90%`).
-
-| System (`test n = 510`) | Overall | `True / False / Unknown` | `D0 / D1 / D2 / D3 / D5` | `Standard` | `BirdsElec_OOD` | `NatLang` | `ms/task` | `tok/task` |
-|---|---:|---|---|---:|---:|---:|---:|---:|
-| `Qwen2.5-1.5B Direct (0-shot)` | 54.9% | `66.5 / 96.5 / 1.8%` | `59.8 / 64.7 / 54.9 / 54.9 / 40.2` | 34.1% | 98.0% | 66.2% | 26 | 2.0 |
-| `Qwen2.5-1.5B CoT (0-shot)` | 49.0% | `45.3 / 10.0 / 91.8%` | `53.9 / 62.7 / 43.1 / 47.1 / 38.2` | 60.5% | 39.8% | 32.4% | 62 | 7.6 |
-| `Qwen2.5-1.5B Direct (4-shot)` | 48.0% | `70.0 / 72.9 / 1.2%` | `54.9 / 50.0 / 50.0 / 46.1 / 39.2` | 32.6% | 80.6% | 55.9% | 41 | 2.0 |
-| `Qwen2.5-1.5B CoT (4-shot)` | 48.4% | `67.6 / 55.9 / 21.8%` | `59.8 / 51.0 / 45.1 / 46.1 / 40.2` | 35.9% | 82.7% | 49.3% | 202 | 30.5 |
-| **`Qwen2.5-1.5B + Soft VSA Cosine-FC (Ours, 0 GD)`** | **67.8%** | **`51.8 / 52.4 / 99.4%`** | **`95.1 / 91.2 / 49.0 / 43.1 / 60.8`** | **87.7%** | **87.8%** | 13.2% | 670 *(Sys2: 3.3)* | 107.3 *(234.3 unam.)* |
-| `Qwen2.5-1.5B + Hopfield-IRED GD (Legacy Ablation)` | 67.1% | `50.0 / 51.2 / 100.0%` | `95.1 / 91.2 / 50.0 / 43.1 / 55.9` | 86.2% | 87.8% | 13.2% | 784 *(Sys2: 116.9)* | 107.3 *(234.3 unam.)* |
-| `Qwen2.5-1.5B [Ceiling] Symbolic` | 66.5% | `51.8 / 48.2 / 99.4%` | `95.1 / 91.2 / 43.1 / 43.1 / 59.8` | 87.3% | 81.6% | 13.2% | 667 | 107.3 *(234.3 unam.)* |
-| `Qwen2.5-3B Direct (0-shot, NF4)` | 38.6% | `32.9 / 22.4 / 60.6%` | `59.8 / 52.0 / 22.5 / 24.5 / 34.3` | 44.6% | 52.0% | 16.9% | 50 | 2.0 |
-| `Qwen2.5-3B CoT (0-shot, NF4)` | 46.1% | `40.0 / 20.0 / 78.2%` | `52.9 / 50.0 / 45.1 / 44.1 / 38.2` | 54.0% | 41.8% | 33.1% | 698 | 184.6 |
-| `Qwen2.5-3B Direct (4-shot, NF4)` | 35.9% | `54.7 / 17.6 / 35.3%` | `64.7 / 48.0 / 21.6 / 13.7 / 31.4` | 39.9% | 60.2% | 10.3% | 80 | 2.0 |
-| `Qwen2.5-3B CoT (4-shot, NF4)` | 51.0% | `78.2 / 47.6 / 27.1%` | `64.7 / 48.0 / 46.1 / 41.2 / 54.9` | 47.1% | 63.3% | **50.0%** | 475 | 50.0 |
-| **`Qwen2.5-3B + Soft VSA Cosine-FC (Ours, 0 GD)`** | **73.3%** | **`61.2 / 61.2 / 97.6%`** | **`99.0 / 100 / 51.0 / 44.1 / 72.5`** | **92.4%** | **100.0%** | 15.4% | 1469 *(Sys2: 3.5)* | 108.9 *(240.5 unam.)* |
-| `Qwen2.5-3B + Hopfield-IRED GD (Legacy Ablation)` | 72.5% | `59.4 / 60.6 / 97.6%` | `98.0 / 100 / 52.0 / 44.1 / 68.6` | 90.6% | 100.0% | 16.2% | 1579 *(Sys2: 113.4)* | 108.9 *(240.5 unam.)* |
-| `Qwen2.5-3B [Ceiling] Symbolic` | 72.9% | `60.6 / 60.6 / 97.6%` | `99.0 / 100 / 51.0 / 44.1 / 70.6` | 91.7% | 100.0% | 15.4% | 1465 | 108.9 *(240.5 unam.)* |
-
-#### Exact Statistical & Cost Notes (Zero Hidden Shortcuts)
-1. **McNemar exact significance tests (`test n = 510`):**
-   - `1.5B Cosine-FC (67.8%)` vs `1.5B 4-shot CoT (48.4%)`: **189 wins vs 90 losses (`p < 1e-6`)**.
-   - `1.5B Cosine-FC (67.8%)` vs `1.5B Symbolic Ceiling (66.5%)`: **7 wins vs 0 losses (`p = 0.0156`)** — statistically significant gain driven by soft unification of morphological/wording drift (`run through the circuit` vs `runs through the circuit` on `BirdsElec_OOD`: `87.8%` vs `81.6%`).
-   - `3B Cosine-FC (73.3%)` vs `3B 4-shot CoT (51.0%)`: **188 wins vs 74 losses (`p < 1e-6`)**.
-   - `3B Cosine-FC (73.3%)` vs `3B Symbolic Ceiling (72.9%)`: **2 wins vs 0 losses (`p = 0.50`)** — matches the exact symbolic ceiling at `3.45 ms/task` with `97.2%` traced multi-step DAG proofs on `D1+`.
-2. **Honest per-theory token & latency accounting (no cross-theory dataset deduplication):**
-   - Earlier logs reported `66.8–68.2 tok/task` by deduplicating sentences across *different* test theories. The table above fixes that: `107.3–108.9 tok/task` caches sentences **strictly within the same theory** (`2.24` questions/theory), and `234.3–240.5 tok/task` (`1,352–2,967 ms/task`) is the unamortized single-question cost.
-   - Trade-off: 1-sentence LLM parsing currently uses `~2.2x` more tokens than `3B 4-shot CoT` (`108.9` vs `50.0 tok/task`), buying **`+22.3 pp` overall accuracy (`73.3%` vs `51.0%`)** and reliable OWA refusal (`97.6%` vs `27.1%` on `Unknown`). System-2 itself costs **`3.3–3.5 ms/task` and `0` LLM tokens**.
-3. **Where 1-sentence parsing breaks (`NatLang = 13.2–15.4%`):**
-   - `NatLang` contains `59T / 59F / 18U` (constant `Unknown` = `13.2%`), while `3B 4-shot CoT` reaches `50.0%`. Cache inspection shows three concrete System-1 causes: cross-sentence coreference loss (`Gary ... He's a nice guy` -> `he`), polarity errors on concessive clauses (`even when he is blue and cold`), and wide lexical drift (`is feeling cold` / `looks round`) outside the `beta = 24` local cleanup radius.
-
-## Phase 8B, 9 & 10: Human-Written `FOLIO`, 2-ary Relational FHRR (`P(x, y)`), and Label-Free QLoRA System-1
-
-All numbers below come directly from [`results/phase8b_folio_human_results.json`](results/phase8b_folio_human_results.json), [`results/phase9_disjunctive_boundary_results.json`](results/phase9_disjunctive_boundary_results.json), and [`results/phase10_relational_folio_results.json`](results/phase10_relational_folio_results.json). Every threshold (`tau` in the physical proof region `[-9.95, -7.50]` and `contra_cos_threshold`) is calibrated **strictly on `val = 60`** with `0` story overlap with `test = 203` or `train`.
-
-### `FOLIO-203` Progression (`test n = 203` Official Validation Split, `Qwen2.5-3B-Instruct` NF4)
-
-| System (`FOLIO test n = 203`) | Overall | `True / False / Unknown` | `ms/task` | `tok/task` |
-|---|---:|---|---:|---:|
-| `Qwen2.5-3B Direct (0-shot)` | 53.7% | `54.2 / 46.8 / 59.4%` | 45.0 | 2.0 |
-| `Qwen2.5-3B CoT (0-shot)` | 49.8% | `56.9 / 22.6 / 66.7%` | 809.0 | 176.8 |
-| `Qwen2.5-3B Direct (4-shot)` | 51.7% | `61.1 / 45.2 / 47.8%` | 77.1 | 2.0 |
-| **`Qwen2.5-3B CoT (4-shot)`** | **62.1%** | `84.7 / 72.6 / 29.0%` | 574.1 | 59.4 |
-| `Phase 8B: 1-sent unary + Hopfield GD (Legacy)` | 36.0% | `4.2 / 4.8 / 97.1%` | 922.2 *(Sys2: 74)* | 75.2 *(175 unam.)* |
-| `Phase 9A: 1-sent unary + P=>Q + Disj/Reductio VSA` | 42.4% | `40.3 / 21.0 / 63.8%` | 1912.5 | 174.7 *(unam.)* |
-| **`Phase 10: Label-Free QLoRA 3B + 2-ary VSA (ByteJL, 0 emb weights)`** | **58.6%** | **`43.1 / 35.5 / 95.7%`** | 827.1 *(Sys2: 27.6)* | **53.5** *(124.5 unam.)* |
-| `Phase 10: Label-Free QLoRA 3B + 2-ary VSA (Qwen3-Emb)` | 56.2% | `43.1 / 38.7 / 85.5%` | 830.4 *(Sys2: 27.2)* | 53.5 *(124.5 unam.)* |
-| `[Upper Bound] Gold FOL + 2-ary VSA (ByteJL, 0 weights)` | **71.9%** | `59.7 / 56.5 / 98.6%` | 47.7 *(Sys2: 47.7)* | 0.0 |
-| `[Upper Bound] Gold FOL + 2-ary VSA (Qwen3-Emb)` | 70.4% | `63.9 / 58.1 / 88.4%` | 48.6 *(Sys2: 44.9)* | 0.0 |
-
-#### Key Verified Findings Across Phases 9 & 10
-1. **Why Phase 10 jumped `+22.6 pp` on `FOLIO-203` (`36.0% -> 58.6%`) with ZERO label supervision:**
-   - Official `FOLIO` (`validation n = 203`) uses binary/n-ary relational predicates `P(x, y)` in **`88.2%`** of problems (`50.2%` `∃x`, `33.5%` `XOR`, `27.1%` `OR`; only `24/203` are purely unary).
-   - Extending `FHRRAtomProjector` to **2-ary relational phase-binding** `(subj, pred, obj, pol)` (`theta = W_s s + W_p p + W_o o + W_pol pol`, orthogonalizing `P(A, B)` vs `P(B, A)` and `NOT P(A, B)`) + refutation-based k-ary Unit Propagation and active 2-level DPLL Case-Splitting ([`ebt_jepa/relational_fol.py`](ebt_jepa/relational_fol.py)) solves **`71.9%`** of all `203` official Gold FOL problems (`Unknown = 98.6%`, `47.7 ms/task`, `0` weights).
-   - Training a tiny `r = 8` (`15.0M` params, `4.66 GB` peak VRAM) **label-free QLoRA adapter** strictly on clean `FOLIO train` minus `val=60` (`318` stories, `0` overlap with `val`/`test`, **zero `True/False/Unknown` labels seen during training**) lifts end-to-end `FOLIO-203` to **`58.6%`** (`100%` parseable FOL, **`53.5` per-story amortized tok/task** — fewer tokens than `3B 4-shot CoT`'s `59.4 tok/task`!).
-   - **Precision vs Recall trade-off vs `3B 4-shot CoT`:** `58.6%` vs `62.1%` is statistically indistinguishable overall (**McNemar exact `p = 0.582`, `56` VSA-only wins vs `63` CoT-only wins**), while **VSA achieves `95.7%` honest `Unknown` refusal vs `29.0%` for `3B 4-shot CoT` (`+66.7 pp`!)**.
-2. **Phase 9C — Zero-Token Asymmetric Short-Attractor Hopfield Cleanup on `ProofWriter NatLang-136`:**
-   - Snapping verbose literary predicates (`has been blue`, `has red body`, `is known to be blue`) to their nearest compact episode anchor (`<= 2` words) in `Qwen3-Embedding-0.6B` space (strictly `val`-calibrated `snap_thr = 0.76`, `0` extra LLM tokens, `+0.2 ms/task`) lifts `NatLang-136` from **`38.2%` -> `44.1%`** (**`+5.9 pp`**, **`8` wins vs `0` losses, McNemar exact `p = 0.0078`**, keeping **`Unknown = 94.4%`** vs `27.8%` for `3B 4-shot CoT` at `50.0%`).
-
-## Historical Research Ledger (Phases 1–7)
-
-All historical experiments remain immutable in [`experiments/`](experiments/) with verified JSON logs in [`results/`](results/):
-
-| Phase | Milestone / Question | Key Verified Result | Script / Log |
+| Phase | Milestone | Verified Result (Exact JSON) | Log |
 |---:|---|---|---|
-| **1** | Bare `EBT_v1` vs `AR` vs `Bi-JEPA` on 6x6 world | Exposed spherical local minima (`29.7% / 10.9% / 4.7%`), still beat `Bi-JEPA` on hard forks & OOD | [`run_exp.py`](experiments/run_exp.py) / [`phase1`](results/phase1_ebt_jepa_results.json) |
-| **2 & 2.5** | IRED annealing + Fairness Audit vs `AR BoN-32` | `IRED-EBT (413K)`: `91.4% / 85.9% / 78.9% / 66.0%`; `Bi+IRED (M=4, 1.18 ms)` beat `AR BoN-32 + IRED Scorer` | [`phase2_ired_ebt.py`](experiments/phase2_ired_ebt.py) / [`phase25`](results/phase25_fairness_audit.json) |
-| **3** | Continuous Hopfield on unseen random graphs | Pure 1-Hop (`0` graph params, `3.7 ms`) beat 1+2+3-Hop: `U1=96.2%`, `U3_Forb=78.8%`, `RU->EN=75.6%` | [`phase3_hopfield_ebm.py`](experiments/phase3_hopfield_ebm.py) / [`phase3`](results/phase3_hopfield_ebm_results.json) |
-| **4 & 4.5** | Non-linear Horn-DAGs (`A ^ B -> C`) + unknown depth `S` | `PairBridge` (`+18..19.5 pp`) + masked `logsumexp`: **`Test_EN OverallExact=96.9%`** (`AUROC=0.9739`, `UnprovRefuse=100%`) | [`phase45_auto_depth_and_unprovable.py`](experiments/phase45_auto_depth_and_unprovable.py) / [`phase45`](results/phase45_auto_depth_unprovable.json) |
-| **5** | Dual-Channel `z_sem + z_sym (HRR + FHRR)` on OOD text | `100.0%` Role-Swap (`ID`, `EN<->RU`, `OOD`), `100%` (`36/36`) unbinding, E2E OOD Horn-DAG `85.4%` (`z_sem_only=47.1%`) | [`phase5_text_role_binding.py`](experiments/phase5_text_role_binding.py) / [`phase5`](results/phase5_text_role_binding_results.json) |
-| **6 & 6.5** | Messy text (synonyms, negation, coref) + VSA Cleanup | 1-step Episodic Hopfield Cleanup before FHRR lifted E2E `61.3% -> 75.0%` (`+13.7 pp`, `AUROC 0.709 -> 0.819`, `0` params) | [`phase65_cleanup_fhrr.py`](experiments/phase65_cleanup_fhrr.py) / [`phase65`](results/phase65_cleanup_fhrr_results.json) |
-| **7** | Real `tasksource/proofwriter` OWA pilot (`val=45, test=116`) | `Raw Qwen3-Emb cos(Q, NOT Q) = +0.861 -> Cleanup+FHRR = -0.040`; **`77.6%`** vs `1.5B Direct (61.2%)` & `CoT (50.9%)` | [`phase7_real_proofwriter.py`](experiments/phase7_real_proofwriter.py) / [`phase7`](results/phase7_real_proofwriter_results.json) |
-| **8A** | Scaled `ProofWriter-510` + Fair Audit (`1.5B` & `3B`) | Via Negativa replaced GD with `Cosine-FC`: **`3B = 73.3%`** (`+22.3 pp` vs 4-shot CoT, `3.5 ms` Sys2), **`1.5B = 67.8% > Symbolic 66.5%` (`p=0.0156`)** | [`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py) / [`phase8a_fair_audit`](results/phase8a_fair_audit_results.json) |
-| **8B** | Human-written `FOLIO` (`val=60, test=203`) | Exposed isolated 1-sentence parse & non-Horn boundary (`36.0%` vs `3B Direct 53.7%`) | [`phase8b_folio_human.py`](experiments/phase8b_folio_human.py) / [`phase8b`](results/phase8b_folio_human_results.json) |
-| **9** | Disjunctive/Reductio VSA + Boundary Isolation (`FOLIO` & `NatLang`) | `FOLIO` E2E `36.0% -> 42.4%`, Gold-FOL unary `75.0%`, `88.2%` FOLIO is binary `P(x,y)`; **NatLang Asym-Cleanup `38.2% -> 44.1%` (`8:0`, `p=0.0078`)** | [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py) / [`phase9`](results/phase9_disjunctive_boundary_results.json) |
-| **10** | **2-ary Relational FHRR `P(x, y)` + Label-Free QLoRA `3B` on `FOLIO-203`** | **`58.6%` (`+22.6 pp` vs Phase 8B, `Unknown=95.7%` vs `29.0%` for 4-shot CoT, `53.5` tok/task, `p=0.582` parity with 4-shot CoT `62.1%`)**; **Gold-FOL 2-ary VSA = `71.9%` (`48 ms`, `0` weights)** | [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py) / [`phase10`](results/phase10_relational_folio_results.json) |
-| **11** | **Brick 1: Standalone `16.1M` `ByteSpanVSAEncoder` (`0%` LLM, `0` tokens, `20 ms`)** | **`82.4%` on `ProofWriter-510`** (`+31.4 pp` vs `3B 4-shot CoT`, `p<1e-6`, `NatLang=60.3%`, `Unknown=100%`); **ZeroShot Std-only: `100.0%` `BirdsElec_OOD`, `100.0%` `Random-OOD-Swap` (`+0.0 pp` drop)** | [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py) / [`phase11`](results/phase11_brick1_zero_llm_results.json) |
-| **12** | **Brick V: Editable Scalable VSA Memory (`100 -> 50,000` facts, `0%` LLM, `<8–15 ms`)** | **`91.7%` vs `3B Full-Ctx CoT (29.2%)`, `RAG Full-KB (34.3%)`, `RAG Oracle-Rules (63.9%, p=2.3e-7)`, `ExactSym (83.3%, p=0.0039)`**; **`100.0%` at `50,000` facts + `500` rules (`7.69 ms`, `99.1 MB`, `0.06 ms` rollback)**; **Real `ProofWriter` in 10K haystack: `99.0%` (`17.8 ms`)** | [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py) / [`phase12`](results/phase12_brick_v_editable_vsa_memory_results.json) |
-| **13** | **Brick B: Self-Play Amortized GNN + RMS-Nesterov IRED-EBM (`0.34M`, OOD `N=24..48` Weighted CSP)** | **`100.0%` OOD feas (`soft=58.38`, `N=48: 80.24`)** beating **`Qwen2.5-3B (0%, 45:0)`**, **`AR-BoN32 (0%, 150:0)`**, **`Cosine-FC (0%)`**, **`Min-Conflicts (150:0)`**, **`SA-CPU (143:6)`**, **`GPU-Gibbs-SA (137:11, 3x faster)`**, **`DSATUR-25ms (127:18)`**, and **`Pure Physics IRED` (`T=12: 117:33, p<1e-6; T=45: 87:58, p=0.0197`)** | [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py) / [`phase13`](results/phase13_brick_b_neural_ired_csp_results.json) |
-| **14** | **Unified 0%-LLM Cognitive Core (`16.42M`: Bricks 1 + V + B, `0` tokens)** | **`100.0%` PolicyExact & `100.0%` E2E Feas (T1 & T2)** vs **`Qwen2.5-3B (0.0%, 40:0, 30x faster)`** and all 3 ablations (`No Brick B 0%`, `No 1+V 5%`, `Frozen Mem T2 40%`); **`100.0%` at `OOD N=24, 32` inside `10,000`-fact memory (`19.6 MB`, `0.12 ms` rollback)** | [`phase14_unified_zero_llm_core.py`](experiments/phase14_unified_zero_llm_core.py) / [`phase14`](results/phase14_unified_zero_llm_core_results.json) |
-| **15** | **Brick 1 v2: Standalone `16.69M` 2-ary `RelationalFOLSpanEncoder` (`P(x,y)`, `∀/∃/⊕`, `0` tok)** | **`RelFOL-OOD-180` (100% unseen crypto-vocab): `100.0%` vs `Qwen2.5-3B (72.2%, 50:0, p<1e-6, 40 ms)`**; **Official `FOLIO-203`: `36.5%` (`100%` parse_ok, `0` tok, `79 ms`)** isolating isolated-sentence span drift vs Phase 10 Whole-Story QLoRA `58.6%` | [`phase15_brick1_v2_relational_fol.py`](experiments/phase15_brick1_v2_relational_fol.py) / [`phase15`](results/phase15_brick1_v2_relational_fol_results.json) |
-| **16** | **Dual-Process 0%-AR-LLM Core: Whole-Story Coref VSA (`S2`) + Non-AR Latent Energy (`S1`, `0` tok)** | **3-Bench Macro (`893` Qs): `Dual = 79.3%` (`Pooled 76.1%`, `57 ms`, `0` tok)** beating **`System 1 Only (55.2%, 301:71, p=8.1e-35)`**, **`System 2 Only (71.2%, 74:35, p=2.4e-4)`**, and **`Qwen2.5-3B CoT (61.8%)`** (`FOLIO-203`: `S1 70.0%` / `Dual 66.0%` vs `3B CoT 62.1%`; `RelFOL-OOD-180`: `100.0%`; `ProofWriter-510`: `71.8%`) | [`phase16b_dual_process_vsa_system1.py`](experiments/phase16b_dual_process_vsa_system1.py) / [`phase16b`](results/phase16b_dual_process_results.json) |
+| **1** | Bare `EBT_v1` vs `AR` vs `Bi-JEPA` (6x6 world) | `EBT_M16` exact_valid: `29.7% / 10.9% / 4.7% / 3.5%` (`T1/T2/T3/T4`); `Bi-JEPA`: `46.5% / 3.1% / 1.2% / 3.1%`; `AR`: `73.4% / 43.8% / 48.4% / 21.5%` | [`phase1`](results/phase1_ebt_jepa_results.json) |
+| **2 & 2.5** | IRED annealing + fairness audit vs `AR BoN-32` | P2 `IRED-EBT (K=40,M=32)`: `87.9% / 82.8% / 72.7% / 66.0%`; P2.5 `IRED-EBT`: `91.4% / 85.9% / 78.9% / 66.0%`; `Bi+IRED (K=24,M=4)` `T2=70.3% (1.18 ms)` vs `AR BoN-32+IRED` `T2=56.2%` (`T3: 41.4% vs 47.7%`) | [`phase2`](results/phase2_ired_ebt_results.json) / [`phase25`](results/phase25_fairness_audit.json) |
+| **3** | Continuous Hopfield on unseen random graphs | `1-Hop (M=32)`: `U1=96.2% (4.16 ms)`, `U2=67.5% (3.16 ms)`, `U3=78.8% (3.68 ms)`, `U4_RU=73.8% (4.23 ms)`; `K=60` scaling `U4=75.6% (10.86 ms)`; `1+2+3-Hop (M=32)`: `U1=96.9%`, `U2=68.8%`, `U3=75.6%`, `U4=71.2%` | [`phase3`](results/phase3_hopfield_ebm_results.json) |
+| **4.5** | Non-linear Horn-DAGs + unknown depth | `Test_EN (n=320)`: `overall_exact_pct=96.9%`, `auroc=0.9739`, `refuse_unprov_pct=100.0%`; `Test_RU->EN`: `80.9%` (`auroc=0.879`) | [`phase45`](results/phase45_auto_depth_unprovable.json) |
+| **5** | Dual-channel `z_sem + z_sym` role-binding | `Dual_sem_sym` Role-Swap: `100.0%` (`ID_RU`, `EN_RU`, `OOD`); `decoder_exact_pct=100.0%`; E2E OOD Horn-DAG: `z_sem_only=47.1% (0.6813)`, **`z_sym_only=85.4% (0.8924)`**, `Dual=83.8% (0.8934)` | [`phase5`](results/phase5_text_role_binding_results.json) |
+| **6.5** | Episodic Hopfield cleanup before FHRR | `0_Raw_Dual`: `61.3% (0.7091)`; **`1_Cleanup_ArgsPol_Only`**: **`75.0% (0.8151)`** (`+13.7 pp`); `2_Cleanup_Full4Slot->Dual`: `74.6% (0.8153)`; `3_Cleanup_Full4Slot->z_sym_open`: `74.2% (0.8185)` | [`phase65`](results/phase65_cleanup_fhrr_results.json) |
+| **7** | Real `ProofWriter` OWA pilot (`val=45, test=116`) | `cos(Q, NOT Q): +0.8608 -> -0.0404`; `Cleanup+FHRR`: `77.6%` vs `1.5B Direct 61.2%` & `CoT 50.9%` (`RawQwen3=48.3%`, `Symbolic=79.3%`) | [`phase7`](results/phase7_real_proofwriter_results.json) |
+| **8A** | `ProofWriter-510` fair audit (`1.5B` & `3B`) | Via Negativa `Cosine-FC` (`3.25-3.45 ms`, `33-36x` faster than GD): `1.5B=67.8%` (`>Sym 66.5%, p=0.0156`), `3B=73.3%` (`+22.3 pp` vs CoT `51.0%`) | [`phase8a`](results/phase8a_fair_audit_results.json) |
+| **8B** | Human `FOLIO-203` unary pilot | Exposed non-Horn/binary boundary: `3b_ebt_jepa=36.0%` vs `3b_direct=53.7%` & `3b_cot=49.8%` | [`phase8b`](results/phase8b_folio_human_results.json) |
+| **9** | Disjunctive/Reductio VSA + `NatLang-136` | `FOLIO` `36.0% -> 42.4%` (`88.2%` binary, `Gold unary=75.0%`); `NatLang` Asym-Cleanup `38.2% -> 44.1%` (`8:0, p=0.0078`) | [`phase9`](results/phase9_disjunctive_boundary_results.json) |
+| **10** | 2-ary FHRR + `(English->FOL)` QLoRA `3B` | `58.6%` (`Unk=95.7%`, `53.5 tok`) vs `CoT 62.1%` (`59.4 tok`, `p=0.5825`); Gold VSA `71.9%` (superseded on clean FOL by `Z3` in 17D) | [`phase10`](results/phase10_relational_folio_results.json) |
+| **11** | Brick 1 `16.08M` `ByteSpanVSAEncoder` | `ZeroShot=76.9%` (`Birds=100%`, `Swap=100%`); `MultiStyle=82.4%` (`NatLang=60.3%`, `Birds=63.3%`, `Swap=100%`, `0 tok`, `20 ms`) | [`phase11`](results/phase11_brick1_zero_llm_results.json) |
+| **12** | Brick V `EditableVSAMemory` (`100 -> 50K`) | Historical `91.7%` vs `ExactSym 83.3%`; `100%` @ `50K` (`7.69 ms`, `99.1 MB`); PW-10K `99.0%` (pseudo-rep fixed & Porter audited in 17C) | [`phase12`](results/phase12_brick_v_editable_vsa_memory_results.json) |
+| **13** | Brick B `0.34M` GNN + IRED-EBM CSP | Historical `100.0%` OOD (`58.38`, `40.9 ms`), NL `45/45` vs `3B 0%` (asymmetries & `einsum` fixed in 17A) | [`phase13`](results/phase13_brick_b_neural_ired_csp_results.json) |
+| **14** | Unified 0%-LLM Core (`16.42M`: 1+V+B) | `100.0%` Policy/E2E (`17.12`, `194.2 ms`); 10K OOD `N=24: 524.5 ms`, `N=32: 691.8 ms` (`590.5 ms` deduct / `17.4 ms` EBM) | [`phase14`](results/phase14_unified_zero_llm_core_results.json) |
+| **15** | Brick 1 v2 `16.69M` `RelationalFOLSpanEncoder` | `RelFOL-OOD-180=100.0%` (`40.2 ms`) vs `3B 72.2%`; `FOLIO-203=35.0% / 36.5%` (syntactic collapse in 17B) | [`phase15`](results/phase15_brick1_v2_relational_fol_results.json) |
+| **16A/B** | Whole-Story Coref + Dual S2->S1 (`~338M`) | 16A `FOLIO=40.9%` vs `36.0%` (`p=0.0639`), `RelFOL=86.1%` (`Unk=61.7%`); 16B Macro `79.3%` (`Pooled 76.1%`, `57.3 ms`) | [`phase16`](results/phase16_whole_story_non_ar_folio_results.json) / [`phase16b`](results/phase16b_dual_process_results.json) |
+| **17** | Independent Expert Audit (`A-E`, RTX 5060) | 17A **Brick B `99.5% / 58.36 / 16.8 ms`** beats CP-SAT 250ms & HiGHS 250ms; 17B `Para=33.3% (-66.7 pp)`; 17C `9.85 MB` @ 10K, `Porter 25/25 > ByteJL 14/25`; 17D `Z3 72.9% > VSA 68.0%`; 17E single-pass hooks `True`, Dual hurts vs best single on 3 held-out/OOD tests | [`phase17`](results/phase17_expert_audit_results.json) |
 
-## Quickstart
+## Quickstart & CLI
+
+Core installation requires only `torch>=2.2` (zero `numpy` dependency). Optional extras: `qwen` (`transformers`, `accelerate`, `datasets`), `audit` (`ortools`, `scipy`, `z3-solver`, `nltk`), `dev` (`pytest`).
 
 ```bash
-# 1. Instant zero-weight CLI demo (True, False, Unknown — runs in <0.2s on CPU with traced proofs)
-python -X utf8 -u solve.py --demo
+# Editable install (exposes the `ebt-jepa` console script)
+pip install --no-deps --no-build-isolation -e .
 
-# 1b. Run the Phase 14 Unified 0%-LLM Core demo (Bricks 1 + V + B: text -> 2-hop bans -> EBM schedule -> live edit -> rollback)
-python -X utf8 -u solve.py --unified-demo
+# 1. Zero-weight Horn-DAG demo (True, False, Unknown; works on Windows without `-X utf8`)
+ebt-jepa --demo --device cpu
+python solve.py --demo --json --device cpu
 
-# 2. Compare against the legacy Riemannian Hopfield-IRED GD backend
-python -X utf8 -u solve.py --demo --backend hopfield_gd
+# 2. Zero-weight relational FOL demo (quantifier soundness + Cyrillic entity preservation)
+python solve.py --fol-demo --json --device cpu
 
-# 3. Implicative query (P => Q) via Deduction Theorem & sound refutation
-python -X utf8 -u solve.py \
-  --theory "RULE: X | is a student | + => X | attends events | +
-RULE: X | attends events | + => X | is engaged | +" \
-  --question "RULE: Bonnie | is a student | + => Bonnie | is engaged | +"
+# 3. Zero-weight seeded Weighted CSP demo (N=8, K=4, verified by evaluate_discrete_assignment)
+python solve.py --csp-demo --seed 42 --json --device cpu
 
-# 4. Solve free-form English theory with local Qwen2.5-1.5B + Qwen3-Embedding-0.6B + Soft VSA System-2
-python -X utf8 -u solve.py --use-qwen \
+# 4. Phase 14 Unified Core demo (fails cleanly with exit code 2 if checkpoints are missing)
+python solve.py --unified-demo --device cpu
+python solve.py --unified-demo --allow-random-weights --device cpu
+
+# 5. Legacy Riemannian Hopfield-IRED GD backend comparison
+python solve.py --demo --backend hopfield_gd --device cpu
+
+# 6. Free-form English via optional `qwen` extra
+python solve.py --use-qwen \
   --theory "The circuit has the switch. The switch is on. If the circuit has the switch and the switch is on then the circuit is complete." \
   --question "The circuit is not complete."
 
-# 5. Run deterministic unit & integration test suite (CPU)
-python -m pytest tests/ -v
+# 7. Deterministic CPU test suite (25 tests)
+pytest -v
 ```
 
-## Repository Layout
+## Repository Layout (`v1.0.0`)
 
-- [`ebt_jepa/`](ebt_jepa/): core library (`fhrr.py` with unary & 2-ary `P(x,y)` Bochner/FHRR binding, `hopfield_dag.py` with default `solve_single_goal_cosine_fc` + `solve_disjunctive_cosine_fc` + legacy `HopfieldHornDAGPlanner`, `grounding.py`, `relational_fol.py`, `slot_encoder.py` Brick 1 standalone 16M `ByteSpanVSAEncoder`, `relational_slot_encoder.py` Brick 1 v2 `16.7M` 2-ary `RelationalFOLSpanEncoder`, `whole_story_fol_encoder.py` Phase 16A `ModernBERT-base` whole-story coreference FOL encoder, `dual_process.py` Phase 16B `System1LatentEnergy` + `DualProcessVSACore`, `vsa_memory.py` Brick V `EditableVSAMemory` for 10K–50K+ dynamic facts, `ebm_csp.py` Brick B `0.34M` `NeuralEnergyCSPPlanner` + RMS-Nesterov IRED-EBM, `unified_core.py` Phase 14 `UnifiedCognitiveCore` stitching Bricks 1 + V + B, `pipeline.py`).
-- [`solve.py`](solve.py): standalone CLI (`--demo`, `--unified-demo`, `--backend cosine_fc | hopfield_gd`, canonical or `--use-qwen` free-form English).
-- [`tests/`](tests/): deterministic CPU `pytest` suite (`17` tests covering Byte-JL invariance, unary & 2-ary FHRR orthogonality, Cleanup, masked Horn padding, 5-hop DAG traced proofs, `P => Q` soundness, disjunctive unit propagation/case-splitting/reductio + consistency guard, 2-ary FOL refutation, Brick 1 16M encoder + OOD vector grounding, Brick V 10K editable VSA memory + belief revision + rollback, Brick B size-invariant EBM-CSP + Brick V->B bridge, Phase 14 Unified 0%-LLM Core end-to-end cycle, Phase 15 Brick 1 v2 2-ary relational FOL span encoder + compiler, Phase 16A whole-story Schema v2 compiler + average-linkage coreference clustering, Phase 16B `DualProcessVSACore` epistemic S2->S1 routing, and CLI smoke).
-- [`experiments/`](experiments/): immutable Phase 1–16 reproduction scripts ([`phase8a_fair_audit.py`](experiments/phase8a_fair_audit.py), [`phase9_disjunctive_boundary_audit.py`](experiments/phase9_disjunctive_boundary_audit.py), [`phase10_relational_folio_qlora.py`](experiments/phase10_relational_folio_qlora.py), [`phase11_brick1_span_vsa_encoder.py`](experiments/phase11_brick1_span_vsa_encoder.py), [`phase12_brick_v_editable_vsa_memory.py`](experiments/phase12_brick_v_editable_vsa_memory.py), [`phase13_brick_b_neural_ired_csp.py`](experiments/phase13_brick_b_neural_ired_csp.py), [`phase14_unified_zero_llm_core.py`](experiments/phase14_unified_zero_llm_core.py), [`phase15_brick1_v2_relational_fol.py`](experiments/phase15_brick1_v2_relational_fol.py), [`phase16_whole_story_non_ar_folio.py`](experiments/phase16_whole_story_non_ar_folio.py), [`phase16b_dual_process_vsa_system1.py`](experiments/phase16b_dual_process_vsa_system1.py)).
-- [`results/`](results/): verified JSON benchmark logs (`*.pt` checkpoints and large LLM caches are gitignored).
+- [`pyproject.toml`](pyproject.toml): `ebt-jepa` `v1.0.0` metadata (`torch>=2.2` core, extras `qwen` / `audit` / `dev`, `ebt-jepa` console script, `pythonpath = ["."]`).
+- [`ebt_jepa/`](ebt_jepa/): zero-`numpy` core package (`cli.py`, `fhrr.py`, `hopfield_dag.py`, `grounding.py`, `relational_fol.py`, `slot_encoder.py`, `relational_slot_encoder.py`, `whole_story_fol_encoder.py`, `dual_process.py`, `vsa_memory.py`, `ebm_csp.py`, `unified_core.py`, `pipeline.py`, `__init__.py`).
+- [`solve.py`](solve.py): thin 6-line wrapper delegating to `ebt_jepa.cli:main` (UTF-8 `stdout`/`stderr` configured automatically on Windows).
+- [`tests/test_ebt_jepa_core.py`](tests/test_ebt_jepa_core.py): `25` deterministic CPU tests covering Byte-JL, unary/2-ary FHRR orthogonality, parameterized Skolemization, `!=`/Cyrillic/EOF parser soundness, Consistency Guard ordering and clean traces, double-negation/`cannot`/dup-premise grounding, lean RAM `EditableVSAMemory` + rule retraction without replacement + `compact()`, seeded `NeuralEnergyCSPPlanner` equivariance and weights/cap checks, single-pass `DualProcessVSACore` forward-hook verification, `System1NLIClassifier` / `System1LatentEnergy` alias, `UnifiedCognitiveCore`, and CLI demos.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): CPU CI running bare `pytest -v`, `ebt-jepa --demo --json --device cpu`, and `python solve.py --demo --json --device cpu`.
+- [`experiments/`](experiments/): immutable Phase 1-16 scripts plus [`phase17_expert_audit_suite.py`](experiments/phase17_expert_audit_suite.py).
+- [`results/`](results/): verified JSON logs (`*.pt` checkpoints and LLM caches are gitignored).

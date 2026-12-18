@@ -166,7 +166,7 @@ class UnifiedCognitiveCore:
         M_forb = torch.zeros((N, K), dtype=torch.float32)
         constraints: list[DeducedConstraint] = []
 
-        if self.memory.n_active_facts == 0:
+        if self.memory.n_active_facts == 0 or N == 0 or K == 0:
             return M_forb, constraints, (time.perf_counter() - t0) * 1000.0
 
         # Batch-encode all `N * K` natural-language queries in ONE parallel Brick 1 pass
@@ -187,33 +187,28 @@ class UnifiedCognitiveCore:
             e_preds = self.memory.jl.encode_strings([pr.lower() for pr in slot_ban_predicates], self.device)
             q_vecs = [(e_nodes[u], e_preds[c], 0) for u in range(N) for c in range(K)]
 
-        # Fast vectorized pre-check: find which nodes have at least 1 active fact in memory
-        # (unless an existential-witness rule exists, in which case we query all nodes)
-        n_f = self.memory._n_facts
-        act_mask = self.memory._active[:n_f]
+        # Fast vectorized pre-check via public memory API: find which nodes have at least
+        # 1 active fact (unless a constant-head or constant-premise/var-X-head rule is active).
         has_active_node = [True] * N
-        if n_f > 0 and bool(act_mask.any().item()):
-            # Check representative subject vector for each node against active memory in 1 GEMV
-            rep_subjs = []
-            valid_rep = []
-            for u in range(N):
-                item = q_vecs[u * K]
-                if item is not None:
-                    rep_subjs.append(item[0].to(self.device))
-                    valid_rep.append(True)
-                else:
-                    rep_subjs.append(torch.zeros(self.memory.d_emb, device=self.device))
-                    valid_rep.append(False)
-            R_mat = torch.nn.functional.normalize(torch.stack(rep_subjs, dim=0), dim=-1)  # (N, d)
-            act_E = self.memory._E_subj[:n_f][act_mask]  # (Na, d)
-            max_sim = (R_mat @ act_E.T).max(dim=-1).values  # (N,)
-            # Check if any active rule is an existential constant-head rule (rare; if none, safe to prune!)
-            has_const_head_rule = any(r.active and (not r.conclusion[0]) for r in self.memory._rules)
-            if not has_const_head_rule:
-                has_active_node = [
-                    valid_rep[u] and (float(max_sim[u].item()) >= self.memory.entity_match_thr)
-                    for u in range(N)
-                ]
+        rep_subjs = []
+        valid_rep = []
+        for u in range(N):
+            found = None
+            for c in range(K):
+                if q_vecs[u * K + c] is not None:
+                    found = q_vecs[u * K + c]
+                    break
+            if found is not None:
+                rep_subjs.append(found[0].to(self.device))
+                valid_rep.append(True)
+            else:
+                rep_subjs.append(torch.zeros(self.memory.d_emb, device=self.device))
+                valid_rep.append(False)
+        R_mat = torch.stack(rep_subjs, dim=0)  # (N, d)
+        act_mask_nodes, has_nonlocal_rule = self.memory.active_entity_mask(R_mat)
+        if not has_nonlocal_rule:
+            act_list = act_mask_nodes.tolist()
+            has_active_node = [valid_rep[u] and bool(act_list[u]) for u in range(N)]
 
         for u in range(N):
             if not has_active_node[u]:
