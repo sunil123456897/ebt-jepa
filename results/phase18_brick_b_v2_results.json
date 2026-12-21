@@ -1,0 +1,1521 @@
+{
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 5060",
+  "torch_version": "2.11.0.dev20260112+cu130",
+  "smoke": false,
+  "sections": {
+    "18A_brick_b_v2_training": {
+      "n_params": 372961,
+      "train_sizes": [
+        10,
+        12,
+        14
+      ],
+      "train_slots": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "n_train_graphs": 1200,
+      "self_play_feas_pct": 99.8,
+      "epochs": 20,
+      "ce_first": 1.0584,
+      "ce_final": 0.7242,
+      "ce_curve": [
+        1.0584,
+        0.9923,
+        0.9933,
+        0.9922,
+        1.0038,
+        0.9889,
+        0.9438,
+        0.9295,
+        0.9299,
+        0.9031,
+        0.9071,
+        0.8594,
+        0.8525,
+        0.8335,
+        0.8215,
+        0.8057,
+        0.7874,
+        0.7609,
+        0.7397,
+        0.7242
+      ],
+      "peak_vram_mb": 68.9,
+      "self_play_gen_seconds": 32.8,
+      "train_seconds": 78.1
+    },
+    "18B_coupled_csp_and_hybrid_cpsat": {
+      "phase17a_ood_24_32_48": {
+        "n_ood": 150,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "multi_seed": {
+          "brick_b_v1_m64_raw": {
+            "feasible_pct": {
+              "mean": 99.533,
+              "std": 0.404
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 58.297,
+              "std": 0.15
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.727,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 16.073,
+              "std": 0.031
+            }
+          },
+          "pure_physics_m256_raw": {
+            "feasible_pct": {
+              "mean": 100.0,
+              "std": 0.0
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 58.547,
+              "std": 0.055
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.729,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 14.67,
+              "std": 0.061
+            }
+          },
+          "brick_b_v2_m256_raw": {
+            "feasible_pct": {
+              "mean": 100.0,
+              "std": 0.0
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 58.017,
+              "std": 0.04
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.724,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 16.823,
+              "std": 0.116
+            }
+          },
+          "pure_physics_m256_pol": {
+            "feasible_pct": {
+              "mean": 100.0,
+              "std": 0.0
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 56.57,
+              "std": 0.044
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.707,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 34.753,
+              "std": 0.28
+            }
+          },
+          "brick_b_v2_m256_pol": {
+            "feasible_pct": {
+              "mean": 100.0,
+              "std": 0.0
+            },
+            "avg_hard_viol": {
+              "mean": 0.0,
+              "std": 0.0
+            },
+            "feasible_soft_cost": {
+              "mean": 56.55,
+              "std": 0.046
+            },
+            "soft_ratio_vs_planted": {
+              "mean": 0.707,
+              "std": 0.001
+            },
+            "avg_ms": {
+              "mean": 35.163,
+              "std": 0.191
+            }
+          }
+        },
+        "cpsat_8w_41ms": {
+          "n": 150,
+          "feasible_pct": 100.0,
+          "avg_hard_viol": 0.0,
+          "feasible_soft_cost": 61.5,
+          "soft_ratio_vs_planted": 0.76,
+          "avg_ms": 61.7
+        },
+        "cpsat_8w_250ms": {
+          "n": 150,
+          "feasible_pct": 100.0,
+          "avg_hard_viol": 0.0,
+          "feasible_soft_cost": 57.16,
+          "soft_ratio_vs_planted": 0.712,
+          "avg_ms": 265.85
+        },
+        "seed0_significance": {
+          "v2_pol_vs_v1_raw": {
+            "a_wins": 121,
+            "b_wins": 12,
+            "p_value": 0.0
+          },
+          "v2_pol_vs_phys_pol": {
+            "a_wins": 33,
+            "b_wins": 42,
+            "p_value": 0.35569924
+          },
+          "v2_raw_vs_phys_raw": {
+            "a_wins": 66,
+            "b_wins": 37,
+            "p_value": 0.0055359
+          },
+          "v2_pol_vs_cpsat8w_41ms": {
+            "a_wins": 140,
+            "b_wins": 3,
+            "p_value": 0.0
+          },
+          "v2_pol_vs_cpsat8w_250ms": {
+            "a_wins": 68,
+            "b_wins": 46,
+            "p_value": 0.04872469
+          }
+        }
+      },
+      "hard_ood_regimes": {
+        "tight_slack_1.01_N48": {
+          "n": 30,
+          "multi_seed": {
+            "pure_physics_m256_raw": {
+              "feasible_pct": {
+                "mean": 98.9,
+                "std": 1.905
+              },
+              "avg_hard_viol": {
+                "mean": 0.01,
+                "std": 0.017
+              },
+              "feasible_soft_cost": {
+                "mean": 83.817,
+                "std": 0.361
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.75,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 14.933,
+                "std": 0.52
+              }
+            },
+            "brick_b_v2_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 82.287,
+                "std": 0.025
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.736,
+                "std": 0.0
+              },
+              "avg_ms": {
+                "mean": 16.883,
+                "std": 0.242
+              }
+            },
+            "pure_physics_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 79.2,
+                "std": 0.246
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.708,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 38.08,
+                "std": 0.201
+              }
+            },
+            "brick_b_v2_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 78.927,
+                "std": 0.05
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.706,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 39.933,
+                "std": 2.397
+              }
+            }
+          },
+          "cpsat_8w_250ms": {
+            "n": 30,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 80.47,
+            "soft_ratio_vs_planted": 0.72,
+            "avg_ms": 269.05
+          },
+          "seed0_significance": {
+            "v2_raw_vs_phys_raw": {
+              "a_wins": 22,
+              "b_wins": 2,
+              "p_value": 3.588e-05
+            },
+            "v2_pol_vs_phys_pol": {
+              "a_wins": 15,
+              "b_wins": 9,
+              "p_value": 0.30745625
+            },
+            "v2_pol_vs_cpsat8w_250ms": {
+              "a_wins": 24,
+              "b_wins": 6,
+              "p_value": 0.00143091
+            }
+          }
+        },
+        "dense_hard_deg6.5_N48": {
+          "n": 30,
+          "multi_seed": {
+            "pure_physics_m256_raw": {
+              "feasible_pct": {
+                "mean": 95.567,
+                "std": 1.963
+              },
+              "avg_hard_viol": {
+                "mean": 0.033,
+                "std": 0.035
+              },
+              "feasible_soft_cost": {
+                "mean": 96.197,
+                "std": 1.109
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.859,
+                "std": 0.011
+              },
+              "avg_ms": {
+                "mean": 16.127,
+                "std": 0.62
+              }
+            },
+            "brick_b_v2_m256_raw": {
+              "feasible_pct": {
+                "mean": 92.2,
+                "std": 1.905
+              },
+              "avg_hard_viol": {
+                "mean": 0.057,
+                "std": 0.051
+              },
+              "feasible_soft_cost": {
+                "mean": 96.467,
+                "std": 0.827
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.862,
+                "std": 0.009
+              },
+              "avg_ms": {
+                "mean": 17.397,
+                "std": 0.269
+              }
+            },
+            "pure_physics_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 90.87,
+                "std": 0.271
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.812,
+                "std": 0.002
+              },
+              "avg_ms": {
+                "mean": 39.85,
+                "std": 2.542
+              }
+            },
+            "brick_b_v2_m256_pol": {
+              "feasible_pct": {
+                "mean": 97.8,
+                "std": 1.905
+              },
+              "avg_hard_viol": {
+                "mean": 0.02,
+                "std": 0.017
+              },
+              "feasible_soft_cost": {
+                "mean": 91.393,
+                "std": 0.246
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.817,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 43.24,
+                "std": 4.612
+              }
+            }
+          },
+          "cpsat_8w_250ms": {
+            "n": 30,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 89.3,
+            "soft_ratio_vs_planted": 0.799,
+            "avg_ms": 279.01
+          },
+          "seed0_significance": {
+            "v2_raw_vs_phys_raw": {
+              "a_wins": 12,
+              "b_wins": 10,
+              "p_value": 0.8318119
+            },
+            "v2_pol_vs_phys_pol": {
+              "a_wins": 8,
+              "b_wins": 8,
+              "p_value": 1.0
+            },
+            "v2_pol_vs_cpsat8w_250ms": {
+              "a_wins": 7,
+              "b_wins": 23,
+              "p_value": 0.00522288
+            }
+          }
+        },
+        "ood_K8_N48": {
+          "n": 30,
+          "multi_seed": {
+            "pure_physics_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 63.11,
+                "std": 0.234
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.599,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 16.95,
+                "std": 0.298
+              }
+            },
+            "brick_b_v2_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 59.667,
+                "std": 0.067
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.567,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 19.823,
+                "std": 1.227
+              }
+            },
+            "pure_physics_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 56.1,
+                "std": 0.159
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.533,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 44.21,
+                "std": 0.937
+              }
+            },
+            "brick_b_v2_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 55.073,
+                "std": 0.118
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.523,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 44.027,
+                "std": 0.489
+              }
+            }
+          },
+          "cpsat_8w_250ms": {
+            "n": 30,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 64.15,
+            "soft_ratio_vs_planted": 0.609,
+            "avg_ms": 279.93
+          },
+          "seed0_significance": {
+            "v2_raw_vs_phys_raw": {
+              "a_wins": 26,
+              "b_wins": 2,
+              "p_value": 3.03e-06
+            },
+            "v2_pol_vs_phys_pol": {
+              "a_wins": 24,
+              "b_wins": 5,
+              "p_value": 0.00054611
+            },
+            "v2_pol_vs_cpsat8w_250ms": {
+              "a_wins": 30,
+              "b_wins": 0,
+              "p_value": 0.0
+            }
+          }
+        },
+        "large_N96_K4": {
+          "n": 30,
+          "multi_seed": {
+            "pure_physics_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 167.807,
+                "std": 0.97
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.753,
+                "std": 0.004
+              },
+              "avg_ms": {
+                "mean": 16.73,
+                "std": 0.924
+              }
+            },
+            "brick_b_v2_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 164.18,
+                "std": 0.2
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.737,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 19.32,
+                "std": 1.35
+              }
+            },
+            "pure_physics_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 158.273,
+                "std": 0.2
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.71,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 45.59,
+                "std": 2.657
+              }
+            },
+            "brick_b_v2_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 156.08,
+                "std": 0.471
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.7,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 46.597,
+                "std": 1.615
+              }
+            }
+          },
+          "cpsat_8w_250ms": {
+            "n": 30,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 164.92,
+            "soft_ratio_vs_planted": 0.74,
+            "avg_ms": 279.53
+          },
+          "seed0_significance": {
+            "v2_raw_vs_phys_raw": {
+              "a_wins": 25,
+              "b_wins": 4,
+              "p_value": 0.00010372
+            },
+            "v2_pol_vs_phys_pol": {
+              "a_wins": 25,
+              "b_wins": 1,
+              "p_value": 8e-07
+            },
+            "v2_pol_vs_cpsat8w_250ms": {
+              "a_wins": 30,
+              "b_wins": 0,
+              "p_value": 0.0
+            }
+          }
+        },
+        "potts_Drack_N48": {
+          "n": 30,
+          "multi_seed": {
+            "pure_physics_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 127.82,
+                "std": 0.493
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.781,
+                "std": 0.003
+              },
+              "avg_ms": {
+                "mean": 15.99,
+                "std": 0.325
+              }
+            },
+            "brick_b_v2_m256_raw": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 124.91,
+                "std": 0.562
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.763,
+                "std": 0.004
+              },
+              "avg_ms": {
+                "mean": 18.25,
+                "std": 0.168
+              }
+            },
+            "pure_physics_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 120.86,
+                "std": 0.362
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.738,
+                "std": 0.002
+              },
+              "avg_ms": {
+                "mean": 41.49,
+                "std": 1.862
+              }
+            },
+            "brick_b_v2_m256_pol": {
+              "feasible_pct": {
+                "mean": 100.0,
+                "std": 0.0
+              },
+              "avg_hard_viol": {
+                "mean": 0.0,
+                "std": 0.0
+              },
+              "feasible_soft_cost": {
+                "mean": 120.17,
+                "std": 0.187
+              },
+              "soft_ratio_vs_planted": {
+                "mean": 0.734,
+                "std": 0.001
+              },
+              "avg_ms": {
+                "mean": 40.303,
+                "std": 0.401
+              }
+            }
+          },
+          "cpsat_8w_250ms": {
+            "n": 30,
+            "feasible_pct": 100.0,
+            "avg_hard_viol": 0.0,
+            "feasible_soft_cost": 123.31,
+            "soft_ratio_vs_planted": 0.753,
+            "avg_ms": 281.33
+          },
+          "seed0_significance": {
+            "v2_raw_vs_phys_raw": {
+              "a_wins": 22,
+              "b_wins": 6,
+              "p_value": 0.00371917
+            },
+            "v2_pol_vs_phys_pol": {
+              "a_wins": 15,
+              "b_wins": 8,
+              "p_value": 0.21003962
+            },
+            "v2_pol_vs_cpsat8w_250ms": {
+              "a_wins": 26,
+              "b_wins": 4,
+              "p_value": 5.948e-05
+            }
+          }
+        }
+      },
+      "hybrid_matched_wallclock": {
+        "std_N48": {
+          "100ms": {
+            "budget_ms": 100.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 82.27,
+              "soft_ratio_vs_planted": 0.743,
+              "avg_ms": 124.28
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 77.83,
+              "soft_ratio_vs_planted": 0.704,
+              "avg_ms": 44.79
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 77.62,
+              "soft_ratio_vs_planted": 0.702,
+              "avg_ms": 122.65,
+              "avg_warm_ms": 44.79,
+              "avg_cpsat_rem_ms": 77.87,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 28,
+              "b_wins": 2,
+              "p_value": 8.7e-07
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          },
+          "250ms": {
+            "budget_ms": 250.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 79.52,
+              "soft_ratio_vs_planted": 0.719,
+              "avg_ms": 273.96
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 77.83,
+              "soft_ratio_vs_planted": 0.704,
+              "avg_ms": 47.3
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 77.34,
+              "soft_ratio_vs_planted": 0.699,
+              "avg_ms": 278.61,
+              "avg_warm_ms": 47.3,
+              "avg_cpsat_rem_ms": 231.3,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 25,
+              "b_wins": 4,
+              "p_value": 0.00010372
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          }
+        },
+        "tight_slack_1.01_N48": {
+          "100ms": {
+            "budget_ms": 100.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 82.95,
+              "soft_ratio_vs_planted": 0.742,
+              "avg_ms": 123.97
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 78.92,
+              "soft_ratio_vs_planted": 0.706,
+              "avg_ms": 47.12
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 78.75,
+              "soft_ratio_vs_planted": 0.704,
+              "avg_ms": 122.6,
+              "avg_warm_ms": 47.12,
+              "avg_cpsat_rem_ms": 75.48,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 29,
+              "b_wins": 1,
+              "p_value": 6e-08
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          },
+          "250ms": {
+            "budget_ms": 250.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 80.71,
+              "soft_ratio_vs_planted": 0.721,
+              "avg_ms": 272.19
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 78.92,
+              "soft_ratio_vs_planted": 0.706,
+              "avg_ms": 48.0
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 78.09,
+              "soft_ratio_vs_planted": 0.698,
+              "avg_ms": 277.96,
+              "avg_warm_ms": 48.0,
+              "avg_cpsat_rem_ms": 229.96,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 27,
+              "b_wins": 3,
+              "p_value": 8.43e-06
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          }
+        },
+        "dense_hard_deg6.5_N48": {
+          "100ms": {
+            "budget_ms": 100.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 91.59,
+              "soft_ratio_vs_planted": 0.819,
+              "avg_ms": 123.81
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 91.67,
+              "soft_ratio_vs_planted": 0.82,
+              "avg_ms": 44.82
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 90.29,
+              "soft_ratio_vs_planted": 0.807,
+              "avg_ms": 122.92,
+              "avg_warm_ms": 44.82,
+              "avg_cpsat_rem_ms": 78.1,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 20,
+              "b_wins": 8,
+              "p_value": 0.03569814
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          },
+          "250ms": {
+            "budget_ms": 250.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 89.29,
+              "soft_ratio_vs_planted": 0.798,
+              "avg_ms": 272.02
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 91.67,
+              "soft_ratio_vs_planted": 0.82,
+              "avg_ms": 45.26
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 88.42,
+              "soft_ratio_vs_planted": 0.791,
+              "avg_ms": 278.32,
+              "avg_warm_ms": 45.26,
+              "avg_cpsat_rem_ms": 233.06,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 15,
+              "b_wins": 8,
+              "p_value": 0.21003962
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          }
+        },
+        "large_N96_K4": {
+          "100ms": {
+            "budget_ms": 100.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 173.47,
+              "soft_ratio_vs_planted": 0.779,
+              "avg_ms": 128.19
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 155.63,
+              "soft_ratio_vs_planted": 0.698,
+              "avg_ms": 52.67
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 155.63,
+              "soft_ratio_vs_planted": 0.698,
+              "avg_ms": 130.01,
+              "avg_warm_ms": 52.67,
+              "avg_cpsat_rem_ms": 77.34,
+              "used_warm_fallback_count": 13
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 30,
+              "b_wins": 0,
+              "p_value": 0.0
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          },
+          "250ms": {
+            "budget_ms": 250.0,
+            "cold_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 165.45,
+              "soft_ratio_vs_planted": 0.743,
+              "avg_ms": 279.39
+            },
+            "warm_only_brick_b_v2": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 155.63,
+              "soft_ratio_vs_planted": 0.698,
+              "avg_ms": 48.18
+            },
+            "hybrid_bbv2_cpsat_8w": {
+              "n": 30,
+              "feasible_pct": 100.0,
+              "avg_hard_viol": 0.0,
+              "feasible_soft_cost": 154.32,
+              "soft_ratio_vs_planted": 0.693,
+              "avg_ms": 278.32,
+              "avg_warm_ms": 48.18,
+              "avg_cpsat_rem_ms": 230.14,
+              "used_warm_fallback_count": 0
+            },
+            "paired_hybrid_vs_cold": {
+              "a_wins": 30,
+              "b_wins": 0,
+              "p_value": 0.0
+            },
+            "mcnemar_feas_hybrid_vs_cold": {
+              "a_only_wins": 0,
+              "b_only_wins": 0,
+              "p_value": 1.0
+            }
+          }
+        }
+      },
+      "elapsed_s": 296.7
+    },
+    "18C_orlib_gap_60": {
+      "oracle_verified": "60/60",
+      "summary": {
+        "pure_physics_m256_raw": {
+          "n": 60,
+          "feasible_pct": 100.0,
+          "exact_opt_count": 0,
+          "mean_gap_to_opt_pct": 4.519,
+          "max_gap_to_opt_pct": 10.036,
+          "avg_ms": 15.25
+        },
+        "pure_physics_m256_pol": {
+          "n": 60,
+          "feasible_pct": 100.0,
+          "exact_opt_count": 16,
+          "mean_gap_to_opt_pct": 0.24,
+          "max_gap_to_opt_pct": 1.193,
+          "avg_ms": 37.27
+        },
+        "brick_b_v2_m256_raw": {
+          "n": 60,
+          "feasible_pct": 100.0,
+          "exact_opt_count": 0,
+          "mean_gap_to_opt_pct": 4.441,
+          "max_gap_to_opt_pct": 10.036,
+          "avg_ms": 17.18
+        },
+        "brick_b_v2_m256_pol": {
+          "n": 60,
+          "feasible_pct": 100.0,
+          "exact_opt_count": 14,
+          "mean_gap_to_opt_pct": 0.258,
+          "max_gap_to_opt_pct": 1.193,
+          "avg_ms": 39.02
+        },
+        "cpsat_8w_41ms": {
+          "n": 60,
+          "feasible_pct": 100.0,
+          "exact_opt_count": 34,
+          "mean_gap_to_opt_pct": 0.64,
+          "max_gap_to_opt_pct": 5.472,
+          "avg_ms": 50.16
+        },
+        "cpsat_8w_250ms": {
+          "n": 60,
+          "feasible_pct": 100.0,
+          "exact_opt_count": 56,
+          "mean_gap_to_opt_pct": 0.014,
+          "max_gap_to_opt_pct": 0.317,
+          "avg_ms": 103.96
+        },
+        "highs_41ms": {
+          "n": 60,
+          "feasible_pct": 85.0,
+          "exact_opt_count": 16,
+          "mean_gap_to_opt_pct": 2.704,
+          "max_gap_to_opt_pct": 13.833,
+          "avg_ms": 39.53
+        },
+        "highs_250ms": {
+          "n": 60,
+          "feasible_pct": 98.3,
+          "exact_opt_count": 49,
+          "mean_gap_to_opt_pct": 0.151,
+          "max_gap_to_opt_pct": 2.833,
+          "avg_ms": 141.69
+        }
+      },
+      "significance": {
+        "v2_pol_vs_phys_pol": {
+          "a_wins": 6,
+          "b_wins": 8,
+          "p_value": 0.79052734
+        },
+        "v2_pol_vs_cpsat_41ms": {
+          "a_wins": 22,
+          "b_wins": 22,
+          "p_value": 1.0
+        },
+        "v2_pol_vs_highs_41ms": {
+          "a_wins": 44,
+          "b_wins": 7,
+          "p_value": 1.2e-07
+        }
+      },
+      "elapsed_s": 33.9
+    },
+    "18D_qaplib": {
+      "oracle_verified": "9/9",
+      "summary": {
+        "pure_physics_qap_m256_pol": {
+          "n": 9,
+          "feasible_pct": 100.0,
+          "mean_gap_to_bks_pct": 3.19,
+          "avg_ms": 82.43
+        },
+        "brick_b_v2_qap_m256_pol": {
+          "n": 9,
+          "feasible_pct": 100.0,
+          "mean_gap_to_bks_pct": 2.75,
+          "avg_ms": 83.89
+        },
+        "scipy_faq_10r": {
+          "n": 9,
+          "feasible_pct": 100.0,
+          "mean_gap_to_bks_pct": 8.72,
+          "avg_ms": 18.45
+        },
+        "scipy_2opt_10r": {
+          "n": 9,
+          "feasible_pct": 100.0,
+          "mean_gap_to_bks_pct": 5.93,
+          "avg_ms": 484.48
+        }
+      },
+      "per_instance": [
+        {
+          "name": "nug12",
+          "n": 12,
+          "bks": 578.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 586.0,
+            "gap_pct": 1.38,
+            "ms": 60.28
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 578.0,
+            "gap_pct": 0.0,
+            "ms": 62.73
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 596.0,
+            "gap_pct": 3.11,
+            "ms": 11.55
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 586.0,
+            "gap_pct": 1.38,
+            "ms": 23.01
+          }
+        },
+        {
+          "name": "nug15",
+          "n": 15,
+          "bks": 1150.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 1152.0,
+            "gap_pct": 0.17,
+            "ms": 60.92
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 1152.0,
+            "gap_pct": 0.17,
+            "ms": 64.6
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 1160.0,
+            "gap_pct": 0.87,
+            "ms": 11.26
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 1160.0,
+            "gap_pct": 0.87,
+            "ms": 48.08
+          }
+        },
+        {
+          "name": "nug20",
+          "n": 20,
+          "bks": 2570.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 2594.0,
+            "gap_pct": 0.93,
+            "ms": 73.11
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 2574.0,
+            "gap_pct": 0.16,
+            "ms": 77.75
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 2708.0,
+            "gap_pct": 5.37,
+            "ms": 13.29
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 2614.0,
+            "gap_pct": 1.71,
+            "ms": 124.41
+          }
+        },
+        {
+          "name": "nug30",
+          "n": 30,
+          "bks": 6124.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 6230.0,
+            "gap_pct": 1.73,
+            "ms": 102.99
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 6194.0,
+            "gap_pct": 1.14,
+            "ms": 104.3
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 6230.0,
+            "gap_pct": 1.73,
+            "ms": 21.77
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 6240.0,
+            "gap_pct": 1.89,
+            "ms": 645.29
+          }
+        },
+        {
+          "name": "chr20a",
+          "n": 20,
+          "bks": 2192.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 2470.0,
+            "gap_pct": 12.68,
+            "ms": 69.1
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 2462.0,
+            "gap_pct": 12.32,
+            "ms": 64.5
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 3274.0,
+            "gap_pct": 49.36,
+            "ms": 10.96
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 2954.0,
+            "gap_pct": 34.76,
+            "ms": 91.24
+          }
+        },
+        {
+          "name": "kra30a",
+          "n": 30,
+          "bks": 88900.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 91620.0,
+            "gap_pct": 3.06,
+            "ms": 101.86
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 91120.0,
+            "gap_pct": 2.5,
+            "ms": 103.16
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 96390.0,
+            "gap_pct": 8.43,
+            "ms": 22.52
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 92570.0,
+            "gap_pct": 4.13,
+            "ms": 484.87
+          }
+        },
+        {
+          "name": "tai20a",
+          "n": 20,
+          "bks": 703482.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 726344.0,
+            "gap_pct": 3.25,
+            "ms": 67.13
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 725350.0,
+            "gap_pct": 3.11,
+            "ms": 69.41
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 736140.0,
+            "gap_pct": 4.64,
+            "ms": 13.38
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 734200.0,
+            "gap_pct": 4.37,
+            "ms": 61.14
+          }
+        },
+        {
+          "name": "tai30a",
+          "n": 30,
+          "bks": 1818146.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 1869022.0,
+            "gap_pct": 2.8,
+            "ms": 91.46
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 1872956.0,
+            "gap_pct": 3.01,
+            "ms": 93.44
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 1858536.0,
+            "gap_pct": 2.22,
+            "ms": 22.13
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 1875560.0,
+            "gap_pct": 3.16,
+            "ms": 227.53
+          }
+        },
+        {
+          "name": "sko42",
+          "n": 42,
+          "bks": 15812.0,
+          "pure_physics_qap_m256_pol": {
+            "feasible": true,
+            "obj": 16236.0,
+            "gap_pct": 2.68,
+            "ms": 114.97
+          },
+          "brick_b_v2_qap_m256_pol": {
+            "feasible": true,
+            "obj": 16188.0,
+            "gap_pct": 2.38,
+            "ms": 115.14
+          },
+          "scipy_faq_10r": {
+            "feasible": true,
+            "obj": 16248.0,
+            "gap_pct": 2.76,
+            "ms": 39.17
+          },
+          "scipy_2opt_10r": {
+            "feasible": true,
+            "obj": 15988.0,
+            "gap_pct": 1.11,
+            "ms": 2654.78
+          }
+        }
+      ],
+      "elapsed_s": 6.1
+    }
+  },
+  "total_elapsed_s": 415.0
+}

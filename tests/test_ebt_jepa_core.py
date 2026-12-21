@@ -1438,3 +1438,152 @@ def test_cli_utf8_and_demos(tmp_path: Path) -> None:
     )
     u_out = json.loads(p_ok.stdout)
     assert {"t1", "t2_after_live_edit", "t3_after_rollback"} <= set(u_out.keys()), u_out
+
+
+def test_brick_b_v2_2d_weights_scale_invariance_and_equivariance() -> None:
+    """Phase 18: Brick B v2 handles 2D weights, arbitrary K, node permutation equivariance, and scale invariance."""
+    from ebt_jepa import (
+        NeuralEnergyCSPPlannerV2,
+        WeightedCSPInstance,
+        evaluate_discrete_assignment,
+    )
+
+    torch.manual_seed(18)
+    planner = NeuralEnergyCSPPlannerV2(d_hid=48, n_init_layers=3)
+    planner.eval()
+
+    N, K = 7, 5
+    A_hard = torch.zeros((N, N))
+    A_hard[0, 1] = A_hard[1, 0] = 1.0
+    A_hard[2, 3] = A_hard[3, 2] = 1.0
+    A_aff = torch.zeros((N, N))
+    A_aff[0, 4] = A_aff[4, 0] = 1.5
+    A_aff[1, 5] = A_aff[5, 1] = 2.0
+    M_forb = torch.zeros((N, K))
+    M_forb[0, 0] = 1.0
+    U = torch.rand((N, K)) * 3.0
+    w_2d = torch.rand((N, K)) * 2.0 + 0.5
+    cap = torch.tensor([3.5, 3.5, 4.0, 4.0, 4.0])
+    idx = torch.arange(K, dtype=torch.float32)
+    D_rack = (idx.unsqueeze(0) - idx.unsqueeze(1)).abs() / float(K - 1)
+
+    # 1. Exact 2D-weight discrete evaluation
+    inst = WeightedCSPInstance(A_hard, A_aff, M_forb, U, weights=w_2d, cap=cap, D_rack=D_rack)
+    assign = [1, 2, 0, 3, 4, 0, 1]
+    hv, sc = evaluate_discrete_assignment(inst, assign)
+    expected_loads = [sum(float(w_2d[u, c]) for u in range(N) if assign[u] == c) for c in range(K)]
+    expected_cap_ex = sum(max(0.0, ld - float(cap[c]) - 1e-5) for c, ld in enumerate(expected_loads))
+    assert abs(hv - expected_cap_ex) < 1e-4, (hv, expected_cap_ex)
+
+    # 2. Node-permutation equivariance
+    perm = torch.tensor([4, 2, 6, 0, 5, 1, 3], dtype=torch.long)
+    ref = planner.predict_basin_logits(
+        A_hard.unsqueeze(0), A_aff.unsqueeze(0), M_forb.unsqueeze(0), U.unsqueeze(0),
+        weights=w_2d.unsqueeze(0), cap=cap.unsqueeze(0), D_rack=D_rack, noise_std=0.0,
+    )
+    permed = planner.predict_basin_logits(
+        A_hard[perm][:, perm].unsqueeze(0), A_aff[perm][:, perm].unsqueeze(0),
+        M_forb[perm].unsqueeze(0), U[perm].unsqueeze(0),
+        weights=w_2d[perm].unsqueeze(0), cap=cap.unsqueeze(0), D_rack=D_rack, noise_std=0.0,
+    )
+    assert torch.allclose(permed, ref[:, perm, :], atol=1e-5)
+
+    # 3. Positive scaling invariance of weights/cap (dimensionless ratio w/cap)
+    scaled_w = planner.predict_basin_logits(
+        A_hard.unsqueeze(0), A_aff.unsqueeze(0), M_forb.unsqueeze(0), U.unsqueeze(0),
+        weights=(w_2d * 1000.0).unsqueeze(0), cap=(cap * 1000.0).unsqueeze(0), D_rack=D_rack, noise_std=0.0,
+    )
+    assert torch.allclose(scaled_w, ref, atol=1e-4)
+
+    # 4. Positive scaling invariance of D_rack
+    scaled_d = planner.predict_basin_logits(
+        A_hard.unsqueeze(0), A_aff.unsqueeze(0), M_forb.unsqueeze(0), U.unsqueeze(0),
+        weights=w_2d.unsqueeze(0), cap=cap.unsqueeze(0), D_rack=D_rack * 50.0, noise_std=0.0,
+    )
+    assert torch.allclose(scaled_d, ref, atol=1e-4)
+
+    # 5. Finite seeded solve on 2D weights
+    s1 = planner.solve(inst, n_replicas=24, n_steps=24, polish_1opt_rounds=8, polish_2swap_rounds=4, seed=11)
+    s2 = planner.solve(inst, n_replicas=24, n_steps=24, polish_1opt_rounds=8, polish_2swap_rounds=4, seed=11)
+    assert s1.assignment == s2.assignment and s1.hard_violations == s2.hard_violations
+    assert torch.isfinite(torch.tensor([s1.hard_violations, s1.soft_cost])).all()
+
+
+def test_brick_b_v2_vectorized_1opt_2swap_polish_exactness() -> None:
+    """Phase 18: Vectorized 1-opt + all-pairs 2-swap matches exact discrete evaluator on 1D, 2D, and QAP."""
+    from ebt_jepa import WeightedCSPInstance, evaluate_discrete_assignment, generate_weighted_csp
+    from ebt_jepa.ebm_csp import _vectorized_polish_replicas
+
+    torch.manual_seed(2026)
+
+    # 1. Coupled 1D datacenter CSP (tight capacity + conflicts + linear rack distance)
+    inst1 = generate_weighted_csp(12, n_slots=4, avg_hard_deg=4.5, avg_aff_deg=5.0, forb_prob=0.20, cap_slack=1.05, seed=77)
+    Ah, Ac, Mf, Ut, wt, capt, Dt = inst1.effective_tensors("cpu")
+    c_init = torch.randint(0, 4, (16, 12))
+    c_best, hv_p, sc_p = _vectorized_polish_replicas(c_init, Ah, Ac, Mf, Ut, wt, capt, Dt, n_1opt_rounds=12, n_2swap_rounds=6, top_r_2swap=8)
+    hv_chk, sc_chk = evaluate_discrete_assignment(inst1, c_best)
+    assert abs(hv_p - hv_chk) < 1e-4 and abs(sc_p - sc_chk) < 1e-4, ((hv_p, hv_chk), (sc_p, sc_chk))
+
+    # 2. 2D slot-dependent weights (GAP-like, negative unary minimization)
+    N, K = 10, 4
+    U2 = -torch.randint(10, 30, (N, K)).float()
+    w2 = torch.randint(5, 20, (N, K)).float()
+    cap2 = torch.full((K,), 40.0)
+    inst2 = WeightedCSPInstance(torch.zeros((N, N)), torch.zeros((N, N)), torch.zeros((N, K)), U2, weights=w2, cap=cap2)
+    Ah2, Ac2, Mf2, Ut2, wt2, capt2, Dt2 = inst2.effective_tensors("cpu")
+    c_init2 = torch.randint(0, K, (16, N))
+    c_b2, hv2, sc2 = _vectorized_polish_replicas(c_init2, Ah2, Ac2, Mf2, Ut2, wt2, capt2, Dt2, n_1opt_rounds=12, n_2swap_rounds=6, top_r_2swap=8)
+    hv2_c, sc2_c = evaluate_discrete_assignment(inst2, c_b2)
+    assert abs(hv2 - hv2_c) < 1e-4 and abs(sc2 - sc2_c) < 1e-4, ((hv2, hv2_c), (sc2, sc2_c))
+
+    # 3. Large-scale QAP objective (1e6 magnitude) verifying scale-free lexicographic acceptance
+    Nq = 6
+    Fq = torch.randint(0, 100, (Nq, Nq)).float()
+    Fq = 0.5 * (Fq + Fq.T)
+    Fq.fill_diagonal_(0.0)
+    Dq = torch.randint(1, 500, (Nq, Nq)).float()
+    Dq = 0.5 * (Dq + Dq.T)
+    Dq.fill_diagonal_(0.0)
+    inst_q = WeightedCSPInstance(torch.zeros((Nq, Nq)), Fq, torch.zeros((Nq, Nq)), torch.zeros((Nq, Nq)), weights=torch.ones(Nq), cap=torch.ones(Nq), D_rack=Dq)
+    Ahq, Acq, Mfq, Utq, wtq, captq, Dtq = inst_q.effective_tensors("cpu")
+    c_init_q = torch.randint(0, Nq, (16, Nq))
+    c_bq, hvq, scq = _vectorized_polish_replicas(c_init_q, Ahq, Acq, Mfq, Utq, wtq, captq, Dtq, n_1opt_rounds=12, n_2swap_rounds=8, top_r_2swap=8)
+    hvq_c, scq_c = evaluate_discrete_assignment(inst_q, c_bq)
+    assert abs(hvq - hvq_c) < 1e-3 and abs(scq - scq_c) < 1e-2, ((hvq, hvq_c), (scq, scq_c))
+    assert hvq_c == 0.0 and len(set(c_bq)) == Nq, (hvq_c, c_bq)
+
+
+def test_brick_b_v2_cpsat_warmstart_hybrid() -> None:
+    """Phase 18: Lazy-import OR-Tools CP-SAT warm-start handles 1D/2D weights, linear & Potts D_rack."""
+    import pytest
+
+    pytest.importorskip("ortools")
+    from ebt_jepa import (
+        WeightedCSPInstance,
+        evaluate_discrete_assignment,
+        generate_weighted_csp,
+        solve_csp_cpsat_warmstart,
+        solve_csp_physics_ired,
+    )
+
+    # 1. Linear D_rack + warm-start from Physics IRED
+    inst_lin = generate_weighted_csp(12, n_slots=4, avg_hard_deg=4.5, avg_aff_deg=5.0, forb_prob=0.15, cap_slack=1.08, seed=18)
+    warm = solve_csp_physics_ired(inst_lin, n_replicas=32, n_steps=30, polish_1opt_rounds=8, polish_2swap_rounds=4, normalize_scales=True, device="cpu", seed=18)
+    sol_lin = solve_csp_cpsat_warmstart(inst_lin, warm_assignment=warm.assignment, time_limit_s=0.5, num_workers=2, seed=0)
+    hv_l, sc_l = evaluate_discrete_assignment(inst_lin, sol_lin.assignment)
+    assert sol_lin.feasible and hv_l == 0.0 and abs(sc_l - sol_lin.soft_cost) < 1e-4
+
+    # 2. Potts D_rack (1 - I)
+    inst_potts = generate_weighted_csp(10, n_slots=4, avg_hard_deg=4.0, avg_aff_deg=5.0, forb_prob=0.10, cap_slack=1.10, use_rack_distance=False, seed=19)
+    sol_potts = solve_csp_cpsat_warmstart(inst_potts, time_limit_s=0.5, num_workers=2, seed=0)
+    hv_p, sc_p = evaluate_discrete_assignment(inst_potts, sol_potts.assignment)
+    assert sol_potts.feasible and hv_p == 0.0 and abs(sc_p - sol_potts.soft_cost) < 1e-4
+
+    # 3. 2D weights (GAP-like)
+    U = -torch.tensor([[10.0, 2.0, 5.0], [3.0, 12.0, 4.0], [6.0, 7.0, 15.0], [8.0, 9.0, 1.0]])
+    w_2d = torch.tensor([[2.0, 5.0, 3.0], [4.0, 2.0, 5.0], [3.0, 4.0, 2.0], [2.0, 2.0, 6.0]])
+    cap = torch.tensor([5.0, 5.0, 5.0])
+    inst_2d = WeightedCSPInstance(torch.zeros((4, 4)), torch.zeros((4, 4)), torch.zeros((4, 3)), U, weights=w_2d, cap=cap)
+    sol_2d = solve_csp_cpsat_warmstart(inst_2d, time_limit_s=0.5, num_workers=2, seed=0, scale=10)
+    hv_2, sc_2 = evaluate_discrete_assignment(inst_2d, sol_2d.assignment)
+    assert sol_2d.feasible and hv_2 == 0.0 and abs(sc_2 - (-46.0)) < 1e-4, (sol_2d, hv_2, sc_2)

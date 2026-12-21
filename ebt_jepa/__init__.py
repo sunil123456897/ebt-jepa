@@ -48,11 +48,13 @@ from .vsa_memory import (
 from .ebm_csp import (
     CSPSolution,
     NeuralEnergyCSPPlanner,
+    NeuralEnergyCSPPlannerV2,
     WeightedCSPInstance,
     derive_forbidden_mask_from_memory,
     evaluate_csp_batch_probs,
     evaluate_discrete_assignment,
     generate_weighted_csp,
+    solve_csp_cpsat_warmstart,
     solve_csp_physics_ired,
 )
 from .unified_core import (
@@ -126,10 +128,12 @@ __all__ = [
     "WeightedCSPInstance",
     "CSPSolution",
     "NeuralEnergyCSPPlanner",
+    "NeuralEnergyCSPPlannerV2",
     "generate_weighted_csp",
     "evaluate_csp_batch_probs",
     "evaluate_discrete_assignment",
     "solve_csp_physics_ired",
+    "solve_csp_cpsat_warmstart",
     "derive_forbidden_mask_from_memory",
     "DeducedConstraint",
     "UnifiedPlanResult",

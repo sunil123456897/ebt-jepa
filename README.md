@@ -1,11 +1,17 @@
 # EBT-JEPA -> Soft VSA / Bochner-FHRR Neuro-Symbolic Reasoning
 
-`v1.0.0` - Research codebase for continuous Vector-Symbolic Algebra (VSA / Bochner-FHRR), dynamically editable episodic memory, neural-guided energy-based CSP solving, and zero-token non-autoregressive reasoning pipelines. All benchmark figures below trace directly to immutable JSON logs in [`results/`](results/), including the independent **Phase 17 Expert Verification & Falsification Suite** ([`results/phase17_expert_audit_results.json`](results/phase17_expert_audit_results.json)).
+`v1.0.0` - Research codebase for continuous Vector-Symbolic Algebra (VSA / Bochner-FHRR), dynamically editable episodic memory, neural-guided energy-based CSP/GAP/QAP solving, and zero-token non-autoregressive reasoning pipelines. All benchmark figures below trace directly to immutable JSON logs in [`results/`](results/), including **Phase 18 Brick B v2 & Official OR Benchmarks** ([`results/phase18_brick_b_v2_results.json`](results/phase18_brick_b_v2_results.json)) and the independent **Phase 17 Expert Verification & Falsification Suite** ([`results/phase17_expert_audit_results.json`](results/phase17_expert_audit_results.json)).
 
 ## Executive Overview
 
 ### What Genuinely Holds Up Under Expert Audit
-- **Brick B (`ebt_jepa/ebm_csp.py`, `0.34M` GNN + fast `bmm` RMS-momentum IRED):** On OOD `N=24, 32, 48` coupled bin-packing + hard graph coloring + quadratic rack-distance CSP (`150` OOD instances/seed across 3 seeds), `brick_b_neural_ired45` achieves **`99.5% +/- 0.4%` feasibility**, **`58.36 +/- 0.02` soft cost** (`0.727x` planted), and **`16.8 +/- 0.3 ms`**, beating OR-Tools CP-SAT (`250 ms`), SciPy HiGHS MILP (`250 ms`), DSATUR Branch-and-Bound (`41 ms`), CPU Simulated Annealing (`41 ms`), and fixed GPU Gibbs SA (`41 ms`) on every size `N >= 24` (`seed 0` paired wins: `122:22` to `149:1`, all `p = 0.0`). Caveat: OR-Tools and HiGHS ran with `1` CPU worker using a linearized `d_uv` distance encoding.
+- **Brick B v2 (`ebt_jepa/ebm_csp.py`, `372,961` params, `cap` + `D_rack`-aware GNN + vectorized GPU 1-opt/2-swap polish + `add_hint` hybrid):** Trained strictly on small synthetic graphs (`N in {10, 12, 14}`, `K in {3..6}`), `NeuralEnergyCSPPlannerV2` generalizes zero-shot to **`N=96` (`6.9x`)**, unseen **`K=8`**, **OR-Library GAP (`60/60` optima verified)**, and **QAPLIB (`9/9` BKS verified)**:
+  - On **Phase 17A OOD (`N=24, 32, 48`, 3 seeds)**, `brick_b_v2_m256_pol` hits **`100.0%` feas, `56.55 +/- 0.05`, `35.2 ms`**, beating **`8-worker` OR-Tools CP-SAT `250 ms`** (`57.16`, `265.9 ms`, `68:46, p = 0.0487`) in **`7.6x` less time**.
+  - On unseen **`ood_K8_N48`** and **`large_N96_K4`**, `v2+pol` beats **both** `pure_physics+pol` (`24:5, p = 0.000546`; `25:1, p = 8e-7`) and **`8-worker` CP-SAT `250 ms`** (`30:0, p = 0.0` on both).
+  - **Matched-total-wall-clock Hybrid (`Brick B v2 -> add_hint -> 8w CP-SAT`)** beats cold `8w CP-SAT` in **7/8** configs (`100 ms` & `250 ms`), including **`30:0` (`p = 0.0`)** on `large_N96_K4` at both budgets (`173.47 -> 155.63`, `165.45 -> 154.32`).
+  - Zero-shot **QAPLIB (`9/9` exact permutations)**: `2.75%` mean gap (`83.89 ms`) vs `pure_physics` `3.19%`, SciPy `2opt` (`10` restarts) `5.93%` (`484.48 ms`), and SciPy `faq` (`10` restarts) `8.72%` (`18.45 ms`).
+  - Zero-shot **OR-Library GAP (`60/60`)**: `100.0%` feas, `0.258%` mean gap (`max 1.193%`, `39.02 ms`) vs `highs_41ms` `2.704%` (`44:7, p = 1.2e-7`) and `cpsat_8w_41ms` `0.640%` (`max 5.472%`, `50.16 ms`), while `cpsat_8w_250ms` dominates `>=100 ms` (`56/60` opt, `0.014%` gap, `103.96 ms`).
+- **Brick B v1 (`ebt_jepa/ebm_csp.py`, `0.34M` GNN + fast `bmm` RMS-momentum IRED):** On OOD `N=24, 32, 48` coupled bin-packing + hard graph coloring + quadratic rack-distance CSP (`150` OOD instances/seed across 3 seeds), `brick_b_neural_ired45` achieves **`99.5% +/- 0.4%` feasibility**, **`58.36 +/- 0.02` soft cost** (`0.727x` planted), and **`16.8 +/- 0.3 ms`**, beating OR-Tools CP-SAT (`250 ms`, `1` CPU worker), SciPy HiGHS MILP (`250 ms`, `1` CPU worker), DSATUR Branch-and-Bound (`41 ms`), CPU Simulated Annealing (`41 ms`), and fixed GPU Gibbs SA (`41 ms`) on every size `N >= 24` (`seed 0` paired wins: `122:22` to `149:1`, all `p = 0.0`).
 - **IntraWordByteJL + Bochner-FHRR Phase-Binding & Phase 8A Via Negativa:** Random Fourier Feature phase-binding orthogonalizes negation and role swaps (`raw Qwen3-Emb cos(Q, NOT Q) = +0.8608 -> -0.0404` in Phase 7). On `ProofWriter-510`, replacing Riemannian Hopfield-IRED gradient descent (`113.4-116.9 ms`) with pure Soft VSA Cosine Forward-Chaining (`cosine_fc`, `3.25-3.45 ms`) is **`33-36x` faster** and **`+0.7-0.8 pp` more accurate** (`1.5B: 67.8% vs 67.1%`; `3B: 73.3% vs 72.5%`), matching or edging exact symbolic chaining on identical parses (`1.5B: 67.8% vs 66.5%, p = 0.0156`; `3B: 73.3% vs 72.9%, p = 0.50`).
 - **Brick 1 (`ByteSpanVSAEncoder`) Zero Memorization & Brick V (`EditableVSAMemory`) Footprint:** On `ProofWriter Standard` (`n = 276`), replacing all entities/predicates with unseen crypto-tokens yields **`100.0%` (`+0.0 pp` delta)** for both Phase 11 models. After removing dead write-only `_Z_fhrr` in `v1.0.0`, `EditableVSAMemory` stores `10,000` active facts in **`9.85 MB`** (`52.2%` smaller than historical `20.6 MB`) and `50,000` active facts in **`49.26 MB`** (`50.3%` smaller than historical `99.1 MB`), with `compact()` reclaiming tombstone buffers (`9.85 -> 4.93 MB` after deleting `5,000` facts).
 
@@ -16,6 +22,57 @@
 - **`System1NLIClassifier` & `DualProcessVSACore` reality check:** Formerly named `System1LatentEnergy`, System 1 is a standard 3-class supervised `ModernBERT-base` (`149.6M`) NLI classifier trained with cross-entropy that returns negated logits `[-logit_T, -logit_F, -logit_U]`. `DualProcessVSACore` is a 4-model (`~338M`) confidence-gated router that helps on `FOLIO val=60` (`+5.0 pp`), ties on `RelFOL-OOD-180` (`+0.0 pp`), and **hurts vs the best single specialist** on all three held-out/perturbed tests: `FOLIO-203` (**`-4.0 pp`**), `RelFOL-Para-180` (**`-8.9 pp`**), and `ProofWriter-510` (**`-3.3 pp`**).
 
 > **Naming & Via Negativa Note:** The repository keeps its historical name `ebt-jepa` from Phases 1-6 (synthetic-world JEPA encoders and Riemannian Hopfield-IRED GD). In the production `ebt_jepa/` package, no JEPA encoder is used, and the default Horn-DAG solver is zero-weight `cosine_fc` (`backend="hopfield_gd"` remains for legacy ablations).
+
+## Phase 18: Brick B v2 (Universal Scale-Invariant Relaxation, Vectorized Polish, Hybrid CP-SAT & Official OR Benchmarks)
+
+Full run on `NVIDIA GeForce RTX 5060` (`torch 2.11.0.dev20260112+cu130`, `total_elapsed_s = 415.0s`) via [`experiments/phase18_brick_b_v2_or_benchmarks.py`](experiments/phase18_brick_b_v2_or_benchmarks.py), saved to [`results/phase18_brick_b_v2_results.json`](results/phase18_brick_b_v2_results.json).
+
+- **18A - Self-Play Training (`NeuralEnergyCSPPlannerV2`, `372,961` params, `68.9 MB` peak VRAM, `78.1s`):** Trained strictly on `1,200` synthetic instances (`N in {10, 12, 14}`, `K in {3, 4, 5, 6}`, `cap_slack in [1.01, 1.15]`, mixed `linear`/`potts`/`rand_2d` `D_rack`, 25% 2D-weight GAP-like). Self-play target feasibility: **`1198/1200` (`99.8%`)** in `32.8s`; CE: **`1.0584 -> 0.7242`**.
+- **18B - Phase 17A OOD (`N = 24, 32, 48`, `n = 150`, `3` seeds) vs `8-worker` OR-Tools CP-SAT:**
+
+| Solver | `Feas %` | `Soft Cost` | `Avg ms` | Seed-0 Paired vs `v2+pol` |
+|---|---:|---:|---:|---|
+| `brick_b_v1_m64_raw` | `99.5 +/- 0.4` | `58.30 +/- 0.15` | 16.1 | `121:12 (p = 0.0)` |
+| `pure_physics_m256_raw` | `100.0 +/- 0.0` | `58.55 +/- 0.06` | 14.7 | (`v2_raw vs phys_raw`: `66:37, p = 0.00554`) |
+| `brick_b_v2_m256_raw` | `100.0 +/- 0.0` | `58.02 +/- 0.04` | 16.8 | - |
+| `pure_physics_m256_pol` | `100.0 +/- 0.0` | `56.57 +/- 0.04` | 34.8 | `33:42 (p = 0.356)` |
+| **`brick_b_v2_m256_pol`** | **`100.0 +/- 0.0`** | **`56.55 +/- 0.05`** | **35.2** | - |
+| `cpsat_8w_41ms` *(8 CPU workers)* | `100.0` | `61.50` | 61.7 | `140:3 (p = 0.0)` |
+| `cpsat_8w_250ms` *(8 CPU workers)* | `100.0` | `57.16` | 265.9 | `68:46 (p = 0.0487)` |
+
+- **18B - Zero-Shot Hard OOD Stress Regimes (`n = 30`, `3` seeds):**
+
+| Regime | `v2+pol` (`Feas / Soft / ms`) | `phys+pol` (`Feas / Soft / ms`) | `CP-SAT 8w 250ms` | `v2+pol vs phys+pol` / `vs CP-SAT` |
+|---|---|---|---|---|
+| `tight_slack_1.01_N48` | `100.0% / 78.93 / 39.9` | `100.0% / 79.20 / 38.1` | `100.0% / 80.47 / 269.1` | `15:9 (p=0.307)` / **`24:6 (p=0.00143)`** |
+| `dense_hard_deg6.5_N48` | `97.8% / 91.39 / 43.2` | `100.0% / 90.87 / 39.9` | **`100.0% / 89.30 / 279.0`** | `8:8 (p=1.0)` / `7:23 (p=0.00522)` *(CP-SAT wins)* |
+| `ood_K8_N48` *(unseen K=8)* | **`100.0% / 55.07 / 44.0`** | `100.0% / 56.10 / 44.2` | `100.0% / 64.15 / 279.9` | **`24:5 (p=0.000546)`** / **`30:0 (p=0.0)`** |
+| `large_N96_K4` *(6.9x train)* | **`100.0% / 156.08 / 46.6`** | `100.0% / 158.27 / 45.6` | `100.0% / 164.92 / 279.5` | **`25:1 (p=8e-7)`** / **`30:0 (p=0.0)`** |
+| `potts_Drack_N48` | `100.0% / 120.17 / 40.3` | `100.0% / 120.86 / 41.5` | `100.0% / 123.31 / 281.3` | `15:8 (p=0.210)` / **`26:4 (p=5.95e-5)`** |
+
+- **18B - Matched-Total-Wall-Clock Hybrid (`Brick B v2 -> add_hint -> 8w CP-SAT` vs Cold `8w CP-SAT`, `n = 30`, all `100.0%` feas):**
+
+| Regime | Budget | Cold `8w CP-SAT` (`ms`) | Hybrid `v2 + CP-SAT` (`warm + rem`) | Paired Wins (`p`) |
+|---|---:|---|---|---|
+| `std_N48` | `100 ms` | `82.27` (`124.3`) | **`77.62`** (`122.7 = 44.8 + 77.9`) | **`28:2 (8.7e-7)`** |
+| `std_N48` | `250 ms` | `79.52` (`274.0`) | **`77.34`** (`278.6 = 47.3 + 231.3`) | **`25:4 (0.000104)`** |
+| `tight_slack_1.01_N48` | `100 ms` | `82.95` (`124.0`) | **`78.75`** (`122.6 = 47.1 + 75.5`) | **`29:1 (6e-8)`** |
+| `tight_slack_1.01_N48` | `250 ms` | `80.71` (`272.2`) | **`78.09`** (`278.0 = 48.0 + 230.0`) | **`27:3 (8.43e-6)`** |
+| `dense_hard_deg6.5_N48` | `100 ms` | `91.59` (`123.8`) | **`90.29`** (`122.9 = 44.8 + 78.1`) | **`20:8 (0.0357)`** |
+| `dense_hard_deg6.5_N48` | `250 ms` | `89.29` (`272.0`) | `88.42` (`278.3 = 45.3 + 233.1`) | `15:8 (0.210)` |
+| `large_N96_K4` | `100 ms` | `173.47` (`128.2`) | **`155.63`** (`130.0 = 52.7 + 77.3`) | **`30:0 (0.0)`** |
+| `large_N96_K4` | `250 ms` | `165.45` (`279.4`) | **`154.32`** (`278.3 = 48.2 + 230.1`) | **`30:0 (0.0)`** |
+
+- **18C - Official OR-Library GAP (`gap1..gap12`, zero-shot, oracle `60/60` exact vs Beasley optima):**
+  - `pure_physics_m256_pol`: **`100.0%` feas, `16/60` opt, `0.24%` gap (`max 1.193%`, `37.27 ms`)**.
+  - `brick_b_v2_m256_pol`: **`100.0%` feas, `14/60` opt, `0.258%` gap (`max 1.193%`, `39.02 ms`)** (`v2_pol vs phys_pol`: `6:8, p = 0.791`; `vs highs_41ms`: **`44:7, p = 1.2e-7`**; `vs cpsat_8w_41ms`: `22:22, p = 1.0`).
+  - `cpsat_8w_41ms`: `100.0%` feas, `34/60` opt, `0.64%` gap (`max 5.472%`, `50.16 ms`). `highs_41ms`: `85.0%` feas, `16/60` opt, `2.704%` gap (`max 13.833%`, `39.53 ms`).
+  - **Honest exact-solver win at `>=100 ms`:** `cpsat_8w_250ms` hits **`100.0%` feas, `56/60` opt, `0.014%` gap (`103.96 ms`)**; `highs_250ms` hits `98.3%` feas, `49/60` opt, `0.151%` gap (`141.69 ms`).
+- **18D - Official QAPLIB (`9/9` symmetric instances, zero-shot, oracle `9/9` exact vs Lehigh CORAL `.sln` BKS; all `100.0%` exact permutations):**
+  - **`brick_b_v2_qap_m256_pol`**: **`2.75%` mean gap (`83.89 ms`)** (`nug12: 0.0%`, `nug15: 0.17%`, `nug20: 0.16%`, `nug30: 1.14%`, `chr20a: 12.32%`, `kra30a: 2.5%`, `tai20a: 3.11%`, `tai30a: 3.01%`, `sko42: 2.38%`).
+  - `pure_physics_qap_m256_pol`: `3.19%` mean gap (`82.43 ms`).
+  - `scipy_2opt_10r`: `5.93%` mean gap (`484.48 ms` — `5.8x` slower).
+  - `scipy_faq_10r`: `8.72%` mean gap (`18.45 ms` — `4.5x` faster, `3.2x` higher gap). (`bur26a` asymmetric skipped; `esc32a` returned HTTP 404.)
 
 ## Phase 17: Independent Expert Audit & Industrial-Solver Benchmarks
 
@@ -227,6 +284,7 @@ Every value below matches its cited JSON log verbatim:
 | **15** | Brick 1 v2 `16.69M` `RelationalFOLSpanEncoder` | `RelFOL-OOD-180=100.0%` (`40.2 ms`) vs `3B 72.2%`; `FOLIO-203=35.0% / 36.5%` (syntactic collapse in 17B) | [`phase15`](results/phase15_brick1_v2_relational_fol_results.json) |
 | **16A/B** | Whole-Story Coref + Dual S2->S1 (`~338M`) | 16A `FOLIO=40.9%` vs `36.0%` (`p=0.0639`), `RelFOL=86.1%` (`Unk=61.7%`); 16B Macro `79.3%` (`Pooled 76.1%`, `57.3 ms`) | [`phase16`](results/phase16_whole_story_non_ar_folio_results.json) / [`phase16b`](results/phase16b_dual_process_results.json) |
 | **17** | Independent Expert Audit (`A-E`, RTX 5060) | 17A **Brick B `99.5% / 58.36 / 16.8 ms`** beats CP-SAT 250ms & HiGHS 250ms; 17B `Para=33.3% (-66.7 pp)`; 17C `9.85 MB` @ 10K, `Porter 25/25 > ByteJL 14/25`; 17D `Z3 72.9% > VSA 68.0%`; 17E single-pass hooks `True`, Dual hurts vs best single on 3 held-out/OOD tests | [`phase17`](results/phase17_expert_audit_results.json) |
+| **18** | Brick B v2 (`cap`+`D_rack`, vec polish, hybrid CP-SAT, GAP, QAPLIB) | P17A **`56.55 / 35.2 ms`** vs `8w CP-SAT 250ms 57.16`; `K=8` & `N=96` **`30:0`** vs `8w CP-SAT`; Hybrid **`7/8` wins** (`30:0` on `N=96`); GAP `60/60`: `0.258%` @ `39 ms` (`8w 250ms 0.014%`); QAPLIB `9/9`: **`2.75%`** vs `FAQ 8.72%` / `2opt 5.93%` | [`phase18`](results/phase18_brick_b_v2_results.json) |
 
 ## Quickstart & CLI
 
@@ -258,7 +316,7 @@ python solve.py --use-qwen \
   --theory "The circuit has the switch. The switch is on. If the circuit has the switch and the switch is on then the circuit is complete." \
   --question "The circuit is not complete."
 
-# 7. Deterministic CPU test suite (25 tests)
+# 7. Deterministic CPU test suite (28 tests)
 pytest -v
 ```
 
@@ -267,7 +325,7 @@ pytest -v
 - [`pyproject.toml`](pyproject.toml): `ebt-jepa` `v1.0.0` metadata (`torch>=2.2` core, extras `qwen` / `audit` / `dev`, `ebt-jepa` console script, `pythonpath = ["."]`).
 - [`ebt_jepa/`](ebt_jepa/): zero-`numpy` core package (`cli.py`, `fhrr.py`, `hopfield_dag.py`, `grounding.py`, `relational_fol.py`, `slot_encoder.py`, `relational_slot_encoder.py`, `whole_story_fol_encoder.py`, `dual_process.py`, `vsa_memory.py`, `ebm_csp.py`, `unified_core.py`, `pipeline.py`, `__init__.py`).
 - [`solve.py`](solve.py): thin 6-line wrapper delegating to `ebt_jepa.cli:main` (UTF-8 `stdout`/`stderr` configured automatically on Windows).
-- [`tests/test_ebt_jepa_core.py`](tests/test_ebt_jepa_core.py): `25` deterministic CPU tests covering Byte-JL, unary/2-ary FHRR orthogonality, parameterized Skolemization, `!=`/Cyrillic/EOF parser soundness, Consistency Guard ordering and clean traces, double-negation/`cannot`/dup-premise grounding, lean RAM `EditableVSAMemory` + rule retraction without replacement + `compact()`, seeded `NeuralEnergyCSPPlanner` equivariance and weights/cap checks, single-pass `DualProcessVSACore` forward-hook verification, `System1NLIClassifier` / `System1LatentEnergy` alias, `UnifiedCognitiveCore`, and CLI demos.
+- [`tests/test_ebt_jepa_core.py`](tests/test_ebt_jepa_core.py): `28` deterministic CPU tests covering Byte-JL, unary/2-ary FHRR orthogonality, parameterized Skolemization, `!=`/Cyrillic/EOF parser soundness, Consistency Guard ordering and clean traces, double-negation/`cannot`/dup-premise grounding, lean RAM `EditableVSAMemory` + rule retraction without replacement + `compact()`, seeded `NeuralEnergyCSPPlanner` / `NeuralEnergyCSPPlannerV2` (2D weights, scale invariance, equivariance, vectorized 1-opt/2-swap polish exactness, lazy `ortools` CP-SAT `add_hint` hybrid), single-pass `DualProcessVSACore` forward-hook verification, `System1NLIClassifier` / `System1LatentEnergy` alias, `UnifiedCognitiveCore`, and CLI demos.
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml): CPU CI running bare `pytest -v`, `ebt-jepa --demo --json --device cpu`, and `python solve.py --demo --json --device cpu`.
 - [`experiments/`](experiments/): immutable Phase 1-16 scripts plus [`phase17_expert_audit_suite.py`](experiments/phase17_expert_audit_suite.py).
 - [`results/`](results/): verified JSON logs (`*.pt` checkpoints and LLM caches are gitignored).
